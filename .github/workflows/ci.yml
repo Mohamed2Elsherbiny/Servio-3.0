@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-evaluate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14"]
+    env:
+      SERVIO_LLM_PROVIDER: deterministic
+      SERVIO_EMBEDDING_PROVIDER: hashing
+      SERVIO_VECTOR_STORE_MODE: memory
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Provision local WordNet corpus
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import nltk
+
+          data_dir = Path.home() / ".local" / "share" / "servio" / "nltk_data"
+          data_dir.mkdir(parents=True, exist_ok=True)
+          data_dir.chmod(0o700)
+          if not nltk.download("wordnet", download_dir=str(data_dir), quiet=True):
+              raise RuntimeError("Failed to provision the WordNet corpus")
+          PY
+      - name: Verify package dependencies and source compilation
+        run: |
+          python -m pip check
+          python -m compileall -q src tests benchmarks
+      - name: Run test suite
+        run: python -m pytest -o addopts='' -q
+      - name: Run deterministic retrieval benchmark
+        run: python benchmarks/run_retrieval_benchmark.py
+      - name: Run P6 ablation benchmark
+        run: python benchmarks/run_ablation_benchmark.py
+      - name: Upload evaluation outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: servio-evaluation-python-${{ matrix.python-version }}
+          path: |
+            benchmarks/p2_retrieval_baseline.json
+            benchmarks/p6_ablation_results.json
+          if-no-files-found: warn

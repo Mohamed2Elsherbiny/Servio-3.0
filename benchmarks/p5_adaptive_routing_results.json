@@ -1,0 +1,92 @@
+{
+  "benchmark": "E5 controlled latency/error regime shift",
+  "scenario": {
+    "warmup": "primary 3ms success; fallback 8ms success",
+    "shift": "primary 20ms HTTP 503; fallback 3ms success"
+  },
+  "results": [
+    {
+      "policy": "static_with_feedback",
+      "runtime_feedback_enabled": true,
+      "adaptive_routing_enabled": false,
+      "warmup_runs": 3,
+      "shift_runs": 10,
+      "successful_shift_runs": 10,
+      "mean_shift_latency_ms": 26.061,
+      "first_recovery_latency_ms": 25.253,
+      "primary_calls_after_shift": 10,
+      "fallback_calls_after_shift": 10,
+      "fallback_routes_after_shift": [
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback"
+      ],
+      "constraint_violations": 0,
+      "token_overhead": 0
+    },
+    {
+      "policy": "adaptive",
+      "runtime_feedback_enabled": true,
+      "adaptive_routing_enabled": true,
+      "warmup_runs": 3,
+      "shift_runs": 10,
+      "successful_shift_runs": 10,
+      "mean_shift_latency_ms": 7.245,
+      "first_recovery_latency_ms": 25.518,
+      "primary_calls_after_shift": 1,
+      "fallback_calls_after_shift": 10,
+      "fallback_routes_after_shift": [
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback"
+      ],
+      "constraint_violations": 0,
+      "token_overhead": 0
+    },
+    {
+      "policy": "adaptive_without_feedback",
+      "runtime_feedback_enabled": false,
+      "adaptive_routing_enabled": true,
+      "warmup_runs": 3,
+      "shift_runs": 10,
+      "successful_shift_runs": 10,
+      "mean_shift_latency_ms": 25.675,
+      "first_recovery_latency_ms": 25.142,
+      "primary_calls_after_shift": 10,
+      "fallback_calls_after_shift": 10,
+      "fallback_routes_after_shift": [
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback",
+        "fallback"
+      ],
+      "constraint_violations": 0,
+      "token_overhead": 0
+    }
+  ],
+  "limitations": [
+    "Controlled local MockTransport fixture with deliberate sleeps, not production reliability data.",
+    "Single-process in-memory feedback and a single compatible fallback route.",
+    "Constraint violation count covers route eligibility only; no external governance policy is configured."
+  ]
+}

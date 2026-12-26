@@ -43,6 +43,15 @@ from servio.core.models import (
     ScoredCandidate,
     ServiceRecord,
 )
+from servio.core.contracts import RejectionRecord
+from servio.aspects.models import (
+    CompatibilityAspect,
+    FunctionalAspect,
+    GovernanceAspect,
+    OperationalAspect,
+    build_documented_evidence,
+)
+from servio.aspects.models import CapabilityModel
 from servio.composition.schema_matcher import flatten_schema_fields
 from servio.retrieval.aspect_parser import load_aspect_spec, parse_aspect_xml
 from servio.retrieval.hybrid_ranker import HybridRanker
@@ -220,6 +229,7 @@ def parse_openapi_document(
     aspects: AspectSpec,
     registry: str,
     source: str = "<openapi>",
+    aspects_source: str | None = None,
 ) -> ServiceRecord:
     """Parse one OpenAPI 3.x document into a canonical :class:`ServiceRecord`.
 
@@ -405,6 +415,54 @@ def parse_openapi_document(
             details={"service_id": service_id},
         )
 
+    openapi_version = document.get("openapi") if isinstance(document, Mapping) else None
+    evidence = build_documented_evidence(
+        source=source,
+        service_id=service_id,
+        service_version=version.strip(),
+        openapi_version=openapi_version if isinstance(openapi_version, str) else None,
+        aspects_source=aspects_source or source,
+        aspect_schema_version=aspects.schema_version,
+        tags=list(raw_tags),
+    )
+    capability = CapabilityModel(
+        service_id=service_id,
+        service_version=version.strip(),
+        functional=FunctionalAspect(
+            capabilities=[
+                endpoint.operation_id
+                for endpoint in endpoints
+            ],
+            domains=list(raw_tags),
+            input_formats=sorted({
+                endpoint.request_content_type.removesuffix("; charset=utf-8")
+                for endpoint in endpoints
+            }),
+            output_formats=sorted({
+                endpoint.response_content_type.removesuffix("; charset=utf-8")
+                for endpoint in endpoints
+            }),
+            evidence=evidence,
+        ),
+        operational=OperationalAspect(
+            p95_latency_ms=aspects.p95_latency_ms,
+            throughput_rpm=aspects.rate_limit,
+            evidence=evidence,
+        ),
+        governance=GovernanceAspect(
+            authentication=aspects.authentication.value,
+            permissions=[],
+            compliance=aspects.compliance,
+            evidence=evidence,
+        ),
+        compatibility=CompatibilityAspect(
+            api_version=openapi_version if isinstance(openapi_version, str) else None,
+            protocol="https" if base_url.startswith("https://") else "http",
+            dependencies=[],
+            supported_schemas=["json-schema:draft-2020-12"],
+            evidence=evidence,
+        ),
+    )
     record = ServiceRecord(
         service_id=service_id,
         name=title.strip(),
@@ -416,6 +474,8 @@ def parse_openapi_document(
         aspects=aspects,
         tags=list(raw_tags),
         search_text="",
+        capability=capability,
+        evidence=evidence,
     )
     return record.model_copy(update={"search_text": build_service_search_text(record)})
 
@@ -525,6 +585,7 @@ def _load_registry_from_disk(registry_id: str, settings: Settings) -> LoadedRegi
             aspects=aspects,
             registry=registry_id,
             source=str(openapi_path),
+            aspects_source=str(aspects_path),
         )
         services.append(record)
     return LoadedRegistry(
@@ -602,6 +663,7 @@ async def _load_registry_from_http(
             aspects=aspects,
             registry=registry_id,
             source=openapi_url,
+            aspects_source=aspects_url,
         )
         services.append(record)
     return LoadedRegistry(
@@ -750,7 +812,8 @@ class RegistryAgent:
         top_k: int | None = None,
         constraints: AspectConstraints | None = None,
         matched_subtask_id: str | None = None,
-    ) -> list[ScoredCandidate]:
+        ranking_policy: str = "weighted",
+    ) -> tuple[list[ScoredCandidate], list[RejectionRecord]]:
         """Rank services across all disjoint registries for *query*."""
 
         if not self.registries:
@@ -761,6 +824,7 @@ class RegistryAgent:
             top_k=top_k,
             constraints=constraints,
             matched_subtask_id=matched_subtask_id,
+            ranking_policy=ranking_policy,
         )
 
     def _search_sync(
@@ -770,7 +834,8 @@ class RegistryAgent:
         top_k: int | None = None,
         constraints: AspectConstraints | None = None,
         matched_subtask_id: str | None = None,
-    ) -> list[ScoredCandidate]:
+        ranking_policy: str = "weighted",
+    ) -> tuple[list[ScoredCandidate], list[RejectionRecord]]:
         resolved_top_k = self.settings.default_top_k if top_k is None else top_k
         if resolved_top_k < 1:
             raise ValueError(f"top_k must be >= 1 (got {resolved_top_k})")
@@ -786,11 +851,12 @@ class RegistryAgent:
                 if previous is None or hit.score > previous:
                     vector_scores[hit.service_id] = hit.score
 
-        return self.ranker.rank(
+        return self.ranker.rank_with_rejections(
             query,
             self.records(),
             vector_scores,
             constraints,
             resolved_top_k,
             matched_subtask_id=matched_subtask_id,
+            policy=ranking_policy,
         )

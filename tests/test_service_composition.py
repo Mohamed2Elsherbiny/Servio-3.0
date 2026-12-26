@@ -24,11 +24,20 @@ from servio.composition.schema_matcher import (
     name_token_overlap,
     type_compatible,
 )
+from servio.aspects.models import (
+    CapabilityModel,
+    CompatibilityAspect,
+    FunctionalAspect,
+    GovernanceAspect,
+    OperationalAspect,
+)
 from servio.core.config import Settings
+from servio.core.contracts import RuntimeFeedbackRecord
 from servio.core.exceptions import (
     CompositionError,
     CompositionSearchError,
     CycleDetectedError,
+    ExecutionCheckpointNotFoundError,
     ExecutionError,
     ExecutionInputError,
     MissingCredentialError,
@@ -44,14 +53,19 @@ from servio.core.models import (
     AuthenticationType,
     CompositionPlan,
     DataFormat,
+    EndpointSpec,
     ExecutionLevel,
     FieldSpec,
+    FusionWeights,
     LatencyTier,
+    NodeTrace,
     PlanNode,
     SubTask,
     WovenAspectKind,
 )
 from servio.core.models import new_id
+from servio.core.models import utc_now
+from servio.retrieval.hybrid_ranker import HybridRanker
 from servio.retrieval.wordnet_scorer import WordNetScorer
 
 DEMO_QUERY = "Extract text from an uploaded invoice, validate tax ID, and send a summary alert"
@@ -119,6 +133,33 @@ def _single_node_plan(node: PlanNode) -> CompositionPlan:
         unmet_constraints=[],
         confidence_score=0.9,
     )
+
+
+def _fallback_ready_record(make_record, service_id: str, base_url: str):
+    input_fields = [FieldSpec(path="request", name="request", type="string", required=False)]
+    output_fields = [FieldSpec(path="result", name="result", type="string", required=False)]
+    record = make_record(
+        service_id=service_id,
+        auth="none",
+        idempotency=True,
+        input_fields=input_fields,
+        output_fields=output_fields,
+    )
+    endpoint = record.endpoints[0].model_copy(
+        update={
+            "input_schema": {
+                "type": "object",
+                "properties": {"request": {"type": "string"}},
+                "additionalProperties": False,
+            },
+            "output_schema": {
+                "type": "object",
+                "properties": {"result": {"type": "string"}},
+                "additionalProperties": False,
+            },
+        }
+    )
+    return record.model_copy(update={"base_url": base_url, "endpoints": [endpoint]})
 
 
 def _real_settings(settings: Settings, **overrides: Any) -> Settings:
@@ -1147,3 +1188,393 @@ def test_xml_helpers_roundtrip_and_reject_malformed() -> None:
     xxe = b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY x SYSTEM "file:///etc/passwd">]><r><a>&x;</a></r>'
     with pytest.raises(ExecutionError):
         decode_xml_payload(xxe)
+
+
+async def test_p3_governed_extract_translate_summarize_store_workflow(
+    settings: Settings, matcher: SchemaMatcher, make_record, make_candidate
+) -> None:
+    def field(path: str, *, required: bool = True) -> FieldSpec:
+        return FieldSpec(path=path, name=path, type="string", required=required)
+
+    def capability(service_id: str, cost: float) -> CapabilityModel:
+        return CapabilityModel(
+            service_id=service_id,
+            service_version="1.0.0",
+            functional=FunctionalAspect(capabilities=[service_id]),
+            operational=OperationalAspect(cost_per_request=cost, p95_latency_ms=100),
+            governance=GovernanceAspect(
+                authentication="none",
+                permissions=["documents:process"],
+                data_residency=["EU"],
+            ),
+            compatibility=CompatibilityAspect(protocol="https", supported_schemas=["json-schema"]),
+        )
+
+    def service(service_id: str, input_name: str, output_name: str) -> ServiceRecord:
+        input_fields = [field(input_name)]
+        output_fields = [field(output_name)]
+        record = make_record(
+            service_id=service_id,
+            description=service_id,
+            input_fields=input_fields,
+            output_fields=output_fields,
+            operation_id=f"run_{service_id}",
+        )
+
+        def schema(name: str) -> dict[str, Any]:
+            return {
+                "type": "object",
+                "properties": {name: {"type": "string"}},
+                "required": [name],
+                "additionalProperties": False,
+            }
+
+        endpoint = record.endpoints[0].model_copy(
+            update={
+                "input_schema": schema(input_name),
+                "output_schema": schema(output_name),
+            }
+        )
+        return record.model_copy(
+            update={
+                "endpoints": [endpoint],
+                "capability": capability(service_id, 0.01),
+            }
+        )
+
+    services = [
+        service("extract", "content_base64", "text"),
+        service("translate", "text", "text"),
+        service("summarize", "text", "summary"),
+        service("store", "summary", "stored_id"),
+    ]
+    subtasks = [
+        SubTask(id=f"st-{index + 1}", description=name, action=name, obj="document", order=index)
+        for index, name in enumerate(("extract document", "translate text", "summarize text", "store summary"))
+    ]
+    candidates = {
+        subtask.id: [make_candidate(services[index], 0.9, subtask_id=subtask.id)]
+        for index, subtask in enumerate(subtasks)
+    }
+    constraints = AspectConstraints(
+        required_permissions=["documents:process"],
+        allowed_data_residency=["EU"],
+        max_cost_per_service=0.02,
+        max_total_cost=0.05,
+    )
+    engine = CompositionEngine(settings=settings, matcher=matcher)
+    plan = engine.compose(
+        query="extract translate summarize store",
+        subtasks=subtasks,
+        candidates=candidates,
+        constraints=constraints,
+    )
+    assert [node.service_id for node in plan.nodes] == ["extract", "translate", "summarize", "store"]
+    assert [(edge.source_node_id, edge.target_node_id) for edge in plan.edges] == [
+        ("n1", "n2"),
+        ("n2", "n3"),
+        ("n3", "n4"),
+    ]
+    assert all(node.provenance is not None for node in plan.nodes)
+    assert all(node.capability is not None for node in plan.nodes)
+
+    execution = await PlanExecutor(settings).execute(
+        plan,
+        inputs={"content_base64": "fixture"},
+        dry_run=True,
+    )
+    assert execution.status == "completed"
+    assert [trace.node_id for trace in execution.node_traces] == ["n1", "n2", "n3", "n4"]
+
+    unauthorized = plan.model_copy(
+        update={"constraints": constraints.model_copy(update={"required_permissions": ["admin:execute"]})}
+    )
+    with pytest.raises(PlanValidationError) as excinfo:
+        await PlanExecutor(settings).execute(unauthorized, inputs={"content_base64": "fixture"}, dry_run=True)
+    assert excinfo.value.details["code"] == "hard_constraint_conflict"
+
+    over_budget = plan.model_copy(
+        update={"constraints": constraints.model_copy(update={"max_total_cost": 0.03})}
+    )
+    with pytest.raises(PlanValidationError) as excinfo:
+        await PlanExecutor(settings).execute(over_budget, inputs={"content_base64": "fixture"}, dry_run=True)
+    assert excinfo.value.details["code"] == "budget_exceeded"
+
+
+def test_p3_composition_fails_closed_for_unknown_permissions_and_cost(
+    settings: Settings, matcher: SchemaMatcher, records_by_id, make_candidate
+) -> None:
+    engine = CompositionEngine(settings=settings, matcher=matcher)
+    task = SubTask(id="st-1", description="extract invoice text", action="extract", obj="text", order=0)
+    with pytest.raises(NoFeasiblePlanError) as excinfo:
+        engine.compose(
+            query="extract invoice",
+            subtasks=[task],
+            candidates={"st-1": [make_candidate(records_by_id["invoice-ocr"], 0.9)]},
+            constraints=AspectConstraints(
+                required_permissions=["documents:read"],
+                max_total_cost=1.0,
+            ),
+        )
+    assert excinfo.value.details["code"] == "no_eligible_candidate"
+    rejection = excinfo.value.details["rejections"][0]
+    assert rejection["code"] == "hard_constraint"
+    assert rejection["provenance"]["evidence"]
+
+
+async def test_p4_checkpoint_resume_replays_completed_nodes(
+    demo_plan: CompositionPlan, settings: Settings
+) -> None:
+    class FailSecondOnceExecutor(PlanExecutor):
+        def __init__(self, configured: Settings) -> None:
+            super().__init__(configured)
+            self.fail_second = True
+            self.calls: list[str] = []
+
+        async def _execute_single(self, **kwargs: Any) -> NodeTrace:
+            node = kwargs["node"]
+            self.calls.append(node.id)
+            if node.id == "n2" and self.fail_second:
+                self.fail_second = False
+                return NodeTrace(
+                    node_id=node.id,
+                    service_id=node.service_id,
+                    level=kwargs["level"],
+                    status="failed",
+                    dry_run=True,
+                    request_url=node.base_url + node.path,
+                    request_payload={},
+                    started_at=utc_now(),
+                    duration_ms=0.0,
+                    error="injected partial failure",
+                )
+            return await super()._execute_single(**kwargs)
+
+    executor = FailSecondOnceExecutor(settings)
+    first = await executor.execute(demo_plan, inputs={}, dry_run=True)
+    assert first.status == "failed"
+    assert first.checkpoint is not None
+    assert first.checkpoint.completed_node_ids == ["n1"]
+
+    resumed = await executor.execute(demo_plan, inputs={}, dry_run=True, resume=True)
+    assert resumed.status == "completed"
+    assert resumed.checkpoint is not None
+    assert resumed.checkpoint.checkpoint_id == first.checkpoint.checkpoint_id
+    assert resumed.node_traces[0].replayed is True
+    assert executor.calls.count("n1") == 1
+
+    with pytest.raises(ExecutionCheckpointNotFoundError) as excinfo:
+        await PlanExecutor(settings).execute(demo_plan, inputs={}, dry_run=True, resume=True)
+    assert excinfo.value.code == "execution_checkpoint_not_found"
+
+
+async def test_p4_circuit_breaker_opens_after_configured_transient_failure(
+    settings: Settings, make_record, make_plan_node
+) -> None:
+    node = make_plan_node(make_record(service_id="breaker-service", auth="none", idempotency=True), "n1")
+    plan = _single_node_plan(node)
+    calls = {"count": 0}
+
+    def unavailable(_: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        return httpx.Response(503, text="unavailable")
+
+    configured = settings.model_copy(
+        update={
+            "http_max_attempts": 1,
+            "circuit_breaker_failure_threshold": 1,
+        }
+    )
+    executor = PlanExecutor(configured, transport=httpx.MockTransport(unavailable))
+    first = await executor.execute(plan, dry_run=False)
+    second = await executor.execute(plan, dry_run=False)
+    assert first.node_traces[0].status == "failed"
+    assert first.node_traces[0].http_status == 503
+    assert "CircuitBreakerOpenError" in (second.node_traces[0].error or "")
+    assert calls["count"] == 1
+
+
+async def test_p4_idempotent_fallback_recovers_from_service_downtime(
+    settings: Settings, matcher: SchemaMatcher, make_record, make_candidate
+) -> None:
+    primary = _fallback_ready_record(make_record, "primary", "http://primary.example.test")
+    fallback = _fallback_ready_record(make_record, "fallback", "http://fallback.example.test")
+    task = SubTask(id="st-1", description="process request", action="process", obj="request", order=0)
+    engine = CompositionEngine(settings=settings, matcher=matcher)
+    plan = engine.compose(
+        query="process request",
+        subtasks=[task],
+        candidates={
+            "st-1": [
+                make_candidate(primary, 0.9, subtask_id="st-1"),
+                make_candidate(fallback, 0.8, subtask_id="st-1"),
+            ]
+        },
+    )
+    assert [item.service_id for item in plan.nodes[0].fallbacks] == ["fallback"]
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        if request.url.host == "primary.example.test":
+            return httpx.Response(503, text="down")
+        return httpx.Response(200, json={})
+
+    executor = PlanExecutor(
+        settings.model_copy(
+            update={"http_max_attempts": 1, "circuit_breaker_failure_threshold": 1}
+        ),
+        transport=httpx.MockTransport(handler),
+    )
+    result = await executor.execute(plan, dry_run=False)
+    recovered_while_open = await executor.execute(plan, dry_run=False)
+    trace = result.node_traces[0]
+    assert result.status == "completed"
+    assert trace.service_id == "fallback"
+    assert trace.fallback_from == "primary"
+    assert recovered_while_open.status == "completed"
+    assert recovered_while_open.node_traces[0].fallback_from == "primary"
+    assert calls == [
+        "primary.example.test",
+        "fallback.example.test",
+        "fallback.example.test",
+    ]
+
+
+async def test_p5_adaptive_routing_reorders_only_safe_fallbacks(
+    settings: Settings, matcher: SchemaMatcher, make_record, make_candidate
+) -> None:
+    primary = _fallback_ready_record(make_record, "adaptive-primary", "http://adaptive-primary.example.test")
+    fallback = _fallback_ready_record(make_record, "adaptive-fallback", "http://adaptive-fallback.example.test")
+    task = SubTask(id="st-1", description="process request", action="process", obj="request", order=0)
+    plan = CompositionEngine(settings=settings, matcher=matcher).compose(
+        query="process request",
+        subtasks=[task],
+        candidates={
+            "st-1": [
+                make_candidate(primary, 0.9, subtask_id="st-1"),
+                make_candidate(fallback, 0.8, subtask_id="st-1"),
+            ]
+        },
+    )
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        return httpx.Response(200, json={})
+
+    adaptive_settings = settings.model_copy(update={"adaptive_routing_enabled": True})
+    adaptive_executor = PlanExecutor(
+        adaptive_settings,
+        transport=httpx.MockTransport(handler),
+    )
+    adaptive_executor.ingest_runtime_feedback(
+        RuntimeFeedbackRecord(service_id="adaptive-primary", success=False, latency_ms=1000, status_code=503)
+    )
+    adaptive_executor.ingest_runtime_feedback(
+        RuntimeFeedbackRecord(service_id="adaptive-fallback", success=True, latency_ms=10)
+    )
+    adaptive_result = await adaptive_executor.execute(plan, dry_run=False)
+    assert adaptive_result.status == "completed"
+    assert adaptive_result.node_traces[0].service_id == "adaptive-fallback"
+    assert adaptive_result.node_traces[0].fallback_from == "adaptive-primary"
+    assert calls == ["adaptive-fallback.example.test"]
+
+    calls.clear()
+    static_executor = PlanExecutor(
+        settings.model_copy(update={"adaptive_routing_enabled": False}),
+        transport=httpx.MockTransport(handler),
+    )
+    static_executor.ingest_runtime_feedback(
+        RuntimeFeedbackRecord(service_id="adaptive-primary", success=False, latency_ms=1000, status_code=503)
+    )
+    static_executor.ingest_runtime_feedback(
+        RuntimeFeedbackRecord(service_id="adaptive-fallback", success=True, latency_ms=10)
+    )
+    static_result = await static_executor.execute(plan, dry_run=False)
+    assert static_result.status == "completed"
+    assert static_result.node_traces[0].service_id == "adaptive-primary"
+    assert static_result.node_traces[0].fallback_from is None
+    assert calls == ["adaptive-primary.example.test"]
+
+
+async def test_p4_authentication_failure_does_not_trigger_fallback(
+    settings: Settings, matcher: SchemaMatcher, make_record, make_candidate
+) -> None:
+    primary = _fallback_ready_record(make_record, "auth-primary", "http://auth-primary.example.test")
+    fallback = _fallback_ready_record(make_record, "auth-fallback", "http://auth-fallback.example.test")
+    task = SubTask(id="st-1", description="process request", action="process", obj="request", order=0)
+    plan = CompositionEngine(settings=settings, matcher=matcher).compose(
+        query="process request",
+        subtasks=[task],
+        candidates={
+            "st-1": [
+                make_candidate(primary, 0.9, subtask_id="st-1"),
+                make_candidate(fallback, 0.8, subtask_id="st-1"),
+            ]
+        },
+    )
+    calls: list[str] = []
+
+    def unauthorized(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        return httpx.Response(401, text="unauthorized")
+
+    executor = PlanExecutor(
+        settings.model_copy(update={"http_max_attempts": 1}),
+        transport=httpx.MockTransport(unauthorized),
+    )
+    result = await executor.execute(plan, dry_run=False)
+    assert result.status == "failed"
+    assert result.node_traces[0].http_status == 401
+    assert calls == ["auth-primary.example.test"]
+
+
+async def test_p4_latency_spike_retries_idempotent_node_with_bound(
+    settings: Settings, make_record, make_plan_node
+) -> None:
+    node = make_plan_node(make_record(service_id="slow-service", auth="none", idempotency=True), "n1")
+    plan = _single_node_plan(node)
+    calls = {"count": 0}
+
+    def timeout(_: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        raise httpx.ReadTimeout("injected latency timeout")
+
+    executor = PlanExecutor(
+        settings.model_copy(update={"http_max_attempts": 2, "retry_backoff_seconds": 0.0}),
+        transport=httpx.MockTransport(timeout),
+    )
+    result = await executor.execute(plan, dry_run=False)
+    assert result.status == "failed"
+    assert calls["count"] == 2
+    assert "_TransportFailure" in (result.node_traces[0].error or "")
+
+
+def test_p4_misleading_conflicting_evidence_is_ineligible(make_record, wordnet) -> None:
+    from servio.core.contracts import EvidenceKind, EvidenceRecord
+
+    record = make_record(service_id="misleading-service").model_copy(
+        update={
+            "evidence": [
+                EvidenceRecord(
+                    kind=EvidenceKind.CONFLICTING,
+                    source="observed-health-check",
+                    claim="The service does not provide the declared capability",
+                    conflicting=True,
+                )
+            ]
+        }
+    )
+    candidate = HybridRanker(
+        wordnet=wordnet,
+        weights=FusionWeights(alpha=0.55, beta=0.25, gamma=0.20),
+    ).score_candidate(
+        "run declared capability",
+        record,
+        vector_score=1.0,
+        constraints=AspectConstraints(),
+    )
+    assert candidate.score.eligible is False
+    assert candidate.evidence_status == "conflicting"
+    assert "capability evidence is conflicting" in candidate.score.hard_failures

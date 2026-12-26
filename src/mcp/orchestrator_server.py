@@ -274,12 +274,13 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
         plan: dict[str, Any],
         inputs: dict[str, Any] | None = None,
         dry_run: bool = True,
+        resume: bool = False,
     ) -> dict[str, Any]:
         agent = await _runtime_from(runtime)
         parsed_plan = _parse_plan(plan)
         if inputs is not None and not isinstance(inputs, dict):
             raise InvalidRequestError("'inputs' must be an object of caller-supplied input values")
-        result = await agent.execute(parsed_plan, inputs=inputs or {}, dry_run=dry_run)
+        result = await agent.execute(parsed_plan, inputs=inputs or {}, dry_run=dry_run, resume=resume)
         return result.model_dump(mode="json")
 
     @server.tool(
@@ -297,6 +298,7 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
         constraints: dict[str, Any] | None = None,
         inputs: dict[str, Any] | None = None,
         dry_run: bool = True,
+        resume: bool = False,
     ) -> dict[str, Any]:
         agent = await _runtime_from(runtime)
         try:
@@ -314,6 +316,7 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
             constraints=request.constraints,
             inputs=inputs or {},
             dry_run=dry_run,
+            resume=resume,
         )
         return response.model_dump(mode="json")
 

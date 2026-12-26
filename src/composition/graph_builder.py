@@ -41,6 +41,7 @@ from servio.core.models import (
     CompositionPlan,
     EndpointSpec,
     ExecutionLevel,
+    FallbackService,
     FieldMapping,
     FieldSpec,
     InputBinding,
@@ -56,6 +57,8 @@ from servio.core.models import (
     WovenAspectKind,
     new_id,
 )
+from servio.aspects.models import capability_constraint_failures
+from servio.core.contracts import EvidenceKind, EvidenceRecord, ProvenanceRecord
 from servio.retrieval.aspect_parser import evaluate_constraints, evaluate_transition
 
 _RULE_PRIORITY: dict[str, int] = {
@@ -75,6 +78,22 @@ def _node_sort_key(node_id: str) -> tuple[int, str]:
     if match and node_id[: match.start()] == "n":
         return (int(match.group(1)), node_id)
     return (10**9, node_id)
+
+
+def _candidate_provenance(candidate: ScoredCandidate) -> ProvenanceRecord:
+    if candidate.provenance is not None:
+        return candidate.provenance
+    return ProvenanceRecord(
+        evidence=[
+            EvidenceRecord(
+                kind=EvidenceKind.UNCERTAIN,
+                source="composition-input",
+                claim="No candidate evidence provenance was provided to the composition engine",
+            )
+        ],
+        policy_id="servio-composition",
+        policy_version="2.0.0",
+    )
 
 
 class CompositionGraphBuilder:
@@ -247,6 +266,7 @@ class CompositionEngine:
 
         eligible_lists: list[list[ScoredCandidate]] = []
         empty_subtasks: list[str] = []
+        capability_rejections: list[RejectedAttempt] = []
         for subtask in subtasks:
             raw = list(candidates.get(subtask.id, []))
             deduped: dict[str, ScoredCandidate] = {}
@@ -254,15 +274,35 @@ class CompositionEngine:
                 raw,
                 key=lambda item: (-item.score.final_score, item.service.service_id),
             ):
-                if candidate.score.eligible and candidate.service.service_id not in deduped:
+                failures = [
+                    *evaluate_constraints(constraints, candidate.service.aspects).hard_failures,
+                    *capability_constraint_failures(candidate.service.capability, constraints),
+                ]
+                if candidate.score.eligible and not failures and candidate.service.service_id not in deduped:
                     deduped[candidate.service.service_id] = candidate
+                elif failures:
+                    capability_rejections.append(
+                        RejectedAttempt(
+                            selection={subtask.id: candidate.service.service_id},
+                            code="hard_constraint",
+                            reason="; ".join(failures),
+                            provenance=_candidate_provenance(candidate),
+                        )
+                    )
             if not deduped:
                 empty_subtasks.append(subtask.id)
             eligible_lists.append(list(deduped.values()))
         if empty_subtasks:
             raise NoFeasiblePlanError(
                 "no eligible candidates available for sub-task(s): " + ", ".join(empty_subtasks),
-                details={"subtasks_without_candidates": empty_subtasks},
+                details={
+                    "code": "no_eligible_candidate",
+                    "subtasks_without_candidates": empty_subtasks,
+                    "rejections": [
+                        rejection.model_dump(mode="json")
+                        for rejection in capability_rejections[:_MAX_ERROR_REJECTIONS]
+                    ],
+                },
             )
 
         node_count = len(subtasks)
@@ -272,7 +312,7 @@ class CompositionEngine:
         initial_score = -round(sum(eligible_lists[i][0].score.final_score for i in range(node_count)), 9)
         heap: list[tuple[float, tuple[int, ...]]] = [(initial_score, start)]
         visited: set[tuple[int, ...]] = {start}
-        rejected: list[RejectedAttempt] = []
+        rejected: list[RejectedAttempt] = list(capability_rejections)
         evaluated = 0
         max_combinations = self.settings.max_composition_combinations
         total_combinations = math.prod(len(items) for items in eligible_lists)
@@ -291,11 +331,45 @@ class CompositionEngine:
                     caller_input_keys=caller_input_keys,
                     planner_mode=planner_mode,
                     prior_rejections=list(rejected[:_MAX_PLAN_REJECTIONS]),
+                    fallback_lists={
+                        subtasks[index].id: eligible_lists[index]
+                        for index in range(node_count)
+                    },
                 )
             except _AttemptRejected as rejection:
-                rejected.append(RejectedAttempt(selection=selection, code=rejection.code, reason=rejection.reason))
+                rejected.append(
+                    RejectedAttempt(
+                        selection=selection,
+                        code=rejection.code,
+                        reason=rejection.reason,
+                        provenance=ProvenanceRecord(
+                            evidence=[
+                                evidence
+                                for candidate in combo
+                                for evidence in _candidate_provenance(candidate).evidence
+                            ],
+                            policy_id="servio-composition",
+                            policy_version="2.0.0",
+                        ),
+                    )
+                )
             except CycleDetectedError as exc:
-                rejected.append(RejectedAttempt(selection=selection, code=exc.code, reason=str(exc)))
+                rejected.append(
+                    RejectedAttempt(
+                        selection=selection,
+                        code=exc.code,
+                        reason=str(exc),
+                        provenance=ProvenanceRecord(
+                            evidence=[
+                                evidence
+                                for candidate in combo
+                                for evidence in _candidate_provenance(candidate).evidence
+                            ],
+                            policy_id="servio-composition",
+                            policy_version="2.0.0",
+                        ),
+                    )
+                )
 
             for i in range(node_count):
                 next_indices = list(indices)
@@ -343,6 +417,7 @@ class CompositionEngine:
         caller_input_keys: set[str],
         planner_mode: str,
         prior_rejections: list[RejectedAttempt],
+        fallback_lists: Mapping[str, Sequence[ScoredCandidate]],
     ) -> CompositionPlan:
         seen_services = [candidate.service.service_id for candidate in combo]
         duplicates = sorted({service_id for service_id in seen_services if seen_services.count(service_id) > 1})
@@ -354,7 +429,54 @@ class CompositionEngine:
 
         drafts: list[PlanNode] = []
         for index, (subtask, candidate) in enumerate(zip(subtasks, combo, strict=True)):
-            drafts.append(self._draft_node(index, subtask, candidate))
+            node = self._draft_node(index, subtask, candidate)
+            fallback_endpoints: list[FallbackService] = []
+            for alternative in fallback_lists.get(subtask.id, ()):
+                if alternative.service.service_id == candidate.service.service_id:
+                    continue
+                alt_node = self._draft_node(index, subtask, alternative)
+                if (
+                    alt_node.input_schema != node.input_schema
+                    or alt_node.output_schema != node.output_schema
+                    or alt_node.aspects.model_dump(exclude={"service_id"})
+                    != node.aspects.model_dump(exclude={"service_id"})
+                    or evaluate_constraints(constraints, alt_node.aspects).hard_failures
+                    or capability_constraint_failures(alt_node.capability, constraints)
+                ):
+                    continue
+                fallback_endpoints.append(
+                    FallbackService(
+                        service_id=alt_node.service_id,
+                        name=alt_node.name,
+                        registry=alt_node.registry,
+                        base_url=alt_node.base_url,
+                        operation_id=alt_node.operation_id,
+                        method=alt_node.method,
+                        path=alt_node.path,
+                        aspects=alt_node.aspects,
+                        input_schema=alt_node.input_schema,
+                        output_schema=alt_node.output_schema,
+                        input_fields=alt_node.input_fields,
+                        output_fields=alt_node.output_fields,
+                        request_content_type=alt_node.request_content_type,
+                        response_content_type=alt_node.response_content_type,
+                        capability=alt_node.capability,
+                        provenance=alt_node.provenance,
+                    )
+                )
+            drafts.append(node.model_copy(update={"fallbacks": fallback_endpoints}))
+        if constraints.max_total_cost is not None:
+            total_cost = sum(
+                node.capability.operational.cost_per_request
+                for node in drafts
+                if node.capability is not None
+                and node.capability.operational.cost_per_request is not None
+            )
+            if total_cost > constraints.max_total_cost:
+                raise _AttemptRejected(
+                    "budget_exceeded",
+                    f"plan service cost {total_cost} exceeds total budget {constraints.max_total_cost}",
+                )
         nodes_by_id = {node.id: node for node in drafts}
         index_by_id = {node.id: index for index, node in enumerate(drafts)}
 
@@ -650,6 +772,8 @@ class CompositionEngine:
             candidate_score=candidate.score.final_score,
             request_content_type=endpoint.request_content_type,
             response_content_type=endpoint.response_content_type,
+            capability=service.capability,
+            provenance=_candidate_provenance(candidate),
         )
 
     # ------------------------------------------------------------------

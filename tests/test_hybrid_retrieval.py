@@ -337,7 +337,7 @@ def test_score_candidate_breakdown_is_consistent(settings, make_record, wordnet:
     assert "vector=" in breakdown.justification
 
 
-def test_hard_constraint_makes_candidate_ineligible_and_ranked_last(settings, make_record, wordnet) -> None:
+def test_hard_constraint_makes_candidate_rejected_before_ranking(settings, make_record, wordnet) -> None:
     weights = FusionWeights(alpha=0.55, beta=0.25, gamma=0.20)
     ranker = HybridRanker(wordnet=wordnet, weights=weights)
     legacy = make_record(
@@ -356,7 +356,7 @@ def test_hard_constraint_makes_candidate_ineligible_and_ranked_last(settings, ma
     )
     constraints = AspectConstraints(required_compliance=["gdpr"])
 
-    ranked = ranker.rank(
+    ranked, rejections = ranker.rank_with_rejections(
         "send an SMS alert",
         [legacy, modern],
         {"legacy-sms-gateway": 0.95, "alert-dispatcher": 0.40},
@@ -364,14 +364,13 @@ def test_hard_constraint_makes_candidate_ineligible_and_ranked_last(settings, ma
         top_k=2,
         matched_subtask_id="st-3",
     )
-    # Despite a much higher vector score, the ineligible service is ranked after the eligible one.
-    assert [candidate.service_id for candidate in ranked] == ["alert-dispatcher", "legacy-sms-gateway"]
-    top, rejected = ranked
+    # Despite a much higher vector score, the ineligible service is never ranked.
+    assert [candidate.service_id for candidate in ranked] == ["alert-dispatcher"]
+    top = ranked[0]
     assert top.score.eligible is True
-    assert rejected.score.eligible is False
-    assert rejected.score.aspect_score == 0.0
-    assert any("gdpr" in failure for failure in rejected.score.hard_failures)
-    assert rejected.score.final_score == pytest.approx(0.55 * 0.95 + 0.25 * rejected.score.wordnet_score)
+    assert len(rejections) == 1
+    assert rejections[0].service_id == "legacy-sms-gateway"
+    assert rejections[0].provenance.policy_id == "servio-p2-aspect-hybrid"
 
     # top_k=1 returns only eligible candidates when at least one exists.
     only_top = ranker.rank(
@@ -430,3 +429,56 @@ def test_evaluate_constraints_hard_and_soft_rules(make_record) -> None:
     low_record = make_record(service_id="fast", latency_tier="low")
     assert evaluate_constraints(AspectConstraints(max_latency_tier=LatencyTier.MEDIUM), low_record.aspects).eligible is True
     assert evaluate_constraints(AspectConstraints(max_latency_tier=LatencyTier.LOW), record.aspects).eligible is False
+
+
+def test_p2_weighted_and_pareto_policies_rank_only_feasible_candidates(settings, make_record, wordnet) -> None:
+    weights = FusionWeights(alpha=0.55, beta=0.25, gamma=0.20)
+    ranker = HybridRanker(wordnet=wordnet, weights=weights)
+    gdpr = make_record(
+        service_id="gdpr-service",
+        search_text="Translate and process local documents",
+        compliance=("gdpr",),
+        data_format="json",
+    )
+    external = make_record(
+        service_id="external-service",
+        search_text="Translate documents using cloud processing",
+        compliance=("soc2",),
+        data_format="json",
+    )
+    constraints = AspectConstraints(required_compliance=["gdpr"])
+    vector_scores = {"gdpr-service": 0.40, "external-service": 0.95}
+
+    for policy in ("weighted", "pareto"):
+        ranked, rejections = ranker.rank_with_rejections(
+            "translate documents",
+            [gdpr, external],
+            vector_scores,
+            constraints,
+            top_k=3,
+            policy=policy,
+        )
+        assert [candidate.service_id for candidate in ranked] == ["gdpr-service"]
+        assert [rejection.service_id for rejection in rejections] == ["external-service"]
+        assert ranked[0].provenance is not None
+        assert ranked[0].provenance.policy_id == "servio-p2-aspect-hybrid"
+
+
+def test_p2_candidate_provenance_is_structured(make_record, wordnet) -> None:
+    ranker = HybridRanker(
+        wordnet=wordnet,
+        weights=FusionWeights(alpha=0.5, beta=0.3, gamma=0.2),
+    )
+    record = make_record(
+        service_id="documented-service",
+        search_text="Summarize a document",
+    )
+    candidate = ranker.score_candidate(
+        "summarize document",
+        record,
+        vector_score=0.75,
+        constraints=AspectConstraints(),
+    )
+    assert candidate.provenance is not None
+    assert candidate.provenance.policy_id == "servio-p2-aspect-hybrid"
+    assert candidate.provenance.evidence

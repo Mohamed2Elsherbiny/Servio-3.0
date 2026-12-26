@@ -193,6 +193,18 @@ class ExecutionInputError(ExecutionError):
     code = "execution_input_error"
 
 
+class CircuitBreakerOpenError(ExecutionError):
+    """Raised when a service circuit is open after repeated transient failures."""
+
+    code = "circuit_breaker_open"
+
+
+class ExecutionCheckpointNotFoundError(ExecutionError):
+    """Raised when resume is requested without a matching process-local checkpoint."""
+
+    code = "execution_checkpoint_not_found"
+
+
 class MissingCredentialError(ExecutionError):
     """Raised when a real HTTP call needs a credential that is not configured."""
 

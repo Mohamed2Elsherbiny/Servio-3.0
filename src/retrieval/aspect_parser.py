@@ -15,6 +15,7 @@ service's OpenAPI contract. This module provides:
 
 from __future__ import annotations
 
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,7 @@ SUPPORTED_SCHEMA_VERSION = "2.0"
 
 _TRUE_VALUES = frozenset({"true", "1"})
 _FALSE_VALUES = frozenset({"false", "0"})
+_SCHEMA_COMPILE_LOCK = threading.RLock()
 
 
 def _safe_parser() -> etree.XMLParser:
@@ -64,31 +66,33 @@ def _safe_parser() -> etree.XMLParser:
 
 @lru_cache(maxsize=8)
 def _compile_schema(xsd_path: str) -> etree.XMLSchema:
-    path = Path(xsd_path)
-    if not path.is_file():
-        raise AspectValidationError(
-            f"Aspect XSD schema not found: {path}",
-            details={"xsd_path": str(path)},
-        )
-    try:
-        schema_doc = etree.parse(str(path), parser=_safe_parser())
-        return etree.XMLSchema(schema_doc)
-    except (OSError, etree.XMLSyntaxError) as exc:
-        raise AspectValidationError(
-            f"Aspect XSD schema at {path} could not be parsed: {exc}",
-            details={"xsd_path": str(path)},
-        ) from exc
-    except etree.XMLSchemaParseError as exc:
-        raise AspectValidationError(
-            f"Aspect XSD schema at {path} is not a valid XML Schema: {exc}",
-            details={"xsd_path": str(path)},
-        ) from exc
+    with _SCHEMA_COMPILE_LOCK:
+        path = Path(xsd_path)
+        if not path.is_file():
+            raise AspectValidationError(
+                f"Aspect XSD schema not found: {path}",
+                details={"xsd_path": str(path)},
+            )
+        try:
+            schema_doc = etree.parse(str(path), parser=_safe_parser())
+            return etree.XMLSchema(schema_doc)
+        except (OSError, etree.XMLSyntaxError) as exc:
+            raise AspectValidationError(
+                f"Aspect XSD schema at {path} could not be parsed: {exc}",
+                details={"xsd_path": str(path)},
+            ) from exc
+        except etree.XMLSchemaParseError as exc:
+            raise AspectValidationError(
+                f"Aspect XSD schema at {path} is not a valid XML Schema: {exc}",
+                details={"xsd_path": str(path)},
+            ) from exc
 
 
 def clear_schema_cache() -> None:
     """Clear the compiled XSD cache (useful when tests edit schema files)."""
 
-    _compile_schema.cache_clear()
+    with _SCHEMA_COMPILE_LOCK:
+        _compile_schema.cache_clear()
 
 
 def load_aspect_schema(xsd_path: str | Path) -> etree.XMLSchema:

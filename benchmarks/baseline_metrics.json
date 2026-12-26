@@ -1,0 +1,20 @@
+{
+  "phase": "P0",
+  "baseline_tag": "baseline-servio-2.0-p0",
+  "baseline_commit": "cfb71c1",
+  "captured_at": "2026-12-26",
+  "command": "pytest -o addopts='' -q",
+  "python": "3.14.2",
+  "platform": "Linux 6.8.0-1073-azure x86_64",
+  "cpu": "Intel Xeon Platinum 8370C @ 2.80GHz",
+  "test_result": {
+    "passed": 79,
+    "failed": 0,
+    "duration_seconds": 12.98
+  },
+  "notes": [
+    "Measured after editable package installation with python -m pip install -e '.[dev]'.",
+    "The repository had no prior CI workflows or benchmark harness.",
+    "No benchmark claim is made beyond the local pytest baseline."
+  ]
+}

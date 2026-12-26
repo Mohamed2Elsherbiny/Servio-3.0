@@ -13,6 +13,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from servio.core.contracts import EvidenceRecord, ProvenanceRecord, RejectionRecord
+from servio.aspects.models import CapabilityModel
+
 JsonType = Literal["string", "number", "integer", "boolean", "object", "array", "null"]
 
 
@@ -145,6 +148,12 @@ class AspectConstraints(BaseModel):
     require_idempotency: bool = Field(default=False, description="Whether services should be idempotent (soft).")
     min_rate_limit: int | None = Field(default=None, gt=0, description="Minimum requests/minute per service (hard).")
     max_latency_tier: LatencyTier | None = Field(default=None, description="Maximum latency tier per service (hard).")
+    required_permissions: list[str] = Field(default_factory=list, description="Permissions every selected service must expose (hard).")
+    allowed_data_residency: list[str] | None = Field(
+        default=None, description="Permitted data residency regions; service residency must be known and allowed (hard)."
+    )
+    max_cost_per_service: float | None = Field(default=None, ge=0.0, description="Maximum known cost per selected service invocation.")
+    max_total_cost: float | None = Field(default=None, ge=0.0, description="Maximum sum of known service costs in the composed plan.")
 
     @field_validator("required_compliance")
     @classmethod
@@ -156,11 +165,15 @@ class AspectConstraints(BaseModel):
 
         return not (
             self.required_compliance
-            or self.allowed_authentication
+            or self.required_permissions
+            or self.allowed_data_residency is not None
+            or self.allowed_authentication is not None
             or self.preferred_data_format
             or self.require_idempotency
             or self.min_rate_limit is not None
             or self.max_latency_tier is not None
+            or self.max_cost_per_service is not None
+            or self.max_total_cost is not None
         )
 
     def merged_with(self, override: AspectConstraints | None) -> AspectConstraints:
@@ -175,8 +188,8 @@ class AspectConstraints(BaseModel):
         merged = self.model_dump()
         for field_name in override.model_fields_set:
             value = getattr(override, field_name)
-            if field_name == "required_compliance":
-                merged[field_name] = sorted(set(self.required_compliance) | set(value or []))
+            if field_name in {"required_compliance", "required_permissions"}:
+                merged[field_name] = sorted(set(getattr(self, field_name)) | set(value or []))
             else:
                 merged[field_name] = value
         return AspectConstraints.model_validate(merged)
@@ -266,6 +279,14 @@ class ServiceRecord(BaseModel):
     aspects: AspectSpec = Field(description="Cross-cutting aspects for the service.")
     tags: list[str] = Field(default_factory=list, description="Service-level tags.")
     search_text: str = Field(default="", description="Indexed text combining metadata, operations and aspects.")
+    capability: CapabilityModel | None = Field(
+        default=None,
+        description="Unified functional, operational, governance, and compatibility capability model.",
+    )
+    evidence: list[EvidenceRecord] = Field(
+        default_factory=list,
+        description="Evidence records associated with descriptor and aspect claims.",
+    )
 
     @model_validator(mode="after")
     def _check_aspect_service_id(self) -> ServiceRecord:
@@ -332,6 +353,14 @@ class ScoredCandidate(BaseModel):
     service: ServiceRecord = Field(description="Full canonical service record.")
     score: ScoreBreakdown = Field(description="Explainable retrieval score.")
     matched_subtask_id: str | None = Field(default=None, description="Sub-task this candidate was retrieved for.")
+    provenance: ProvenanceRecord | None = Field(
+        default=None,
+        description="Evidence and policy provenance for this verification and ranking decision.",
+    )
+    evidence_status: Literal["declared", "documented", "observed", "verified", "conflicting", "uncertain"] = Field(
+        default="documented",
+        description="Strongest/effective evidence status for the selected capability claim.",
+    )
 
     @property
     def service_id(self) -> str:
@@ -371,6 +400,10 @@ class SubtaskCandidates(BaseModel):
 
     subtask: SubTask = Field(description="The sub-task that was searched.")
     candidates: list[ScoredCandidate] = Field(default_factory=list, description="Top-k candidates in descending rank order.")
+    rejections: list[RejectionRecord] = Field(
+        default_factory=list,
+        description="Infeasible candidates rejected before or during ranking.",
+    )
 
 
 class DiscoveryResult(BaseModel):
@@ -434,6 +467,27 @@ class PlanEdge(BaseModel):
         return self
 
 
+class FallbackService(BaseModel):
+    """Schema- and aspect-compatible alternative endpoint for runtime recovery."""
+
+    service_id: str
+    name: str
+    registry: str
+    base_url: str
+    operation_id: str
+    method: str
+    path: str
+    aspects: AspectSpec
+    input_schema: dict[str, Any]
+    output_schema: dict[str, Any]
+    input_fields: list[FieldSpec]
+    output_fields: list[FieldSpec]
+    request_content_type: str
+    response_content_type: str
+    capability: CapabilityModel | None = None
+    provenance: ProvenanceRecord | None = None
+
+
 class WovenAspect(BaseModel):
     """Middleware / adapter injected to resolve an aspect mismatch."""
 
@@ -469,6 +523,12 @@ class PlanNode(BaseModel):
     candidate_score: float = Field(default=0.0, ge=0.0, le=1.0, description="Retrieval final score of the chosen candidate.")
     request_content_type: str = Field(default="application/json", description="Request media type for the endpoint.")
     response_content_type: str = Field(default="application/json", description="Response media type for the endpoint.")
+    capability: CapabilityModel | None = Field(default=None, description="Unified selected service capabilities.")
+    provenance: ProvenanceRecord | None = Field(default=None, description="Evidence provenance for this selection.")
+    fallbacks: list[FallbackService] = Field(
+        default_factory=list,
+        description="Compatible alternatives allowed for deterministic runtime recovery.",
+    )
 
 
 class ExecutionLevel(BaseModel):
@@ -493,6 +553,10 @@ class RejectedAttempt(BaseModel):
     selection: dict[str, str] = Field(description="Mapping of sub-task id -> service id for the rejected combination.")
     code: str = Field(description="Machine-readable rejection reason.")
     reason: str = Field(description="Human-readable rejection reason.")
+    provenance: ProvenanceRecord | None = Field(
+        default=None,
+        description="Evidence supporting the attempted services and reason for rejection.",
+    )
 
 
 class CompositionPlan(BaseModel):
@@ -581,6 +645,17 @@ class NodeTrace(BaseModel):
     duration_ms: float = Field(ge=0.0, description="Wall-clock duration of the node execution.")
     error: str | None = Field(default=None, description="Error message when the node failed.")
     http_status: int | None = Field(default=None, description="HTTP status code for real calls.")
+    replayed: bool = Field(default=False, description="True when restored from an execution checkpoint.")
+    fallback_from: str | None = Field(default=None, description="Primary service id when a fallback was used.")
+
+
+class ExecutionCheckpoint(BaseModel):
+    """Safe checkpoint reference; payloads stay in the executor's process-local store."""
+
+    checkpoint_id: str
+    plan_id: str
+    completed_node_ids: list[str] = Field(default_factory=list)
+    created_at: datetime = Field(default_factory=utc_now)
 
 
 class ExecutionResult(BaseModel):
@@ -595,6 +670,7 @@ class ExecutionResult(BaseModel):
     started_at: datetime = Field(default_factory=utc_now, description="UTC start time.")
     duration_ms: float = Field(ge=0.0, description="Wall-clock duration of the whole run.")
     error: str | None = Field(default=None, description="Top-level error when the run failed.")
+    checkpoint: ExecutionCheckpoint | None = Field(default=None, description="Process-local resume checkpoint reference.")
 
 
 # ---------------------------------------------------------------------------
@@ -623,6 +699,7 @@ class ExecuteRequest(BaseModel):
     constraints: AspectConstraints | None = Field(default=None, description="Explicit constraints when composing from a query.")
     inputs: dict[str, Any] = Field(default_factory=dict, description="External inputs for execution.")
     dry_run: bool = Field(default=True, description="When true, simulate with deterministic mock payloads.")
+    resume: bool = Field(default=False, description="Resume completed nodes from a process-local checkpoint for the same plan and inputs.")
 
     @model_validator(mode="after")
     def _exactly_one_source(self) -> ExecuteRequest:

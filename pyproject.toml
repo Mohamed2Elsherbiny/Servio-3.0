@@ -39,7 +39,10 @@ servio-registry = "servio.mock_registries.app:main"
 package-dir = { servio = "src" }
 packages = [
   "servio",
+  "servio.adapters",
   "servio.core",
+  "servio.runtime",
+  "servio.aspects",
   "servio.retrieval",
   "servio.mcp",
   "servio.mcp.sub_agents",

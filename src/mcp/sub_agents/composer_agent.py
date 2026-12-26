@@ -63,7 +63,8 @@ class ComposerAgent:
         *,
         inputs: Mapping[str, object] | None = None,
         dry_run: bool = True,
+        resume: bool = False,
     ) -> ExecutionResult:
         """Execute *plan* (deterministic dry-run or real HTTP) and return the trace."""
 
-        return await self.executor.execute(plan, inputs=inputs, dry_run=dry_run)
+        return await self.executor.execute(plan, inputs=inputs, dry_run=dry_run, resume=resume)

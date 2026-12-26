@@ -28,6 +28,7 @@ import re
 import time
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -42,11 +43,16 @@ from servio.composition.schema_matcher import (
     flatten_schema_fields,
     has_path,
     read_path,
+    type_compatible,
     write_path,
 )
+from servio.aspects.models import capability_constraint_failures
 from servio.core.config import Settings
+from servio.core.contracts import RuntimeFeedbackRecord
 from servio.core.exceptions import (
+    CircuitBreakerOpenError,
     ExecutionError,
+    ExecutionCheckpointNotFoundError,
     ExecutionInputError,
     MissingCredentialError,
     PlanValidationError,
@@ -57,6 +63,8 @@ from servio.core.models import (
     CompositionPlan,
     DataFormat,
     ExecutionResult,
+    ExecutionCheckpoint,
+    FallbackService,
     FieldSpec,
     NodeTrace,
     PlanEdge,
@@ -66,6 +74,8 @@ from servio.core.models import (
     new_id,
     utc_now,
 )
+from servio.retrieval.aspect_parser import evaluate_constraints
+from servio.runtime.feedback import RuntimeFeedbackStore
 
 _MOCK_BASE_DATETIME = datetime(2026, 1, 1, tzinfo=timezone.utc)
 _MOCK_BASE_DATE = date(2026, 1, 1)
@@ -78,6 +88,24 @@ class _HttpStatusError(Exception):
     def __init__(self, message: str, *, status: int) -> None:
         super().__init__(message)
         self.status = status
+
+
+class _TransportFailure(ExecutionError):
+    """Internal typed wrapper for exhausted HTTP transport retries."""
+
+
+@dataclass
+class _CheckpointState:
+    checkpoint_id: str
+    outputs: dict[str, dict[str, Any]] = field(default_factory=dict)
+    traces: dict[str, NodeTrace] = field(default_factory=dict)
+    completed_node_ids: set[str] = field(default_factory=set)
+
+
+@dataclass
+class _CircuitState:
+    consecutive_failures: int = 0
+    opened_at: float | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -310,6 +338,17 @@ class PlanExecutor:
         self.settings = settings
         # Optional transport override (tests / custom TLS/proxy setups); real calls use http(s).
         self._transport = transport
+        self._checkpoints: dict[str, _CheckpointState] = {}
+        self._circuit_breakers: dict[str, _CircuitState] = {}
+        self.feedback = RuntimeFeedbackStore(
+            failure_penalty_ms=settings.adaptive_routing_failure_penalty_ms
+        )
+
+    def ingest_runtime_feedback(self, record: RuntimeFeedbackRecord) -> None:
+        """Ingest an observed service outcome for optional adaptive routing."""
+
+        if self.settings.runtime_feedback_enabled:
+            self.feedback.ingest(record)
 
     # ------------------------------------------------------------------
     # Public API
@@ -320,6 +359,7 @@ class PlanExecutor:
         *,
         inputs: Mapping[str, Any] | None = None,
         dry_run: bool = True,
+        resume: bool = False,
     ) -> ExecutionResult:
         """Execute *plan*.
 
@@ -332,8 +372,19 @@ class PlanExecutor:
 
         inputs = dict(inputs or {})
         self._validate_plan_structure(plan)
+        self._validate_plan_constraints(plan)
         if not dry_run:
             self._validate_real_requirements(plan, inputs)
+
+        fingerprint = self._checkpoint_fingerprint(plan, inputs, dry_run)
+        checkpoint = self._checkpoints.get(fingerprint) if resume else None
+        if resume and checkpoint is None:
+            raise ExecutionCheckpointNotFoundError(
+                f"no process-local checkpoint matches plan '{plan.plan_id}' and supplied inputs",
+                details={"plan_id": plan.plan_id},
+            )
+        if checkpoint is None:
+            checkpoint = _CheckpointState(checkpoint_id=new_id("checkpoint"))
 
         execution_id = new_id("exec")
         started_at = utc_now()
@@ -351,9 +402,9 @@ class PlanExecutor:
             if woven.attach_to == "node":
                 node_scoped_woven[woven.target_node_id].append(woven)
 
-        outputs: dict[str, dict[str, Any]] = {}
-        status_by_node: dict[str, str] = {}
-        traces_by_node: dict[str, NodeTrace] = {}
+        outputs: dict[str, dict[str, Any]] = copy.deepcopy(checkpoint.outputs)
+        status_by_node: dict[str, str] = {node_id: "succeeded" for node_id in checkpoint.completed_node_ids}
+        traces_by_node: dict[str, NodeTrace] = dict(checkpoint.traces)
         traces_in_order: list[NodeTrace] = []
 
         client: httpx.AsyncClient | None = None
@@ -364,6 +415,7 @@ class PlanExecutor:
         try:
             for level in plan.execution_order:
                 level_nodes = [nodes_by_id[node_id] for node_id in level.node_ids]
+                active_nodes = [node for node in level_nodes if node.id not in checkpoint.completed_node_ids]
                 results = await asyncio.gather(
                     *(
                         self._execute_single(
@@ -379,15 +431,26 @@ class PlanExecutor:
                             woven_by_id=woven_by_id,
                             node_scoped_woven=node_scoped_woven[node.id],
                         )
-                        for node in level_nodes
+                        for node in active_nodes
                     )
                 )
-                for node, trace in zip(level_nodes, results, strict=True):
+                traces_for_active = dict(zip((node.id for node in active_nodes), results, strict=True))
+                for node in level_nodes:
+                    if node.id in checkpoint.completed_node_ids:
+                        trace = checkpoint.traces[node.id].model_copy(
+                            update={"replayed": True, "started_at": utc_now(), "duration_ms": 0.0}
+                        )
+                    else:
+                        trace = traces_for_active[node.id]
                     traces_by_node[node.id] = trace
                     traces_in_order.append(trace)
                     status_by_node[node.id] = trace.status
                     if trace.status == "succeeded" and trace.response_payload is not None:
                         outputs[node.id] = trace.response_payload
+                        checkpoint.outputs[node.id] = copy.deepcopy(trace.response_payload)
+                        checkpoint.traces[node.id] = trace.model_copy(update={"replayed": False})
+                        checkpoint.completed_node_ids.add(node.id)
+                self._save_checkpoint(fingerprint, checkpoint)
         finally:
             if client is not None:
                 await client.aclose()
@@ -416,7 +479,62 @@ class PlanExecutor:
             started_at=started_at,
             duration_ms=duration_ms,
             error=error,
+            checkpoint=ExecutionCheckpoint(
+                checkpoint_id=checkpoint.checkpoint_id,
+                plan_id=plan.plan_id,
+                completed_node_ids=[
+                    node.id for node in plan.nodes if node.id in checkpoint.completed_node_ids
+                ],
+            ),
         )
+
+    def _checkpoint_fingerprint(
+        self, plan: CompositionPlan, inputs: Mapping[str, Any], dry_run: bool
+    ) -> str:
+        payload = json.dumps(
+            {
+                "plan": plan.model_dump(mode="json"),
+                "inputs": inputs,
+                "dry_run": dry_run,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+            default=str,
+        )
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+    def _save_checkpoint(self, fingerprint: str, checkpoint: _CheckpointState) -> None:
+        self._checkpoints[fingerprint] = checkpoint
+        while len(self._checkpoints) > self.settings.execution_checkpoint_capacity:
+            oldest = next(iter(self._checkpoints))
+            del self._checkpoints[oldest]
+
+    def _check_circuit_breaker(self, service_id: str) -> None:
+        state = self._circuit_breakers.get(service_id)
+        if state is None or state.opened_at is None:
+            return
+        if time.monotonic() - state.opened_at >= self.settings.circuit_breaker_reset_seconds:
+            state.opened_at = None
+            return
+        raise CircuitBreakerOpenError(
+            f"circuit breaker is open for service '{service_id}'",
+            details={
+                "service_id": service_id,
+                "retry_after_seconds": max(
+                    0.0,
+                    self.settings.circuit_breaker_reset_seconds - (time.monotonic() - state.opened_at),
+                ),
+            },
+        )
+
+    def _record_transient_failure(self, service_id: str) -> None:
+        state = self._circuit_breakers.setdefault(service_id, _CircuitState())
+        state.consecutive_failures += 1
+        if state.consecutive_failures >= self.settings.circuit_breaker_failure_threshold:
+            state.opened_at = time.monotonic()
+
+    def _record_service_success(self, service_id: str) -> None:
+        self._circuit_breakers.pop(service_id, None)
 
     # ------------------------------------------------------------------
     # Plan validation (structure + schemas + real-mode preconditions)
@@ -497,6 +615,99 @@ class PlanExecutor:
                         f"plan '{plan.plan_id}' node {node.id} ({node.service_id}) {label} is not a valid "
                         f"JSON Schema: {exc.message}"
                     ) from exc
+            for fallback in node.fallbacks:
+                if (
+                    fallback.input_schema != node.input_schema
+                    or fallback.output_schema != node.output_schema
+                    or fallback.input_fields != node.input_fields
+                    or fallback.output_fields != node.output_fields
+                    or fallback.aspects.model_dump(exclude={"service_id"})
+                    != node.aspects.model_dump(exclude={"service_id"})
+                ):
+                    raise PlanValidationError(
+                        f"plan '{plan.plan_id}' fallback '{fallback.service_id}' for node {node.id} "
+                        "is not schema- and aspect-compatible",
+                        details={"code": "schema_incompatible", "node_id": node.id},
+                    )
+                failures = capability_constraint_failures(fallback.capability, plan.constraints)
+                if failures:
+                    raise PlanValidationError(
+                        f"plan '{plan.plan_id}' fallback '{fallback.service_id}' violates constraints: "
+                        + "; ".join(failures),
+                        details={
+                            "code": "hard_constraint_conflict",
+                            "node_id": node.id,
+                            "service_id": fallback.service_id,
+                            "failures": failures,
+                        },
+                    )
+
+        nodes_by_id = {node.id: node for node in plan.nodes}
+        for edge in plan.edges:
+            source_fields = {field.path: field for field in nodes_by_id[edge.source_node_id].output_fields}
+            target_fields = {field.path: field for field in nodes_by_id[edge.target_node_id].input_fields}
+            for mapping in edge.mappings:
+                source = source_fields.get(mapping.source_path)
+                target = target_fields.get(mapping.target_path)
+                if source is None or target is None:
+                    raise PlanValidationError(
+                        f"plan '{plan.plan_id}' edge '{edge.id}' mapping references a field absent from "
+                        "the declared endpoint schemas",
+                        details={
+                            "code": "schema_incompatible",
+                            "source_path": mapping.source_path,
+                            "target_path": mapping.target_path,
+                        },
+                    )
+                if source.type != mapping.source_type or target.type != mapping.target_type:
+                    raise PlanValidationError(
+                        f"plan '{plan.plan_id}' edge '{edge.id}' mapping types do not match declared fields",
+                        details={"code": "schema_incompatible", "source_path": source.path, "target_path": target.path},
+                    )
+                compatible, needs_cast = type_compatible(source.type, target.type)
+                if not compatible or (needs_cast and mapping.transform not in {"cast", "cast_and_rename"}):
+                    raise PlanValidationError(
+                        f"plan '{plan.plan_id}' edge '{edge.id}' maps incompatible field types "
+                        f"{source.type} -> {target.type}",
+                        details={
+                            "code": "schema_incompatible",
+                            "source_type": source.type,
+                            "target_type": target.type,
+                        },
+                    )
+
+    def _validate_plan_constraints(self, plan: CompositionPlan) -> None:
+        """Re-check hard governance and budget constraints for both dry and real execution."""
+
+        total_cost = 0.0
+        for node in plan.nodes:
+            aspect_failures = evaluate_constraints(plan.constraints, node.aspects).hard_failures
+            capability_failures = capability_constraint_failures(node.capability, plan.constraints)
+            failures = [*aspect_failures, *capability_failures]
+            if failures:
+                raise PlanValidationError(
+                    f"plan '{plan.plan_id}' node {node.id} ({node.service_id}) violates execution constraints: "
+                    + "; ".join(failures),
+                    details={
+                        "code": "hard_constraint_conflict",
+                        "node_id": node.id,
+                        "service_id": node.service_id,
+                        "failures": failures,
+                    },
+                )
+            if node.capability is not None and node.capability.operational.cost_per_request is not None:
+                total_cost += node.capability.operational.cost_per_request
+
+        if plan.constraints.max_total_cost is not None and total_cost > plan.constraints.max_total_cost:
+            raise PlanValidationError(
+                f"plan '{plan.plan_id}' estimated cost {total_cost} exceeds total budget "
+                f"{plan.constraints.max_total_cost}",
+                details={
+                    "code": "budget_exceeded",
+                    "estimated_cost": total_cost,
+                    "budget": plan.constraints.max_total_cost,
+                },
+            )
 
     def _validate_real_requirements(self, plan: CompositionPlan, inputs: Mapping[str, Any]) -> None:
         missing_credentials: list[str] = []
@@ -649,6 +860,8 @@ class PlanExecutor:
         started_at = utc_now()
         start_perf = time.perf_counter()
         request_url = node.base_url.rstrip("/") + "/" + node.path.lstrip("/")
+        executed_node = node
+        fallback_from: str | None = None
         adaptations, active_woven = self._describe_adaptations(
             node=node,
             incoming_edges=incoming_edges,
@@ -680,6 +893,7 @@ class PlanExecutor:
         response_payload: dict[str, Any] | None = None
         http_status: int | None = None
         error: str | None = None
+        payload: dict[str, Any] = {}
         try:
             payload = self._build_payload(
                 node=node,
@@ -695,13 +909,25 @@ class PlanExecutor:
             else:
                 if http_client is None:  # pragma: no cover - guarded by execute()
                     raise ExecutionError("internal error: HTTP client is not initialised for real execution")
-                response_payload, http_status = await self._call_real(
+                (
+                    response_payload,
+                    http_status,
+                    executed_node,
+                    fallback_from,
+                    failed_services,
+                ) = await self._call_real_with_fallback(
                     plan=plan,
                     node=node,
                     payload=payload,
                     active_woven=active_woven,
                     client=http_client,
                 )
+                for failed_service in failed_services:
+                    self._record_transient_failure(failed_service)
+                self._record_service_success(executed_node.service_id)
+                request_url = executed_node.base_url.rstrip("/") + "/" + executed_node.path.lstrip("/")
+                if fallback_from is not None:
+                    adaptations.append(f"runtime fallback: {fallback_from} -> {executed_node.service_id}")
                 status = "succeeded"
         except Exception as exc:  # noqa: BLE001 - every node failure must become a trace record
             response_payload = None
@@ -715,10 +941,10 @@ class PlanExecutor:
         duration_ms = round(max(0.0, (time.perf_counter() - start_perf) * 1000), 3)
         return NodeTrace(
             node_id=node.id,
-            service_id=node.service_id,
             level=level,
             status=status,
             dry_run=dry_run,
+            service_id=executed_node.service_id,
             request_url=request_url,
             request_payload=payload,
             response_payload=response_payload,
@@ -727,6 +953,7 @@ class PlanExecutor:
             duration_ms=duration_ms,
             error=error,
             http_status=http_status,
+            fallback_from=fallback_from,
         )
 
     def _build_payload(
@@ -856,6 +1083,129 @@ class PlanExecutor:
             return {"Authorization": f"Bearer {self.settings.auth_jwt_token.get_secret_value()}"}
         raise MissingCredentialError(f"unsupported authentication type '{auth.value}' on node {node.id}")
 
+    async def _call_real_with_fallback(
+        self,
+        *,
+        plan: CompositionPlan,
+        node: PlanNode,
+        payload: dict[str, Any],
+        active_woven: Sequence[WovenAspect],
+        client: httpx.AsyncClient,
+    ) -> tuple[dict[str, Any], int, PlanNode, str | None, list[str]]:
+        safe_to_reroute = node.aspects.idempotency or any(
+            woven.kind == WovenAspectKind.IDEMPOTENCY_GUARD for woven in active_woven
+        )
+        fallbacks = node.fallbacks if safe_to_reroute else []
+
+        route_nodes = [node]
+        for fallback in fallbacks:
+            route_nodes.append(
+                node.model_copy(
+                    update={
+                        "service_id": fallback.service_id,
+                        "name": fallback.name,
+                        "registry": fallback.registry,
+                        "base_url": fallback.base_url,
+                        "operation_id": fallback.operation_id,
+                        "method": fallback.method,
+                        "path": fallback.path,
+                        "aspects": fallback.aspects,
+                        "input_schema": fallback.input_schema,
+                        "output_schema": fallback.output_schema,
+                        "input_fields": fallback.input_fields,
+                        "output_fields": fallback.output_fields,
+                        "request_content_type": fallback.request_content_type,
+                        "response_content_type": fallback.response_content_type,
+                        "capability": fallback.capability,
+                        "provenance": fallback.provenance,
+                        "fallbacks": [],
+                    }
+                )
+            )
+        if (
+            self.settings.runtime_feedback_enabled
+            and self.settings.adaptive_routing_enabled
+            and safe_to_reroute
+            and len(route_nodes) > 1
+        ):
+            ordered_ids = self.feedback.order(
+                [candidate.service_id for candidate in route_nodes],
+                minimum_observations=self.settings.adaptive_routing_min_observations,
+            )
+            by_id = {candidate.service_id: candidate for candidate in route_nodes}
+            route_nodes = [by_id[service_id] for service_id in ordered_ids]
+
+        failed_services: list[str] = []
+        first_error: Exception | None = None
+        for route_node in route_nodes:
+            try:
+                self._check_circuit_breaker(route_node.service_id)
+            except CircuitBreakerOpenError as exc:
+                if first_error is None:
+                    first_error = exc
+                continue
+
+            started = time.perf_counter()
+            try:
+                response, status = await self._call_real(
+                    plan=plan,
+                    node=route_node,
+                    payload=payload,
+                    active_woven=active_woven,
+                    client=client,
+                )
+            except Exception as exc:
+                latency_ms = max(0.0, (time.perf_counter() - started) * 1000)
+                if self._is_recoverable(exc):
+                    status_code = exc.status if isinstance(exc, _HttpStatusError) else None
+                    self.ingest_runtime_feedback(
+                        RuntimeFeedbackRecord(
+                            service_id=route_node.service_id,
+                            success=False,
+                            latency_ms=latency_ms,
+                            status_code=status_code,
+                        )
+                    )
+                    failed_services.append(route_node.service_id)
+                    if first_error is None:
+                        first_error = exc
+                    continue
+                for failed_service in failed_services:
+                    self._record_transient_failure(failed_service)
+                raise
+            latency_ms = max(0.0, (time.perf_counter() - started) * 1000)
+            self.ingest_runtime_feedback(
+                RuntimeFeedbackRecord(
+                    service_id=route_node.service_id,
+                    success=True,
+                    latency_ms=latency_ms,
+                    status_code=status,
+                )
+            )
+            used_fallback = route_node.service_id != node.service_id
+            return (
+                response,
+                status,
+                route_node,
+                node.service_id if used_fallback else None,
+                failed_services,
+            )
+
+        for failed_service in failed_services:
+            self._record_transient_failure(failed_service)
+        if first_error is not None:
+            raise first_error
+        raise CircuitBreakerOpenError(
+            f"all routes are unavailable for service '{node.service_id}'",
+            details={"service_id": node.service_id},
+        )
+
+    @staticmethod
+    def _is_recoverable(error: Exception) -> bool:
+        return isinstance(error, _TransportFailure) or (
+            isinstance(error, _HttpStatusError) and (error.status == 429 or error.status >= 500)
+        )
+
     async def _call_real(
         self,
         *,
@@ -926,7 +1276,7 @@ class PlanExecutor:
             break
 
         if response is None:
-            raise ExecutionError(
+            raise _TransportFailure(
                 f"HTTP {node.method} {request_url} failed after {attempts} attempt(s): "
                 f"{type(last_transport_error).__name__}: {last_transport_error}"
             )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import shutil
 from pathlib import Path
@@ -33,6 +34,7 @@ from servio.mcp.orchestrator_server import (
 )
 from servio.mcp.sub_agents.aspect_agent import AspectAgent
 from servio.mcp.sub_agents.registry_agent import load_registry
+from servio.retrieval.aspect_parser import clear_schema_cache
 
 DEMO_QUERY = "Extract text from an uploaded invoice, validate tax ID, and send a summary alert"
 
@@ -67,6 +69,17 @@ async def test_load_registry_from_disk_parses_openapi_and_aspects(settings: Sett
     assert legacy.aspects.data_format == DataFormat.XML
     assert legacy.aspects.authentication.value == "jwt"
     assert legacy.endpoints[0].request_content_type == "application/xml"
+
+
+async def test_parallel_registry_loads_share_thread_safe_aspect_schema_cache(settings: Settings) -> None:
+    clear_schema_cache()
+    finance, engagement = await asyncio.gather(
+        load_registry("finance", settings),
+        load_registry("engagement", settings),
+    )
+
+    assert finance.services
+    assert engagement.services
 
 
 async def test_load_registry_from_http_uses_configured_base_url(settings: Settings, repo_root: Path) -> None:

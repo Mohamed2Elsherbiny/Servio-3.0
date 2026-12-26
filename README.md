@@ -177,7 +177,9 @@ curl -fsS -X POST http://localhost:8000/execute -H 'Content-Type: application/js
 `true`. Real execution (`dry_run=false`) requires credentials for the selected
 services' auth schemes (`SERVIO_AUTH_API_KEY`, `SERVIO_AUTH_OAUTH2_TOKEN`,
 `SERVIO_AUTH_JWT_TOKEN`) and all required external inputs (`content_base64`,
-`recipient`, ...).
+`recipient`, ...). Set `"resume": true` with the same plan and inputs to resume
+completed nodes from a checkpoint held in the current process. Checkpoints are
+process-local and are not durable across restarts.
 
 ### Typed errors
 
@@ -286,7 +288,15 @@ are rejected via NetworkX and structurally validated by both the model and execu
 The executor runs levels concurrently with `httpx`, injects woven headers/timeouts,
 retries idempotent calls, supports JSON and XML payloads (XXE-safe XML), and produces
 per-node `NodeTrace` records. `dry_run=true` generates deterministic schema-valid mock
-payloads that echo compatible request values so traces stay coherent.
+payloads that echo compatible request values so traces stay coherent. Runtime recovery
+uses schema/aspect-compatible fallback services only for idempotent or explicitly
+guarded nodes. A per-service circuit breaker limits repeated transient failures.
+Optional deterministic adaptive routing reorders only those prevalidated fallbacks
+using process-local EWMA latency and failure-rate feedback. It is disabled by default
+(`SERVIO_ADAPTIVE_ROUTING_ENABLED=true` enables it); cold-start routes preserve their
+declared order, and adaptive routing never relaxes schema, aspect, or governance checks.
+Execution checkpoints retain outputs in memory only; API responses expose checkpoint
+identifiers and completed node ids, not a separate persisted checkpoint store.
 
 ### Sample services
 
@@ -337,7 +347,11 @@ Highlights:
   `SERVIO_EXTERNAL_BINDING_FIELDS`.
 - Execution: `SERVIO_EXECUTION_TIMEOUT_SECONDS`, `SERVIO_HTTP_MAX_ATTEMPTS`,
   `SERVIO_RETRY_BACKOFF_SECONDS`, `SERVIO_AUTH_API_KEY`,
-  `SERVIO_AUTH_OAUTH2_TOKEN`, `SERVIO_AUTH_JWT_TOKEN`, `SERVIO_API_KEY_HEADER`.
+  `SERVIO_AUTH_OAUTH2_TOKEN`, `SERVIO_AUTH_JWT_TOKEN`, `SERVIO_API_KEY_HEADER`,
+  `SERVIO_RUNTIME_FEEDBACK_ENABLED` (default `true`),
+  `SERVIO_ADAPTIVE_ROUTING_ENABLED` (default `false`),
+  `SERVIO_ADAPTIVE_ROUTING_MIN_OBSERVATIONS`,
+  `SERVIO_ADAPTIVE_ROUTING_FAILURE_PENALTY_MS`.
 - Servers: `SERVIO_API_HOST`/`SERVIO_API_PORT` (8000),
   `SERVIO_MCP_TRANSPORT` (`stdio` / `streamable-http`),
   `SERVIO_MCP_HOST`/`SERVIO_MCP_PORT` (8300)/`SERVIO_MCP_PATH` (`/mcp`).
@@ -404,13 +418,29 @@ Then call `/execute` with `"dry_run": false` and inputs such as
 ```
 
 The suite is offline and deterministic (hashing embeddings, deterministic planner,
-in-memory Qdrant, real WordNet corpus): 79 tests covering hybrid retrieval, aspect
+in-memory Qdrant, local WordNet corpus) and covers hybrid retrieval, aspect
 compatibility/weaving, schema matching, composition search, dry-run and real executor
 paths with mock transports, registry loading from disk and HTTP with typed spec
 failures, deterministic and LLM planner paths (including fallback policies), MCP server
 tools via the official in-process client, FastAPI endpoints and typed errors, mock
 registry simulation (JSON + XML), and real-mode end-to-end execution against the mock
 registries.
+
+## Reproducible evaluation
+
+From an editable install with development dependencies:
+
+```bash
+python benchmarks/run_retrieval_benchmark.py
+python benchmarks/run_composition_benchmark.py
+python benchmarks/run_adaptive_routing_benchmark.py
+python benchmarks/run_ablation_benchmark.py
+```
+
+These commands use local fixtures and deterministic/stubbed providers. Exact commands,
+environment notes, results, and limitations are summarized in
+[`BENCHMARK_SUMMARY.md`](./BENCHMARK_SUMMARY.md); GitHub Actions runs tests and the
+CPU-only retrieval/ablation harnesses.
 
 ---
 

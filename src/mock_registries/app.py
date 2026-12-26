@@ -105,6 +105,7 @@ def _load_registry_records(registry_id: str, specs_dir: Path) -> tuple[dict[str,
             aspects=aspects,
             registry=registry_id,
             source=str(openapi_path),
+            aspects_source=str(aspects_path),
         )
         records.append(record)
     return catalog, records

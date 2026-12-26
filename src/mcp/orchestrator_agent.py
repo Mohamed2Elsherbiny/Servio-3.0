@@ -486,13 +486,14 @@ class OrchestratorAgent:
         effective_constraints = self.aspect_agent.merge_constraints(intent.constraints, constraints)
 
         async def _search(subtask: SubTask) -> SubtaskCandidates:
-            candidates = await self.registry_agent.search(
+            candidates, rejections = await self.registry_agent.search(
                 subtask.description,
                 top_k=limit,
                 constraints=effective_constraints,
                 matched_subtask_id=subtask.id,
+                ranking_policy="weighted",
             )
-            return SubtaskCandidates(subtask=subtask, candidates=candidates)
+            return SubtaskCandidates(subtask=subtask, candidates=candidates, rejections=rejections)
 
         results = list(await asyncio.gather(*(_search(subtask) for subtask in intent.subtasks)))
         return DiscoveryResult(
@@ -535,13 +536,14 @@ class OrchestratorAgent:
         *,
         inputs: Mapping[str, Any] | None = None,
         dry_run: bool = True,
+        resume: bool = False,
     ) -> ExecutionResult:
         """Execute *plan* with deterministic dry-run or real HTTP calls."""
 
         await self.startup()
         self._require_ready()
         assert self.composer_agent is not None
-        return await self.composer_agent.execute(plan, inputs=inputs, dry_run=dry_run)
+        return await self.composer_agent.execute(plan, inputs=inputs, dry_run=dry_run, resume=resume)
 
     async def run_workflow(
         self,
@@ -551,11 +553,12 @@ class OrchestratorAgent:
         constraints: AspectConstraints | None = None,
         inputs: Mapping[str, Any] | None = None,
         dry_run: bool = True,
+        resume: bool = False,
     ) -> ExecuteResponse:
         """One-shot compose + execute pipeline."""
 
         plan = await self.compose(query, top_k=top_k, constraints=constraints, caller_inputs=inputs)
-        execution = await self.execute(plan, inputs=inputs, dry_run=dry_run)
+        execution = await self.execute(plan, inputs=inputs, dry_run=dry_run, resume=resume)
         return ExecuteResponse(plan=plan, execution=execution)
 
     # ------------------------------------------------------------------

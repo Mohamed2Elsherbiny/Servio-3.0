@@ -10,6 +10,14 @@ from typing import Any
 import pytest
 
 from servio.composition.schema_matcher import flatten_schema_fields
+from servio.aspects.models import (
+    CapabilityModel,
+    CompatibilityAspect,
+    FunctionalAspect,
+    GovernanceAspect,
+    OperationalAspect,
+)
+from servio.aspects.models import build_documented_evidence
 from servio.core.config import Settings
 from servio.core.models import (
     AspectSpec,
@@ -173,6 +181,47 @@ def sample_records(repo_root: Path) -> list[ServiceRecord]:
                 endpoints=endpoints,
                 aspects=aspects,
                 tags=api["info"].get("x-servio-tags", []),
+            )
+            evidence = build_documented_evidence(
+                source=str(registry_dir / entry["openapi"]),
+                service_id=record.service_id,
+                service_version=record.version,
+                openapi_version=api["openapi"],
+                aspects_source=str(registry_dir / entry["aspects"]),
+                aspect_schema_version=aspects.schema_version,
+                tags=record.tags,
+            )
+            record = record.model_copy(
+                update={
+                    "evidence": evidence,
+                    "capability": CapabilityModel(
+                        service_id=record.service_id,
+                        service_version=record.version,
+                        functional=FunctionalAspect(
+                            capabilities=[endpoint.operation_id for endpoint in endpoints],
+                            domains=record.tags,
+                            input_formats=sorted({endpoint.request_content_type for endpoint in endpoints}),
+                            output_formats=sorted({endpoint.response_content_type for endpoint in endpoints}),
+                            evidence=evidence,
+                        ),
+                        operational=OperationalAspect(
+                            p95_latency_ms=aspects.p95_latency_ms,
+                            throughput_rpm=aspects.rate_limit,
+                            evidence=evidence,
+                        ),
+                        governance=GovernanceAspect(
+                            authentication=aspects.authentication.value,
+                            compliance=aspects.compliance,
+                            evidence=evidence,
+                        ),
+                        compatibility=CompatibilityAspect(
+                            api_version=api["openapi"],
+                            protocol="http" if record.base_url.startswith("http://") else "https",
+                            supported_schemas=["json-schema:draft-2020-12"],
+                            evidence=evidence,
+                        ),
+                    ),
+                }
             )
             record = record.model_copy(update={"search_text": build_service_search_text(record)})
             records.append(record)

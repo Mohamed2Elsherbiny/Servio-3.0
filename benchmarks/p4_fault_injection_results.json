@@ -1,0 +1,56 @@
+{
+  "phase": "P4",
+  "command": "pytest -o addopts='' -q tests/test_service_composition.py tests/test_p1_registry_ingestion.py tests/test_hybrid_retrieval.py -k 'stale_and_contradictory or idempotent_fallback or retries_only_idempotent or authentication_failure or latency_spike or composer_hard_and_soft_constraints or real_mode_failure_marks_downstream_skipped or misleading_conflicting_evidence'",
+  "result": {
+    "passed": 8,
+    "failed": 0,
+    "deselected": 42,
+    "duration_seconds": 5.76
+  },
+  "scenarios": [
+    {
+      "scenario": "stale documentation",
+      "test": "test_p1_stale_and_contradictory_ingestion_fixtures_are_structured",
+      "expected": "uncertain evidence is explicit"
+    },
+    {
+      "scenario": "service downtime",
+      "test": "test_p4_idempotent_fallback_recovers_from_service_downtime",
+      "expected": "compatible idempotent fallback executes"
+    },
+    {
+      "scenario": "schema drift",
+      "test": "test_real_mode_retries_only_idempotent_or_guarded_nodes",
+      "expected": "invalid response schema fails execution"
+    },
+    {
+      "scenario": "authentication failure",
+      "test": "test_p4_authentication_failure_does_not_trigger_fallback",
+      "expected": "401 is not retried or rerouted"
+    },
+    {
+      "scenario": "latency spike",
+      "test": "test_p4_latency_spike_retries_idempotent_node_with_bound",
+      "expected": "transport timeout retries stay bounded"
+    },
+    {
+      "scenario": "conflicting constraints",
+      "test": "test_composer_hard_and_soft_constraints_and_search_bound",
+      "expected": "no feasible plan is reported"
+    },
+    {
+      "scenario": "partial workflow failure",
+      "test": "test_real_mode_failure_marks_downstream_skipped",
+      "expected": "failed upstream contains dependent execution"
+    },
+    {
+      "scenario": "misleading metadata",
+      "test": "test_p4_misleading_conflicting_evidence_is_ineligible",
+      "expected": "conflicting evidence makes candidate ineligible"
+    }
+  ],
+  "notes": [
+    "Faults are injected in deterministic pytest fixtures; no external service or paid API is used.",
+    "This verifies scenario behavior, not production incident rates or generalized recovery performance."
+  ]
+}

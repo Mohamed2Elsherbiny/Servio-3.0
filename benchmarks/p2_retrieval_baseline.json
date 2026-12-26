@@ -1,0 +1,28 @@
+{
+  "seed": 0,
+  "provider": "deterministic",
+  "embedding": "hashing-v1:128",
+  "matched_queries": 5,
+  "results": {
+    "E0_lexical": {
+      "recall_at_3": 1.0,
+      "mrr": 0.9,
+      "hard_constraint_violation_rate": 0.0
+    },
+    "E1_vector": {
+      "recall_at_3": 1.0,
+      "mrr": 0.9,
+      "hard_constraint_violation_rate": 0.0
+    },
+    "E2_aspect_hybrid": {
+      "recall_at_3": 1.0,
+      "mrr": 0.9,
+      "hard_constraint_violation_rate": 0.0
+    }
+  },
+  "limitations": [
+    "P2 harness evaluates matched fixture queries only.",
+    "No paid LLM or embedding provider is required.",
+    "Hard constraint fixtures are absent from this synthetic baseline; the violation rate is 0.0 and must not be generalized."
+  ]
+}

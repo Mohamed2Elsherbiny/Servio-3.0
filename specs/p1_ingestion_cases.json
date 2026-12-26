@@ -1,0 +1,31 @@
+{
+  "schema_version": "2.0",
+  "cases": [
+    {
+      "case_id": "valid-openapi-xml",
+      "kind": "valid",
+      "service_id": "invoice-ocr",
+      "openapi_source": "sample_services/finance/invoice-ocr/openapi.json",
+      "aspects_source": "sample_services/finance/invoice-ocr/aspects.xml",
+      "expected": "schema_valid"
+    },
+    {
+      "case_id": "stale-capability",
+      "kind": "stale",
+      "service_id": "legacy-sms-gateway",
+      "claim": "SMS delivery remains available",
+      "source": "sample_services/engagement/legacy-sms-gateway/aspects.xml",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "expected_evidence_kind": "uncertain"
+    },
+    {
+      "case_id": "contradictory-service-id",
+      "kind": "contradictory",
+      "service_id": "invoice-ocr",
+      "declared_service_id": "tax-id-validator",
+      "openapi_source": "sample_services/finance/invoice-ocr/openapi.json",
+      "aspects_source": "sample_services/finance/invoice-ocr/aspects.xml",
+      "expected": "aspect_spec_mismatch"
+    }
+  ]
+}

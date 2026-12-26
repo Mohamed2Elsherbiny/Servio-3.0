@@ -18,6 +18,14 @@ from servio.core.models import (
     ScoredCandidate,
     ServiceRecord,
 )
+from servio.core.contracts import (
+    EvidenceKind,
+    EvidenceRecord,
+    ProvenanceRecord,
+    RejectionRecord,
+)
+from servio.aspects.models import capability_constraint_failures
+from servio.retrieval.ranking import RankingPolicyName, ranking_policy
 from servio.retrieval.aspect_parser import evaluate_constraints
 from servio.retrieval.wordnet_scorer import WordNetScorer
 
@@ -66,7 +74,22 @@ class HybridRanker:
         lexical = self.wordnet.score_detailed(query, record.search_text or _fallback_text(record))
         wordnet_score = round(clamp_unit(lexical.score), 6)
         evaluation = evaluate_constraints(constraints, record.aspects)
-        aspect_score = round(clamp_unit(evaluation.score), 6)
+        capability_failures = capability_constraint_failures(record.capability, constraints)
+        hard_failures = [*evaluation.hard_failures, *capability_failures]
+        evidence = list(record.evidence)
+        if record.capability is not None:
+            evidence.extend(record.capability.functional.evidence)
+            evidence.extend(record.capability.operational.evidence)
+            evidence.extend(record.capability.governance.evidence)
+            evidence.extend(record.capability.compatibility.evidence)
+        evidence = list({item.model_dump_json(): item for item in evidence}.values())
+        evidence_conflicts = any(
+            item.kind == EvidenceKind.CONFLICTING or item.conflicting for item in evidence
+        )
+        if evidence_conflicts:
+            hard_failures.append("capability evidence is conflicting")
+        eligible = evaluation.eligible and not capability_failures and not evidence_conflicts
+        aspect_score = 0.0 if not eligible else round(clamp_unit(evaluation.score), 6)
         final_score = fuse_scores(vector, wordnet_score, aspect_score, self.weights)
 
         matched_terms = [
@@ -82,7 +105,7 @@ class HybridRanker:
             f"lexical matches: {lexical_text} | "
             f"aspects satisfied: {evaluation.satisfied or 'none'}; "
             f"unmet: {evaluation.unmet or 'none'}; "
-            f"hard failures: {evaluation.hard_failures or 'none'}"
+            f"hard failures: {hard_failures or 'none'}"
         )
 
         breakdown = ScoreBreakdown(
@@ -91,11 +114,48 @@ class HybridRanker:
             aspect_score=aspect_score,
             weights=weights,
             final_score=final_score,
-            eligible=evaluation.eligible,
-            hard_failures=list(evaluation.hard_failures),
+            eligible=eligible,
+            hard_failures=hard_failures,
             justification=justification,
         )
-        return ScoredCandidate(service=record, score=breakdown, matched_subtask_id=matched_subtask_id)
+        if not evidence:
+            evidence = [
+                EvidenceRecord(
+                    kind=EvidenceKind.UNCERTAIN,
+                    source="registry",
+                    claim="No descriptor evidence was attached to this service record",
+                    conflicting=False,
+                )
+            ]
+        evidence_status = "uncertain"
+        status_rank = {
+            "uncertain": 0,
+            "declared": 1,
+            "documented": 2,
+            "observed": 3,
+            "verified": 4,
+            "conflicting": -1,
+        }
+        if any(item.kind == EvidenceKind.CONFLICTING or item.conflicting for item in evidence):
+            evidence_status = "conflicting"
+        for item in evidence:
+            if evidence_status == "conflicting":
+                break
+            item_status = item.kind.value
+            if status_rank.get(item_status, 0) > status_rank[evidence_status]:
+                evidence_status = item_status
+        provenance = ProvenanceRecord(
+            evidence=evidence,
+            policy_id="servio-p2-aspect-hybrid",
+            policy_version="2.0.0",
+        )
+        return ScoredCandidate(
+            service=record,
+            score=breakdown,
+            matched_subtask_id=matched_subtask_id,
+            provenance=provenance,
+            evidence_status=evidence_status,
+        )
 
     def rank(
         self,
@@ -106,14 +166,31 @@ class HybridRanker:
         top_k: int,
         *,
         matched_subtask_id: str | None = None,
+        policy: RankingPolicyName = "weighted",
     ) -> list[ScoredCandidate]:
-        """Fuse all signals and return up to *top_k* candidates.
+        candidates, _ = self.rank_with_rejections(
+            query,
+            records,
+            vector_scores,
+            constraints,
+            top_k,
+            matched_subtask_id=matched_subtask_id,
+            policy=policy,
+        )
+        return candidates
 
-        Eligible candidates always rank before ineligible ones (hard constraint
-        violations). Ineligible candidates are only included to fill remaining slots
-        when fewer than *top_k* eligible candidates exist, and remain flagged
-        ``eligible=False`` so the composer never selects them silently.
-        """
+    def rank_with_rejections(
+        self,
+        query: str,
+        records: Sequence[ServiceRecord],
+        vector_scores: Mapping[str, float],
+        constraints: AspectConstraints,
+        top_k: int,
+        *,
+        matched_subtask_id: str | None = None,
+        policy: RankingPolicyName = "weighted",
+    ) -> tuple[list[ScoredCandidate], list[RejectionRecord]]:
+        """Filter to the valid set, emit rejections, then rank only feasible candidates."""
 
         if top_k <= 0:
             raise ValueError(f"top_k must be positive (got {top_k})")
@@ -127,21 +204,25 @@ class HybridRanker:
             )
             for record in records
         ]
-        scored.sort(
-            key=lambda candidate: (
-                0 if candidate.score.eligible else 1,
-                -candidate.score.final_score,
-                candidate.service.service_id,
+        feasible = [candidate for candidate in scored if candidate.score.eligible]
+        rejected = [
+            RejectionRecord(
+                service_id=candidate.service_id,
+                code="hard_constraint_violation",
+                reason="; ".join(candidate.score.hard_failures)
+                if candidate.score.hard_failures
+                else "candidate violated one or more hard constraints",
+                provenance=candidate.provenance or ProvenanceRecord(
+                    evidence=[],
+                    policy_id="servio-p2-aspect-hybrid",
+                    policy_version="2.0.0",
+                ),
             )
-        )
-        if len(scored) <= top_k:
-            return scored
-        eligible = [candidate for candidate in scored if candidate.score.eligible]
-        ineligible = [candidate for candidate in scored if not candidate.score.eligible]
-        if len(eligible) >= top_k:
-            return eligible[:top_k]
-        return eligible + ineligible[: top_k - len(eligible)]
-
+            for candidate in scored
+            if not candidate.score.eligible
+        ]
+        ranked = ranking_policy(policy).rank(feasible)
+        return ranked[:top_k], rejected
 
 def _fallback_text(record: ServiceRecord) -> str:
     # Local import avoids a module-level cycle between vector_store and hybrid_ranker.

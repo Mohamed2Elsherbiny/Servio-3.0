@@ -172,7 +172,12 @@ def create_app(
 
         runtime_agent = _runtime_of(request)
         if body.plan is not None:
-            execution = await runtime_agent.execute(body.plan, inputs=body.inputs, dry_run=body.dry_run)
+            execution = await runtime_agent.execute(
+                body.plan,
+                inputs=body.inputs,
+                dry_run=body.dry_run,
+                resume=body.resume,
+            )
             return ExecuteResponse(plan=body.plan, execution=execution)
         assert body.query is not None  # guaranteed by ExecuteRequest validator
         return await runtime_agent.run_workflow(
@@ -181,6 +186,7 @@ def create_app(
             constraints=body.constraints,
             inputs=body.inputs,
             dry_run=body.dry_run,
+            resume=body.resume,
         )
 
     return app
