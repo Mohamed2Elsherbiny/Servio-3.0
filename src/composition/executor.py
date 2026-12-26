@@ -76,6 +76,7 @@ from servio.core.models import (
 )
 from servio.retrieval.aspect_parser import evaluate_constraints
 from servio.runtime.feedback import RuntimeFeedbackStore
+from servio.runtime.policy import PolicyDecision, validate_execution_policy
 
 _MOCK_BASE_DATETIME = datetime(2026, 1, 1, tzinfo=timezone.utc)
 _MOCK_BASE_DATE = date(2026, 1, 1)
@@ -360,6 +361,7 @@ class PlanExecutor:
         inputs: Mapping[str, Any] | None = None,
         dry_run: bool = True,
         resume: bool = False,
+        approvals: Mapping[str, bool] | None = None,
     ) -> ExecutionResult:
         """Execute *plan*.
 
@@ -373,6 +375,7 @@ class PlanExecutor:
         inputs = dict(inputs or {})
         self._validate_plan_structure(plan)
         self._validate_plan_constraints(plan)
+        policy_decisions = validate_execution_policy(plan, approvals=approvals)
         if not dry_run:
             self._validate_real_requirements(plan, inputs)
 
@@ -430,6 +433,7 @@ class PlanExecutor:
                             http_client=client,
                             woven_by_id=woven_by_id,
                             node_scoped_woven=node_scoped_woven[node.id],
+                            policy_decision=policy_decisions[node.id],
                         )
                         for node in active_nodes
                     )
@@ -856,6 +860,7 @@ class PlanExecutor:
         http_client: httpx.AsyncClient | None,
         woven_by_id: Mapping[str, WovenAspect],
         node_scoped_woven: Sequence[WovenAspect],
+        policy_decision: PolicyDecision,
     ) -> NodeTrace:
         started_at = utc_now()
         start_perf = time.perf_counter()
@@ -887,6 +892,7 @@ class PlanExecutor:
                 started_at=started_at,
                 duration_ms=duration_ms,
                 error=f"skipped: upstream node(s) {', '.join(failed_upstream)} did not succeed",
+                policy_decision=policy_decision.model_dump(mode="json"),
             )
 
         status: str = "failed"
@@ -954,6 +960,7 @@ class PlanExecutor:
             error=error,
             http_status=http_status,
             fallback_from=fallback_from,
+            policy_decision=policy_decision.model_dump(mode="json"),
         )
 
     def _build_payload(

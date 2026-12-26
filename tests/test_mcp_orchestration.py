@@ -597,6 +597,7 @@ async def test_mcp_server_exposes_tools_and_runs_workflow(settings: Settings) ->
                 "list_registries",
                 "discover_services",
                 "compose_services",
+                "compose_platform_graph",
                 "execute_composition",
                 "run_workflow",
             }

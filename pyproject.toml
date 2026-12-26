@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "servio"
-version = "2.0.0"
-description = "Servio v2 - Multi-Agent Service Discovery & Composition Engine (MCP, hybrid retrieval, aspect-oriented composition, DAG execution)."
+version = "3.0.0"
+description = "Servio 3.0 - User-guided service intelligence and orchestration framework."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -40,6 +40,7 @@ package-dir = { servio = "src" }
 packages = [
   "servio",
   "servio.adapters",
+  "servio.platform",
   "servio.core",
   "servio.runtime",
   "servio.aspects",
@@ -47,6 +48,7 @@ packages = [
   "servio.mcp",
   "servio.mcp.sub_agents",
   "servio.composition",
+  "servio.discovery",
   "servio.api",
   "servio.mock_registries",
 ]

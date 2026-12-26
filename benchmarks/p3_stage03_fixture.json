@@ -1,0 +1,23 @@
+{
+  "fixture": "customer-support",
+  "stages": [
+    "classify",
+    "retrieve",
+    "generate",
+    "escalate"
+  ],
+  "expected_nodes": 4,
+  "expected_edges": 3,
+  "human_approval_gate": true,
+  "hard_infeasibility_checks": [
+    "missing capability",
+    "unknown rewired vertex",
+    "cycle-producing rewire"
+  ],
+  "expected_policy_violation_count": 0,
+  "provider": "deterministic-local",
+  "limitations": [
+    "Synthetic fixture; validates graph and validation contracts, not production latency.",
+    "Escalation service selection is represented by the local fixture graph."
+  ]
+}

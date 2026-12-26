@@ -1,4 +1,4 @@
-"""Pydantic Settings for Servio v2 (all environment variables use the ``SERVIO_`` prefix)."""
+"""Pydantic Settings for Servio 3.0 (all environment variables use the ``SERVIO_`` prefix)."""
 
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ class Settings(BaseSettings):
 
     # --- Application ---------------------------------------------------------
     app_name: str = Field(default="Servio", description="Application / MCP server name.")
-    app_version: str = Field(default="2.0.0", description="Servio version.")
+    app_version: str = Field(default="3.0.0", description="Servio version.")
     environment: str = Field(default="development", description="Deployment environment label.")
     log_level: str = Field(default="INFO", description="Python logging level.")
     specs_dir: Path = Field(default_factory=_default_specs_dir, description="Directory containing aspect_schema.xsd and sample_services/.")

@@ -37,6 +37,8 @@ from servio.core.models import (
     DiscoverRequest,
 )
 from servio.mcp.orchestrator_agent import OrchestratorAgent
+from servio.composition.canonical import composition_plan_to_graph
+from servio.platform.studio import graph_to_developer_manifest
 
 logger = logging.getLogger("servio.mcp")
 
@@ -172,7 +174,7 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
             "execute_composition (dry_run=true for deterministic mock traces) to validate the "
             "plan end to end. run_workflow performs all three steps in one call."
         ),
-        version="2.0.0",
+        version="3.0.0",
     )
 
     @server.tool(
@@ -262,6 +264,34 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
         return plan.model_dump(mode="json")
 
     @server.tool(
+        name="compose_platform_graph",
+        description=(
+            "Convert a natural-language business intent into the canonical Servio 3.0 "
+            "PlatformGraph through the same discovery and composition engine."
+        ),
+    )
+    @_tool_error_boundary
+    async def compose_platform_graph(
+        query: str,
+        top_k: int = 3,
+        constraints: dict[str, Any] | None = None,
+        inputs: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        agent = await _runtime_from(runtime)
+        plan = await agent.compose(
+            query,
+            top_k=top_k,
+            constraints=_parse_constraints(constraints),
+            caller_inputs=inputs or {},
+        )
+        graph = composition_plan_to_graph(plan)
+        manifest = graph_to_developer_manifest(graph)
+        return {
+            "graph": graph.model_dump(mode="json"),
+            "developer_manifest": manifest.model_dump(mode="json"),
+        }
+
+    @server.tool(
         name="execute_composition",
         description=(
             "Execute a CompositionPlan from compose_services level by level. With dry_run=true "
@@ -275,12 +305,19 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
         inputs: dict[str, Any] | None = None,
         dry_run: bool = True,
         resume: bool = False,
+        approvals: dict[str, bool] | None = None,
     ) -> dict[str, Any]:
         agent = await _runtime_from(runtime)
         parsed_plan = _parse_plan(plan)
         if inputs is not None and not isinstance(inputs, dict):
             raise InvalidRequestError("'inputs' must be an object of caller-supplied input values")
-        result = await agent.execute(parsed_plan, inputs=inputs or {}, dry_run=dry_run, resume=resume)
+        result = await agent.execute(
+            parsed_plan,
+            inputs=inputs or {},
+            dry_run=dry_run,
+            resume=resume,
+            approvals=approvals or {},
+        )
         return result.model_dump(mode="json")
 
     @server.tool(
@@ -299,6 +336,7 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
         inputs: dict[str, Any] | None = None,
         dry_run: bool = True,
         resume: bool = False,
+        approvals: dict[str, bool] | None = None,
     ) -> dict[str, Any]:
         agent = await _runtime_from(runtime)
         try:
@@ -317,6 +355,7 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
             inputs=inputs or {},
             dry_run=dry_run,
             resume=resume,
+            approvals=approvals or {},
         )
         return response.model_dump(mode="json")
 

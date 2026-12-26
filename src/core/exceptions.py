@@ -217,6 +217,18 @@ class UnsupportedTransformError(ExecutionError):
     code = "unsupported_transform"
 
 
+class HumanApprovalRequiredError(ExecutionError):
+    """Raised when execution reaches an approval-required policy gate."""
+
+    code = "human_approval_required"
+
+
+class PolicyProhibitedError(ExecutionError):
+    """Raised when an action is prohibited by a hard execution policy."""
+
+    code = "policy_prohibited"
+
+
 class NotFoundError(ServioError):
     """Raised when a requested resource does not exist."""
 

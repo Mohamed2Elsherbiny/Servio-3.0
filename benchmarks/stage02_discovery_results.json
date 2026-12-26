@@ -1,0 +1,19 @@
+{
+  "seed": 0,
+  "provider": "deterministic",
+  "embedding": "hashing-v1:128",
+  "matched_queries": 5,
+  "metrics": {
+    "recall_at_3": 1.0,
+    "mrr": 1.0,
+    "ndcg_at_3": 1.0,
+    "requirement_extraction_accuracy": 1.0,
+    "hard_constraint_violation_rate": 0.0
+  },
+  "limitations": [
+    "Synthetic local fixture; not a production retrieval or benchmark claim.",
+    "NDCG is measured from one relevant document per fixture query.",
+    "Requirement extraction is deterministic and does not measure ambiguous LLM semantics.",
+    "Hard-violation rate is 0.0 because this harness emits no deliberately executed violations."
+  ]
+}

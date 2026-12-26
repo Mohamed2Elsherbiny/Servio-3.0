@@ -38,15 +38,26 @@ from servio.core.models import (
     ExecuteResponse,
     HealthStatus,
 )
+from servio.discovery.intent import IntentExtractionResult
+from servio.platform.models import BusinessIntent
+from servio.platform.models import PlatformGraph
+from servio.platform.studio import (
+    DeveloperManifest,
+    graph_comparison,
+    graph_to_developer_manifest,
+)
+from servio.composition.canonical import (
+    composition_plan_to_graph,
+    platform_graph_to_plan,
+)
 from servio.mcp.orchestrator_agent import OrchestratorAgent
 
 logger = logging.getLogger("servio.api")
 
 _DESCRIPTION = (
-    "Servio v2 is a multi-agent service discovery and composition engine. It ranks "
-    "services across disjoint registries using hybrid semantic + WordNet + aspect "
-    "scoring, synthesizes executable DAG plans with woven aspect adapters, and runs "
-    "them with an async level-by-level executor."
+    "Servio 3.0 translates business intent into governed, validated service "
+    "architectures over a canonical PlatformGraph. It provides conversational, "
+    "visual, developer, discovery, composition, and orchestration surfaces."
 )
 
 
@@ -142,7 +153,39 @@ def create_app(
         """Rank top-k services per decomposed sub-task across all disjoint registries."""
 
         return await _runtime_of(request).discover(
-            body.query, top_k=body.top_k, constraints=body.constraints
+            body.query,
+            top_k=body.top_k,
+            constraints=body.constraints,
+            ranking_policy=body.ranking_policy,
+        )
+
+    @app.post(
+        "/intent/extract",
+        response_model=IntentExtractionResult,
+        tags=["workflow"],
+        summary="Extract and clarify a 3.0 Business Intent Model",
+    )
+    async def extract_intent(request: Request, body: DiscoverRequest) -> IntentExtractionResult:
+        """Create a BIM draft and return unresolved clarification questions."""
+
+        return await _runtime_of(request).extract_business_intent(body.query)
+
+    @app.post(
+        "/intent/approve",
+        response_model=IntentExtractionResult,
+        tags=["workflow"],
+        summary="Approve a Business Intent Model",
+    )
+    async def approve_intent(_: Request, body: BusinessIntent) -> IntentExtractionResult:
+        """Mark an extracted BIM as approved for downstream discovery or composition."""
+
+        approved = body.model_copy(deep=True)
+        approved.clarification_status = "approved"
+        approved.approval_required = True
+        return IntentExtractionResult(
+            intent=approved,
+            unresolved=[],
+            approval_status="approved",
         )
 
     @app.post(
@@ -162,6 +205,48 @@ def create_app(
         )
 
     @app.post(
+        "/studio/conversation",
+        response_model=PlatformGraph,
+        tags=["studio"],
+        summary="Conversational builder over the canonical graph",
+    )
+    async def studio_conversation(request: Request, body: ComposeRequest) -> PlatformGraph:
+        plan = await _runtime_of(request).compose(
+            body.query,
+            top_k=body.top_k,
+            constraints=body.constraints,
+            caller_inputs=body.inputs,
+        )
+        return composition_plan_to_graph(plan)
+
+    @app.post(
+        "/studio/graph",
+        response_model=PlatformGraph,
+        tags=["studio"],
+        summary="Validate and round-trip a visual or SDK graph",
+    )
+    async def studio_graph(_: Request, body: PlatformGraph) -> PlatformGraph:
+        platform_graph_to_plan(body)
+        return body
+
+    @app.post(
+        "/studio/graph/compare",
+        tags=["studio"],
+        summary="Side-by-side comparison view for one canonical graph",
+    )
+    async def studio_graph_compare(_: Request, body: PlatformGraph) -> dict[str, object]:
+        return graph_comparison(body).model_dump(mode="json")
+
+    @app.post(
+        "/studio/graph/export",
+        response_model=DeveloperManifest,
+        tags=["studio"],
+        summary="Export the canonical graph as a developer manifest",
+    )
+    async def studio_graph_export(_: Request, body: PlatformGraph) -> DeveloperManifest:
+        return graph_to_developer_manifest(body)
+
+    @app.post(
         "/execute",
         response_model=ExecuteResponse,
         tags=["workflow"],
@@ -177,6 +262,7 @@ def create_app(
                 inputs=body.inputs,
                 dry_run=body.dry_run,
                 resume=body.resume,
+                approvals=body.approvals,
             )
             return ExecuteResponse(plan=body.plan, execution=execution)
         assert body.query is not None  # guaranteed by ExecuteRequest validator
@@ -187,6 +273,7 @@ def create_app(
             inputs=body.inputs,
             dry_run=body.dry_run,
             resume=body.resume,
+            approvals=body.approvals,
         )
 
     return app

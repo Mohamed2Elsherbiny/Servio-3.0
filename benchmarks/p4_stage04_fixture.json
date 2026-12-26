@@ -1,0 +1,21 @@
+{
+  "fixture": "governed-execution",
+  "scenarios": [
+    "automatic",
+    "approval_pending",
+    "approval_rejected",
+    "policy_prohibited",
+    "human_escalation",
+    "retry_fallback",
+    "checkpoint_replay",
+    "circuit_breaker"
+  ],
+  "expected_policy_violation_count": 0,
+  "expected_hard_policy_rejection_count": 3,
+  "provider": "deterministic-local",
+  "limitations": [
+    "Approval and fault scenarios are process-local tests.",
+    "Production distributed approval persistence and policy services are not implemented.",
+    "No external services or paid providers are required."
+  ]
+}

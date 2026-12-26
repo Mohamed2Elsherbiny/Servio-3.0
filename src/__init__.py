@@ -1,3 +1,3 @@
-"""Servio v2 - Multi-Agent Service Discovery & Composition Engine."""
+"""Servio 3.0 - User-guided service intelligence and orchestration framework."""
 
-__version__ = "2.0.0"
+__version__ = "3.0.0"

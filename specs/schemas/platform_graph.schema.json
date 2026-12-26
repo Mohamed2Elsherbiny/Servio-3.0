@@ -1,0 +1,937 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "BusinessIntent": {
+      "additionalProperties": false,
+      "description": "Versioned business intent extracted from conversational or SDK input.",
+      "properties": {
+        "schema_version": {
+          "const": "3.0",
+          "default": "3.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "intent_id": {
+          "minLength": 1,
+          "title": "Intent Id",
+          "type": "string"
+        },
+        "natural_language": {
+          "minLength": 1,
+          "title": "Natural Language",
+          "type": "string"
+        },
+        "objectives": {
+          "items": {
+            "$ref": "#/$defs/IntentObjective"
+          },
+          "title": "Objectives",
+          "type": "array"
+        },
+        "constraints": {
+          "items": {
+            "$ref": "#/$defs/IntentConstraint"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "inputs": {
+          "additionalProperties": true,
+          "title": "Inputs",
+          "type": "object"
+        },
+        "expected_outputs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected Outputs",
+          "type": "array"
+        },
+        "clarification_status": {
+          "default": "needs_clarification",
+          "enum": [
+            "complete",
+            "needs_clarification",
+            "approved"
+          ],
+          "title": "Clarification Status",
+          "type": "string"
+        },
+        "clarification_questions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Clarification Questions",
+          "type": "array"
+        },
+        "approval_required": {
+          "default": false,
+          "title": "Approval Required",
+          "type": "boolean"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProvenanceRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "intent_id",
+        "natural_language"
+      ],
+      "title": "BusinessIntent",
+      "type": "object"
+    },
+    "ContextualDimension": {
+      "additionalProperties": false,
+      "properties": {
+        "environments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "tenants": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tenants",
+          "type": "array"
+        },
+        "channels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Channels",
+          "type": "array"
+        },
+        "locales": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Locales",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRecord"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "title": "ContextualDimension",
+      "type": "object"
+    },
+    "EconomicDimension": {
+      "additionalProperties": false,
+      "properties": {
+        "cost_per_request": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost Per Request"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "pricing_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pricing Model"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRecord"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "title": "EconomicDimension",
+      "type": "object"
+    },
+    "EvidenceKind": {
+      "enum": [
+        "declared",
+        "documented",
+        "observed",
+        "verified",
+        "conflicting",
+        "uncertain"
+      ],
+      "title": "EvidenceKind",
+      "type": "string"
+    },
+    "EvidenceRecord": {
+      "additionalProperties": false,
+      "description": "A citeable evidence claim with explicit provenance.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/EvidenceKind"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "source_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Ref"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed At"
+        },
+        "claim": {
+          "minLength": 1,
+          "title": "Claim",
+          "type": "string"
+        },
+        "conflicting": {
+          "default": false,
+          "title": "Conflicting",
+          "type": "boolean"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "source",
+        "claim"
+      ],
+      "title": "EvidenceRecord",
+      "type": "object"
+    },
+    "FunctionalDimension": {
+      "additionalProperties": false,
+      "properties": {
+        "operations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Operations",
+          "type": "array"
+        },
+        "inputs": {
+          "additionalProperties": true,
+          "title": "Inputs",
+          "type": "object"
+        },
+        "outputs": {
+          "additionalProperties": true,
+          "title": "Outputs",
+          "type": "object"
+        },
+        "missing_capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Capabilities",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRecord"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "title": "FunctionalDimension",
+      "type": "object"
+    },
+    "GovernanceDimension": {
+      "additionalProperties": false,
+      "properties": {
+        "authentication": {
+          "default": "none",
+          "title": "Authentication",
+          "type": "string"
+        },
+        "permissions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Permissions",
+          "type": "array"
+        },
+        "privacy_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Privacy Mode"
+        },
+        "data_residency": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Data Residency",
+          "type": "array"
+        },
+        "compliance": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Compliance",
+          "type": "array"
+        },
+        "action_policy": {
+          "default": "automatic",
+          "enum": [
+            "automatic",
+            "approval_required",
+            "policy_prohibited",
+            "human_escalation",
+            "retry_fallback"
+          ],
+          "title": "Action Policy",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRecord"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "title": "GovernanceDimension",
+      "type": "object"
+    },
+    "HistoricalDimension": {
+      "additionalProperties": false,
+      "properties": {
+        "lifecycle_status": {
+          "default": "active",
+          "enum": [
+            "experimental",
+            "active",
+            "deprecated",
+            "retired"
+          ],
+          "title": "Lifecycle Status",
+          "type": "string"
+        },
+        "first_seen": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Seen"
+        },
+        "last_observed": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Observed"
+        },
+        "deprecation_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deprecation Note"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRecord"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "title": "HistoricalDimension",
+      "type": "object"
+    },
+    "IntentConstraint": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value"
+        },
+        "type": {
+          "enum": [
+            "privacy",
+            "residency",
+            "security",
+            "compatibility",
+            "authorization",
+            "cost",
+            "latency",
+            "other"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "hard": {
+          "default": true,
+          "title": "Hard",
+          "type": "boolean"
+        },
+        "rationale": {
+          "default": "",
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "value",
+        "type"
+      ],
+      "title": "IntentConstraint",
+      "type": "object"
+    },
+    "IntentObjective": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "outcome": {
+          "default": "",
+          "title": "Outcome",
+          "type": "string"
+        },
+        "priority": {
+          "default": "required",
+          "enum": [
+            "required",
+            "preferred",
+            "optional"
+          ],
+          "title": "Priority",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description"
+      ],
+      "title": "IntentObjective",
+      "type": "object"
+    },
+    "OperationalDimension": {
+      "additionalProperties": false,
+      "properties": {
+        "p95_latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "P95 Latency Ms"
+        },
+        "availability": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Availability"
+        },
+        "throughput_rpm": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Throughput Rpm"
+        },
+        "retry_policy": {
+          "additionalProperties": true,
+          "title": "Retry Policy",
+          "type": "object"
+        },
+        "fallback_eligible": {
+          "default": true,
+          "title": "Fallback Eligible",
+          "type": "boolean"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRecord"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "title": "OperationalDimension",
+      "type": "object"
+    },
+    "PlatformEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "depends_on",
+            "produces",
+            "consumes",
+            "governed_by",
+            "implements",
+            "fallback",
+            "approval"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "mappings": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Mappings",
+          "type": "array"
+        },
+        "data": {
+          "additionalProperties": true,
+          "title": "Data",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "target",
+        "kind"
+      ],
+      "title": "PlatformEdge",
+      "type": "object"
+    },
+    "PlatformVertex": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "intent",
+            "capability",
+            "service",
+            "workflow",
+            "gate",
+            "adapter",
+            "evidence"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "title": "Label",
+          "type": "string"
+        },
+        "sir": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ServiceIntelligence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "data": {
+          "additionalProperties": true,
+          "title": "Data",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "title": "PlatformVertex",
+      "type": "object"
+    },
+    "ProvenanceRecord": {
+      "additionalProperties": false,
+      "description": "Structured provenance attached to discovery and composition decisions.",
+      "properties": {
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRecord"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "policy_id": {
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "policy_version": {
+          "title": "Policy Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "policy_id",
+        "policy_version"
+      ],
+      "title": "ProvenanceRecord",
+      "type": "object"
+    },
+    "SemanticDimension": {
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "default": "",
+          "title": "Summary",
+          "type": "string"
+        },
+        "capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "domains": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Domains",
+          "type": "array"
+        },
+        "synonyms": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Synonyms",
+          "type": "array"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Labels",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRecord"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "title": "SemanticDimension",
+      "type": "object"
+    },
+    "ServiceIntelligence": {
+      "additionalProperties": false,
+      "description": "The complete eight-dimension SIR record for a service.",
+      "properties": {
+        "schema_version": {
+          "const": "3.0",
+          "default": "3.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "service_id": {
+          "minLength": 1,
+          "title": "Service Id",
+          "type": "string"
+        },
+        "service_version": {
+          "minLength": 1,
+          "title": "Service Version",
+          "type": "string"
+        },
+        "semantic": {
+          "$ref": "#/$defs/SemanticDimension"
+        },
+        "functional": {
+          "$ref": "#/$defs/FunctionalDimension"
+        },
+        "technical": {
+          "$ref": "#/$defs/TechnicalDimension"
+        },
+        "operational": {
+          "$ref": "#/$defs/OperationalDimension"
+        },
+        "economic": {
+          "$ref": "#/$defs/EconomicDimension"
+        },
+        "governance": {
+          "$ref": "#/$defs/GovernanceDimension"
+        },
+        "contextual": {
+          "$ref": "#/$defs/ContextualDimension"
+        },
+        "historical": {
+          "$ref": "#/$defs/HistoricalDimension"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProvenanceRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "service_id",
+        "service_version",
+        "semantic",
+        "functional",
+        "technical",
+        "operational",
+        "economic",
+        "governance",
+        "contextual",
+        "historical"
+      ],
+      "title": "ServiceIntelligence",
+      "type": "object"
+    },
+    "TechnicalDimension": {
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "default": "https",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "api_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Api Version"
+        },
+        "formats": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Formats",
+          "type": "array"
+        },
+        "schemas": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Schemas",
+          "type": "array"
+        },
+        "dependencies": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "authentication": {
+          "default": "none",
+          "title": "Authentication",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRecord"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "title": "TechnicalDimension",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The canonical G=(V,E) platform graph shared by every Studio mode.",
+  "properties": {
+    "schema_version": {
+      "const": "3.0",
+      "default": "3.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "graph_id": {
+      "minLength": 1,
+      "title": "Graph Id",
+      "type": "string"
+    },
+    "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+    },
+    "intent": {
+      "$ref": "#/$defs/BusinessIntent"
+    },
+    "vertices": {
+      "items": {
+        "$ref": "#/$defs/PlatformVertex"
+      },
+      "title": "Vertices",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/PlatformEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+    },
+    "provenance": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProvenanceRecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "graph_id",
+    "intent"
+  ],
+  "title": "PlatformGraph",
+  "type": "object"
+}

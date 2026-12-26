@@ -65,6 +65,8 @@ from servio.retrieval.vector_store import (
     QdrantVectorStore,
 )
 from servio.retrieval.wordnet_scorer import WordNetScorer
+from servio.discovery.intent import IntentExtractionResult, extract_business_intent
+from servio.discovery.tradeoffs import explain_alternatives
 
 logger = logging.getLogger("servio.orchestrator")
 
@@ -460,6 +462,12 @@ class OrchestratorAgent:
             notes=notes,
         )
 
+    async def extract_business_intent(self, query: str) -> IntentExtractionResult:
+        """Extract an auditable BIM draft and stop for clarification or approval."""
+
+        intent_plan = await self.plan_intent(query)
+        return extract_business_intent(query, intent_plan=intent_plan)
+
     # ------------------------------------------------------------------
     # Discovery / composition / execution
     # ------------------------------------------------------------------
@@ -475,6 +483,7 @@ class OrchestratorAgent:
         *,
         top_k: int | None = None,
         constraints: AspectConstraints | None = None,
+        ranking_policy: str = "weighted",
     ) -> DiscoveryResult:
         """Decompose *query* and retrieve top-k candidates per sub-task across registries."""
 
@@ -491,9 +500,14 @@ class OrchestratorAgent:
                 top_k=limit,
                 constraints=effective_constraints,
                 matched_subtask_id=subtask.id,
-                ranking_policy="weighted",
+                ranking_policy=ranking_policy,
             )
-            return SubtaskCandidates(subtask=subtask, candidates=candidates, rejections=rejections)
+            return SubtaskCandidates(
+                subtask=subtask,
+                candidates=candidates,
+                rejections=rejections,
+                tradeoffs=explain_alternatives(candidates, rejections).model_dump(mode="json"),
+            )
 
         results = list(await asyncio.gather(*(_search(subtask) for subtask in intent.subtasks)))
         return DiscoveryResult(
@@ -537,13 +551,20 @@ class OrchestratorAgent:
         inputs: Mapping[str, Any] | None = None,
         dry_run: bool = True,
         resume: bool = False,
+        approvals: Mapping[str, bool] | None = None,
     ) -> ExecutionResult:
         """Execute *plan* with deterministic dry-run or real HTTP calls."""
 
         await self.startup()
         self._require_ready()
         assert self.composer_agent is not None
-        return await self.composer_agent.execute(plan, inputs=inputs, dry_run=dry_run, resume=resume)
+        return await self.composer_agent.execute(
+            plan,
+            inputs=inputs,
+            dry_run=dry_run,
+            resume=resume,
+            approvals=approvals,
+        )
 
     async def run_workflow(
         self,
@@ -554,11 +575,18 @@ class OrchestratorAgent:
         inputs: Mapping[str, Any] | None = None,
         dry_run: bool = True,
         resume: bool = False,
+        approvals: Mapping[str, bool] | None = None,
     ) -> ExecuteResponse:
         """One-shot compose + execute pipeline."""
 
         plan = await self.compose(query, top_k=top_k, constraints=constraints, caller_inputs=inputs)
-        execution = await self.execute(plan, inputs=inputs, dry_run=dry_run, resume=resume)
+        execution = await self.execute(
+            plan,
+            inputs=inputs,
+            dry_run=dry_run,
+            resume=resume,
+            approvals=approvals,
+        )
         return ExecuteResponse(plan=plan, execution=execution)
 
     # ------------------------------------------------------------------

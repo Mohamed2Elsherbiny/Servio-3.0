@@ -404,6 +404,10 @@ class SubtaskCandidates(BaseModel):
         default_factory=list,
         description="Infeasible candidates rejected before or during ranking.",
     )
+    tradeoffs: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Side-by-side cost, latency, privacy, limitation, and rejection explanations.",
+    )
 
 
 class DiscoveryResult(BaseModel):
@@ -529,6 +533,16 @@ class PlanNode(BaseModel):
         default_factory=list,
         description="Compatible alternatives allowed for deterministic runtime recovery.",
     )
+    action_policy: Literal[
+        "automatic",
+        "approval_required",
+        "policy_prohibited",
+        "human_escalation",
+        "retry_fallback",
+    ] = Field(
+        default="automatic",
+        description="Governance classification controlling runtime authorization.",
+    )
 
 
 class ExecutionLevel(BaseModel):
@@ -559,6 +573,17 @@ class RejectedAttempt(BaseModel):
     )
 
 
+class ApprovalGate(BaseModel):
+    """Human checkpoint attached to a canonical execution target."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    gate_id: str = Field(min_length=1)
+    target_node_id: str = Field(min_length=1)
+    status: Literal["pending", "approved", "rejected"] = "pending"
+    reason: str = ""
+
+
 class CompositionPlan(BaseModel):
     """Executable, self-contained DAG plan produced by the composition engine."""
 
@@ -575,6 +600,10 @@ class CompositionPlan(BaseModel):
     created_at: datetime = Field(default_factory=utc_now, description="Plan creation timestamp (UTC).")
     warnings: list[str] = Field(default_factory=list, description="Non-fatal planning warnings.")
     rejections: list[RejectedAttempt] = Field(default_factory=list, description="Candidate combinations rejected during conflict resolution.")
+    approval_gates: list[ApprovalGate] = Field(
+        default_factory=list,
+        description="Human or policy approval checkpoints in canonical execution order.",
+    )
 
     @model_validator(mode="after")
     def _validate_dag_structure(self) -> CompositionPlan:
@@ -647,6 +676,10 @@ class NodeTrace(BaseModel):
     http_status: int | None = Field(default=None, description="HTTP status code for real calls.")
     replayed: bool = Field(default=False, description="True when restored from an execution checkpoint.")
     fallback_from: str | None = Field(default=None, description="Primary service id when a fallback was used.")
+    policy_decision: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Traceable policy classification and approval/recovery decision.",
+    )
 
 
 class ExecutionCheckpoint(BaseModel):
@@ -682,6 +715,10 @@ class DiscoverRequest(BaseModel):
     query: str = Field(min_length=2, description="Natural-language capability query.")
     top_k: int = Field(default=3, ge=1, le=20, description="Maximum candidates per sub-task.")
     constraints: AspectConstraints | None = Field(default=None, description="Explicit constraints merged over parsed ones.")
+    ranking_policy: Literal["weighted", "pareto"] = Field(
+        default="weighted",
+        description="Configurable ranking policy; hard constraints are always applied before ranking.",
+    )
 
 
 class ComposeRequest(DiscoverRequest):
@@ -700,6 +737,10 @@ class ExecuteRequest(BaseModel):
     inputs: dict[str, Any] = Field(default_factory=dict, description="External inputs for execution.")
     dry_run: bool = Field(default=True, description="When true, simulate with deterministic mock payloads.")
     resume: bool = Field(default=False, description="Resume completed nodes from a process-local checkpoint for the same plan and inputs.")
+    approvals: dict[str, bool] = Field(
+        default_factory=dict,
+        description="Explicit human decisions for approval-required execution gates.",
+    )
 
     @model_validator(mode="after")
     def _exactly_one_source(self) -> ExecuteRequest:
@@ -754,5 +795,6 @@ for _model in (
     ExecuteRequest,
     ExecuteResponse,
     HealthStatus,
+    ApprovalGate,
 ):
     _model.model_rebuild()

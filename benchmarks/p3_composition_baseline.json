@@ -2,7 +2,7 @@
   "query": "Extract text from an uploaded invoice, validate tax ID, and send a summary alert",
   "provider": "deterministic",
   "embedding": "hashing-v1:128",
-  "duration_ms": 6789.277,
+  "duration_ms": 6236.133,
   "plan_valid": true,
   "node_count": 4,
   "edge_count": 4,

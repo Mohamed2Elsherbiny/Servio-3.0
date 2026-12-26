@@ -50,6 +50,8 @@ jobs:
         run: python benchmarks/run_retrieval_benchmark.py
       - name: Run P6 ablation benchmark
         run: python benchmarks/run_ablation_benchmark.py
+      - name: Run Stage 06 reproducible benchmark runner
+        run: python benchmarks/run_stage06_benchmarks.py
       - name: Upload evaluation outputs
         if: always()
         uses: actions/upload-artifact@v4
@@ -58,4 +60,6 @@ jobs:
           path: |
             benchmarks/p2_retrieval_baseline.json
             benchmarks/p6_ablation_results.json
+            benchmarks/stage02_discovery_results.json
+            benchmarks/stage06_results.json
           if-no-files-found: warn

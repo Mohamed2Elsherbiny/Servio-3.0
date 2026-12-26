@@ -1,0 +1,24 @@
+{
+  "fixture": "unified-platform-studio",
+  "modes": [
+    "conversational",
+    "visual",
+    "developer-manifest"
+  ],
+  "canonical_artifact": "PlatformGraph",
+  "round_trip_cases": [
+    "conversation compose -> graph",
+    "graph -> developer manifest -> plan",
+    "graph -> developer manifest -> graph",
+    "visual swap -> developer export",
+    "MCP compose -> graph + manifest"
+  ],
+  "expected_semantics_preserved": true,
+  "expected_graph_violation_count": 0,
+  "provider": "deterministic-local",
+  "limitations": [
+    "The thin Studio uses HTTP/MCP JSON surfaces; no separate frontend is bundled.",
+    "Visual editing is represented by canonical graph operations, not drag-and-drop UI.",
+    "Comparison and manifest exports are deterministic fixture views."
+  ]
+}

@@ -1,4 +1,4 @@
-# Servio v2 - Multi-Agent Service Discovery & Composition Engine
+# Servio 3.0 - User-Guided Service Intelligence and Orchestration Framework
 
 Servio turns a natural-language capability request such as
 _"Extract text from an uploaded invoice, validate tax ID, and send a summary alert"_

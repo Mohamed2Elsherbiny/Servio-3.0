@@ -1,0 +1,22 @@
+schema_version: "3.0"
+intent_id: "intent_customer_support_001"
+natural_language: "Classify customer support requests, retrieve the answer, draft a response, and escalate sensitive cases."
+objectives:
+  - id: "objective-1"
+    description: "Resolve routine support requests"
+    outcome: "A grounded customer response"
+    priority: "required"
+constraints:
+  - key: "allowed_data_residency"
+    value: ["EU"]
+    type: "residency"
+    hard: true
+    rationale: "Customer data must remain in the approved region"
+inputs:
+  customer_message: "text"
+expected_outputs:
+  - "response"
+  - "escalation_ticket"
+clarification_status: "approved"
+clarification_questions: []
+approval_required: true
