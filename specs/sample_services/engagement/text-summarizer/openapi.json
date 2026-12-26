@@ -1,0 +1,106 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Text Summarization Service",
+    "version": "2.0.0",
+    "description": "Condenses long or extracted invoice text into a concise summary brief, optionally weaving in tax validation facts.",
+    "x-servio-registry": "engagement",
+    "x-servio-tags": [
+      "summary",
+      "brief",
+      "text",
+      "nlp"
+    ]
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8102/services/text-summarizer"
+    }
+  ],
+  "paths": {
+    "/v1/briefs/condense": {
+      "post": {
+        "operationId": "condenseBrief",
+        "summary": "Condense text into a concise summary brief",
+        "description": "Generates a short summary from the supplied text. Optional tax_id and tax_valid inputs are folded into the brief so validation results are reflected in the summary.",
+        "tags": [
+          "summary",
+          "summarization",
+          "brief",
+          "text",
+          "condense",
+          "nlp"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "Source text to condense into a concise summary."
+                  },
+                  "tax_id": {
+                    "type": "string",
+                    "description": "Optional validated tax identifier to mention in the summary."
+                  },
+                  "tax_valid": {
+                    "type": "boolean",
+                    "description": "Optional tax validation outcome to mention in the summary."
+                  },
+                  "max_words": {
+                    "type": "integer",
+                    "description": "Maximum summary length in words.",
+                    "default": 80,
+                    "minimum": 10,
+                    "maximum": 500
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string",
+                      "description": "Concise summary of the supplied text."
+                    },
+                    "word_count": {
+                      "type": "integer",
+                      "description": "Number of words in the summary."
+                    },
+                    "key_points": {
+                      "type": "array",
+                      "description": "Optional key points extracted from the text.",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "word_count"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

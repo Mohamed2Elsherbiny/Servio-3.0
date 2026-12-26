@@ -1,0 +1,107 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Invoice Archive Service",
+    "version": "1.2.0",
+    "description": "Archives invoice documents and their extracted text in immutable, GDPR-compliant document storage with configurable retention policies.",
+    "x-servio-registry": "finance",
+    "x-servio-tags": [
+      "archive",
+      "documents",
+      "retention",
+      "invoice"
+    ]
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8101/services/invoice-archiver"
+    }
+  ],
+  "paths": {
+    "/v1/archive/documents": {
+      "put": {
+        "operationId": "archiveInvoiceDocument",
+        "summary": "Archive an invoice document and its extracted text",
+        "description": "Stores the original invoice document together with its OCR text and metadata for audit and retention.",
+        "tags": [
+          "archive",
+          "documents",
+          "storage",
+          "retention",
+          "invoice"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "document_id": {
+                    "type": "string",
+                    "description": "Identifier of the processed invoice document."
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "Extracted invoice text to archive."
+                  },
+                  "retention_years": {
+                    "type": "integer",
+                    "description": "Number of years to retain the archived invoice.",
+                    "default": 7,
+                    "minimum": 1,
+                    "maximum": 30
+                  }
+                },
+                "required": [
+                  "document_id",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "archive_id": {
+                      "type": "string",
+                      "description": "Identifier of the created archive record."
+                    },
+                    "document_id": {
+                      "type": "string",
+                      "description": "Identifier of the archived document."
+                    },
+                    "stored_at": {
+                      "type": "string",
+                      "description": "Archive timestamp.",
+                      "format": "date-time"
+                    },
+                    "retention_until": {
+                      "type": "string",
+                      "description": "Retention expiry date.",
+                      "format": "date"
+                    }
+                  },
+                  "required": [
+                    "archive_id",
+                    "document_id",
+                    "stored_at",
+                    "retention_until"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

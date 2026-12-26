@@ -1,0 +1,31 @@
+{
+  "registry_id": "engagement",
+  "display_name": "Engagement & Messaging Registry",
+  "description": "Disjoint domain registry for summarization, alert dispatch, contact lookup and messaging gateways.",
+  "services": [
+    {
+      "service_id": "text-summarizer",
+      "display_name": "Text Summarization Service",
+      "openapi": "text-summarizer/openapi.json",
+      "aspects": "text-summarizer/aspects.xml"
+    },
+    {
+      "service_id": "alert-dispatcher",
+      "display_name": "Alert Notification Dispatcher",
+      "openapi": "alert-dispatcher/openapi.json",
+      "aspects": "alert-dispatcher/aspects.xml"
+    },
+    {
+      "service_id": "contact-directory",
+      "display_name": "Contact Directory Service",
+      "openapi": "contact-directory/openapi.json",
+      "aspects": "contact-directory/aspects.xml"
+    },
+    {
+      "service_id": "legacy-sms-gateway",
+      "display_name": "Legacy SMS Gateway",
+      "openapi": "legacy-sms-gateway/openapi.json",
+      "aspects": "legacy-sms-gateway/aspects.xml"
+    }
+  ]
+}

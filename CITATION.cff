@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "Servio v2 - Multi-Agent Service Discovery & Composition Engine"
+type: software
+author: [Author Name]
+contact: [email placeholder]
+version: "2.0.0"
+license: { text = "MIT" }
+description: "Servio v2 - Multi-Agent Service Discovery & Composition Engine (MCP, hybrid retrieval, aspect-oriented composition, DAG execution)."
+readme: "README.md"
+keywords: ["multi-agent", "service discovery", "composition", "MCP", "hybrid retrieval", "WordNet", "aspect-oriented"]
+release: "2025-09"
+doi: "10.5281/zenodo.[TODO]"
+identifier: [GitHub URL placeholder]
+preferred-citation: |
+  @software{Servio2025,
+    author = {[Author Name]},
+    title = {Servio v2 — Multi-Agent Service Discovery & Composition Engine},
+    year = {2025},
+    publisher = {Zenodo},
+    version = {2.0.0},
+    doi = {10.5281/zenodo.[TODO]}
+}

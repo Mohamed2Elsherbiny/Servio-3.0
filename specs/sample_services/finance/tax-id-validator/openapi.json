@@ -1,0 +1,101 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tax ID Validation Service",
+    "version": "2.1.0",
+    "description": "Validates tax identifiers and VAT registration numbers against official registry records and returns registration status.",
+    "x-servio-registry": "finance",
+    "x-servio-tags": [
+      "tax",
+      "compliance",
+      "validation"
+    ]
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8101/services/tax-id-validator"
+    }
+  ],
+  "paths": {
+    "/v1/tax-ids/verify": {
+      "post": {
+        "operationId": "verifyTaxId",
+        "summary": "Verify a tax ID or VAT registration number",
+        "description": "Checks whether a tax identifier or VAT registration number is valid and actively registered, returning the registered name and country.",
+        "tags": [
+          "tax",
+          "validation",
+          "vat",
+          "verify"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tax_id": {
+                    "type": "string",
+                    "description": "Tax identifier or VAT registration number to validate."
+                  },
+                  "country_code": {
+                    "type": "string",
+                    "description": "Optional ISO 3166-1 alpha-2 country code hint."
+                  }
+                },
+                "required": [
+                  "tax_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tax_id": {
+                      "type": "string",
+                      "description": "The validated tax identifier."
+                    },
+                    "valid": {
+                      "type": "boolean",
+                      "description": "Whether the tax ID is valid and actively registered."
+                    },
+                    "country_code": {
+                      "type": "string",
+                      "description": "Country of registration (ISO 3166-1 alpha-2)."
+                    },
+                    "registered_name": {
+                      "type": "string",
+                      "description": "Registered legal name of the taxpayer."
+                    },
+                    "checked_at": {
+                      "type": "string",
+                      "description": "Validation timestamp.",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "tax_id",
+                    "valid",
+                    "country_code",
+                    "registered_name",
+                    "checked_at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<aspects xmlns="https://servio.dev/schemas/aspects/v2" serviceId="invoice-archiver" schemaVersion="2.0">
+  <authentication type="api_key"/>
+  <dataFormat primary="json"/>
+  <idempotency enabled="true"/>
+  <rateLimit requestsPerMinute="60" burst="10"/>
+  <latencyTier tier="medium" p95Ms="1200"/>
+  <compliance>
+    <standard name="gdpr"/>
+  </compliance>
+</aspects>

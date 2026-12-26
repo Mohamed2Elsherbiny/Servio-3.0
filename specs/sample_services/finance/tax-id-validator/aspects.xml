@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<aspects xmlns="https://servio.dev/schemas/aspects/v2" serviceId="tax-id-validator" schemaVersion="2.0">
+  <authentication type="api_key"/>
+  <dataFormat primary="json"/>
+  <idempotency enabled="true"/>
+  <rateLimit requestsPerMinute="300" burst="50"/>
+  <latencyTier tier="low" p95Ms="250"/>
+  <compliance>
+    <standard name="gdpr"/>
+  </compliance>
+</aspects>

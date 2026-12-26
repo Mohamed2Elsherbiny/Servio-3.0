@@ -1,0 +1,108 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Legacy ERP Bridge",
+    "version": "0.9.3",
+    "description": "Legacy ERP bridge that posts invoice and ledger entries into the on-premise ERP system. Accepts and returns XML documents only.",
+    "x-servio-registry": "finance",
+    "x-servio-tags": [
+      "erp",
+      "ledger",
+      "accounting",
+      "legacy"
+    ]
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8101/services/legacy-erp-bridge"
+    }
+  ],
+  "paths": {
+    "/erp/ledger/entries": {
+      "post": {
+        "operationId": "postLedgerEntry",
+        "summary": "Post an invoice ledger entry to the legacy ERP",
+        "description": "Creates a ledger entry in the legacy ERP from invoice data. Request and response bodies are XML documents.",
+        "tags": [
+          "erp",
+          "ledger",
+          "accounting",
+          "xml",
+          "legacy"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "invoice_number": {
+                    "type": "string",
+                    "description": "Invoice number for the ledger entry."
+                  },
+                  "tax_id": {
+                    "type": "string",
+                    "description": "Tax identifier attached to the ledger entry."
+                  },
+                  "total_amount": {
+                    "type": "number",
+                    "description": "Invoice total amount."
+                  },
+                  "currency": {
+                    "type": "string",
+                    "description": "ISO 4217 currency code.",
+                    "default": "EUR"
+                  },
+                  "summary": {
+                    "type": "string",
+                    "description": "Optional short description for the ledger entry."
+                  }
+                },
+                "required": [
+                  "invoice_number",
+                  "tax_id",
+                  "total_amount"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entry_id": {
+                      "type": "string",
+                      "description": "ERP ledger entry identifier."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Posting status."
+                    },
+                    "posted_at": {
+                      "type": "string",
+                      "description": "Posting timestamp.",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "entry_id",
+                    "status",
+                    "posted_at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

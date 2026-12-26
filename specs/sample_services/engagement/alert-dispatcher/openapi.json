@@ -1,0 +1,120 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Alert Notification Dispatcher",
+    "version": "1.8.0",
+    "description": "Dispatches alert notifications to recipients over email, SMS, Slack or webhook and tracks delivery.",
+    "x-servio-registry": "engagement",
+    "x-servio-tags": [
+      "alert",
+      "notification",
+      "messaging"
+    ]
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8102/services/alert-dispatcher"
+    }
+  ],
+  "paths": {
+    "/v1/notifications/dispatch": {
+      "post": {
+        "operationId": "dispatchAlert",
+        "summary": "Dispatch an alert notification to a recipient",
+        "description": "Sends an alert notification with a subject and message over the chosen channel (email, SMS, Slack or webhook).",
+        "tags": [
+          "alert",
+          "notification",
+          "dispatch",
+          "messaging",
+          "email",
+          "sms"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "description": "Delivery channel for the alert.",
+                    "enum": [
+                      "email",
+                      "sms",
+                      "slack",
+                      "webhook"
+                    ],
+                    "default": "email"
+                  },
+                  "recipient": {
+                    "type": "string",
+                    "description": "Recipient address, phone number or webhook target."
+                  },
+                  "subject": {
+                    "type": "string",
+                    "description": "Short alert subject line.",
+                    "default": "Servio workflow alert"
+                  },
+                  "message": {
+                    "type": "string",
+                    "description": "Body of the alert notification."
+                  }
+                },
+                "required": [
+                  "recipient",
+                  "message"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alert_id": {
+                      "type": "string",
+                      "description": "Unique alert delivery identifier."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Delivery status."
+                    },
+                    "channel": {
+                      "type": "string",
+                      "description": "Channel used for delivery."
+                    },
+                    "recipient": {
+                      "type": "string",
+                      "description": "Recipient the alert was sent to."
+                    },
+                    "sent_at": {
+                      "type": "string",
+                      "description": "Dispatch timestamp.",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "alert_id",
+                    "status",
+                    "channel",
+                    "recipient",
+                    "sent_at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

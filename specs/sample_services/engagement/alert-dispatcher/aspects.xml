@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<aspects xmlns="https://servio.dev/schemas/aspects/v2" serviceId="alert-dispatcher" schemaVersion="2.0">
+  <authentication type="api_key"/>
+  <dataFormat primary="json"/>
+  <idempotency enabled="true"/>
+  <rateLimit requestsPerMinute="120" burst="20"/>
+  <latencyTier tier="medium" p95Ms="900"/>
+  <compliance>
+    <standard name="gdpr"/>
+  </compliance>
+</aspects>

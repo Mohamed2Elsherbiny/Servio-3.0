@@ -1,0 +1,31 @@
+{
+  "registry_id": "finance",
+  "display_name": "Finance & Documents Registry",
+  "description": "Disjoint domain registry for invoice processing, tax validation, document archiving and ERP integration.",
+  "services": [
+    {
+      "service_id": "invoice-ocr",
+      "display_name": "Invoice OCR Service",
+      "openapi": "invoice-ocr/openapi.json",
+      "aspects": "invoice-ocr/aspects.xml"
+    },
+    {
+      "service_id": "tax-id-validator",
+      "display_name": "Tax ID Validation Service",
+      "openapi": "tax-id-validator/openapi.json",
+      "aspects": "tax-id-validator/aspects.xml"
+    },
+    {
+      "service_id": "invoice-archiver",
+      "display_name": "Invoice Archive Service",
+      "openapi": "invoice-archiver/openapi.json",
+      "aspects": "invoice-archiver/aspects.xml"
+    },
+    {
+      "service_id": "legacy-erp-bridge",
+      "display_name": "Legacy ERP Bridge",
+      "openapi": "legacy-erp-bridge/openapi.json",
+      "aspects": "legacy-erp-bridge/aspects.xml"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<aspects xmlns="https://servio.dev/schemas/aspects/v2" serviceId="legacy-erp-bridge" schemaVersion="2.0">
+  <authentication type="jwt"/>
+  <dataFormat primary="xml"/>
+  <idempotency enabled="true"/>
+  <rateLimit requestsPerMinute="30" burst="5"/>
+  <latencyTier tier="high" p95Ms="4500"/>
+  <compliance>
+    <standard name="pci_dss"/>
+    <standard name="soc2"/>
+  </compliance>
+</aspects>

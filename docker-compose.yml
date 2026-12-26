@@ -1,0 +1,143 @@
+# Servio v2 - Multi-Agent Service Discovery & Composition Engine
+#
+#   docker compose up --build -d   ->  API http://localhost:8000, MCP http://localhost:8300/mcp
+#   ./demo.sh                      ->  natural language -> discovery -> woven DAG -> dry-run trace
+#
+# Providers default to local Ollama with explicit, reported fallback to deterministic
+# hashing embeddings / rule-based planning. To run with local Ollama:
+#   docker compose --profile ollama up -d
+#   docker compose exec ollama ollama pull nomic-embed-text
+#   docker compose exec ollama ollama pull qwen2.5:3b
+# To run fully offline with no fallback warnings:
+#   SERVIO_LLM_PROVIDER=deterministic SERVIO_EMBEDDING_PROVIDER=hashing docker compose up -d
+
+x-servio-app: &servio-app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: servio:2.0.0
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  registry-finance:
+    <<: *servio-app
+    command: ["servio-registry"]
+    restart: unless-stopped
+    environment:
+      SERVIO_REGISTRY_ID: finance
+      SERVIO_REGISTRY_HOST: 0.0.0.0
+      SERVIO_REGISTRY_PORT: "8101"
+      SERVIO_PUBLIC_URL: http://registry-finance:8101
+      SERVIO_SPECS_DIR: /app/specs
+      SERVIO_LOG_LEVEL: INFO
+    ports:
+      - "8101:8101"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8101/health >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 3s
+
+  registry-engagement:
+    <<: *servio-app
+    command: ["servio-registry"]
+    restart: unless-stopped
+    environment:
+      SERVIO_REGISTRY_ID: engagement
+      SERVIO_REGISTRY_HOST: 0.0.0.0
+      SERVIO_REGISTRY_PORT: "8102"
+      SERVIO_PUBLIC_URL: http://registry-engagement:8102
+      SERVIO_SPECS_DIR: /app/specs
+      SERVIO_LOG_LEVEL: INFO
+    ports:
+      - "8102:8102"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8102/health >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 3s
+
+  orchestrator:
+    <<: *servio-app
+    command: ["/app/docker/entrypoint.sh"]
+    restart: unless-stopped
+    environment:
+      SERVIO_ENVIRONMENT: docker
+      SERVIO_LOG_LEVEL: INFO
+      SERVIO_SPECS_DIR: /app/specs
+      SERVIO_NLTK_DATA_DIR: /opt/servio/nltk_data
+      # Shared Qdrant server; one collection per disjoint registry.
+      SERVIO_VECTOR_STORE_MODE: server
+      SERVIO_QDRANT_URL: http://qdrant:6333
+      SERVIO_REGISTRY_IDS: '["finance","engagement"]'
+      SERVIO_REGISTRY_URLS: '{"finance":"http://registry-finance:8101","engagement":"http://registry-engagement:8102"}'
+      # Local-first providers; failures fall back deterministically and are reported.
+      SERVIO_LLM_PROVIDER: ${SERVIO_LLM_PROVIDER:-ollama}
+      SERVIO_EMBEDDING_PROVIDER: ${SERVIO_EMBEDDING_PROVIDER:-ollama}
+      SERVIO_ALLOW_DETERMINISTIC_FALLBACK: ${SERVIO_ALLOW_DETERMINISTIC_FALLBACK:-true}
+      SERVIO_OLLAMA_BASE_URL: ${SERVIO_OLLAMA_BASE_URL:-http://ollama:11434}
+      SERVIO_OLLAMA_LLM_MODEL: ${SERVIO_OLLAMA_LLM_MODEL:-qwen2.5:3b}
+      SERVIO_OLLAMA_EMBEDDING_MODEL: ${SERVIO_OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      # Credentials are only needed for real (dry_run=false) execution; empty = unset.
+      SERVIO_AUTH_API_KEY: ${SERVIO_AUTH_API_KEY:-}
+      SERVIO_AUTH_OAUTH2_TOKEN: ${SERVIO_AUTH_OAUTH2_TOKEN:-}
+      SERVIO_AUTH_JWT_TOKEN: ${SERVIO_AUTH_JWT_TOKEN:-}
+      # FastAPI + streamable-HTTP MCP server.
+      SERVIO_API_HOST: 0.0.0.0
+      SERVIO_API_PORT: "8000"
+      SERVIO_MCP_TRANSPORT: streamable-http
+      SERVIO_MCP_HOST: 0.0.0.0
+      SERVIO_MCP_PORT: "8300"
+      SERVIO_MCP_PATH: /mcp
+    ports:
+      - "8000:8000"
+      - "8300:8300"
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      registry-finance:
+        condition: service_healthy
+      registry-engagement:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 10s
+
+  # Optional local LLM + embedding runtime. Not required: deterministic fallback works alone.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+volumes:
+  qdrant_storage:
+  ollama_models:

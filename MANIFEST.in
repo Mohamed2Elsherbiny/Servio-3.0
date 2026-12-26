@@ -1,0 +1,14 @@
+# Top-level files
+include README.md
+include LICENSE
+include pyproject.toml
+
+# Source tree
+recursive-include src *
+recursive-include tests *
+
+# Specs
+recursive-include specs *
+
+# Build metadata
+recursive-include servio.egg-info *

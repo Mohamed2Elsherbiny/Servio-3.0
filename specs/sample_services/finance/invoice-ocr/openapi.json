@@ -1,0 +1,128 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Invoice OCR Service",
+    "version": "1.4.0",
+    "description": "Extracts raw text and key accounting fields from uploaded invoice documents using optical character recognition. Handles PDF and scanned image invoices.",
+    "x-servio-registry": "finance",
+    "x-servio-tags": [
+      "invoice",
+      "ocr",
+      "documents"
+    ]
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8101/services/invoice-ocr"
+    }
+  ],
+  "paths": {
+    "/v1/documents/extract-text": {
+      "post": {
+        "operationId": "extractInvoiceText",
+        "summary": "Extract text from an uploaded invoice document",
+        "description": "Runs OCR on an uploaded invoice and returns the full text together with detected fields such as tax ID, invoice number and total amount.",
+        "tags": [
+          "documents",
+          "ocr",
+          "invoice",
+          "extraction"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content_base64": {
+                    "type": "string",
+                    "description": "Base64-encoded invoice file content (PDF or image)."
+                  },
+                  "mime_type": {
+                    "type": "string",
+                    "description": "MIME type of the uploaded file.",
+                    "enum": [
+                      "application/pdf",
+                      "image/png",
+                      "image/jpeg"
+                    ],
+                    "default": "application/pdf"
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "Expected document language (ISO 639-1).",
+                    "default": "en"
+                  }
+                },
+                "required": [
+                  "content_base64"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "type": "string",
+                      "description": "Unique identifier of the processed document."
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "Full OCR text extracted from the invoice."
+                    },
+                    "language": {
+                      "type": "string",
+                      "description": "Detected document language."
+                    },
+                    "confidence": {
+                      "type": "number",
+                      "description": "Mean OCR confidence between 0 and 1."
+                    },
+                    "extracted_fields": {
+                      "type": "object",
+                      "properties": {
+                        "tax_id": {
+                          "type": "string",
+                          "description": "Tax or VAT identifier detected on the invoice."
+                        },
+                        "invoice_number": {
+                          "type": "string",
+                          "description": "Invoice number detected on the invoice."
+                        },
+                        "total_amount": {
+                          "type": "number",
+                          "description": "Invoice total amount."
+                        }
+                      },
+                      "required": [
+                        "tax_id"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Structured accounting fields detected in the invoice text."
+                    }
+                  },
+                  "required": [
+                    "document_id",
+                    "text",
+                    "confidence",
+                    "extracted_fields"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

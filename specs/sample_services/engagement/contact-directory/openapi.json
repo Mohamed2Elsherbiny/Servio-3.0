@@ -1,0 +1,94 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Contact Directory Service",
+    "version": "1.3.2",
+    "description": "Looks up recipient contact details, department and preferred notification channel in the employee directory.",
+    "x-servio-registry": "engagement",
+    "x-servio-tags": [
+      "contacts",
+      "directory",
+      "identity"
+    ]
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8102/services/contact-directory"
+    }
+  ],
+  "paths": {
+    "/v1/contacts/lookup": {
+      "post": {
+        "operationId": "lookupContact",
+        "summary": "Look up a recipient in the contact directory",
+        "description": "Resolves an email address to a contact record containing display name, department and preferred notification channel.",
+        "tags": [
+          "contacts",
+          "directory",
+          "identity",
+          "lookup",
+          "recipient"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "description": "Email address of the contact to look up.",
+                    "format": "email"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "description": "Email address of the contact.",
+                      "format": "email"
+                    },
+                    "display_name": {
+                      "type": "string",
+                      "description": "Full name of the contact."
+                    },
+                    "department": {
+                      "type": "string",
+                      "description": "Department the contact belongs to."
+                    },
+                    "preferred_channel": {
+                      "type": "string",
+                      "description": "Preferred notification channel."
+                    }
+                  },
+                  "required": [
+                    "email",
+                    "display_name",
+                    "department",
+                    "preferred_channel"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

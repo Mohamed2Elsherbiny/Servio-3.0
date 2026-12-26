@@ -1,0 +1,95 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Legacy SMS Gateway",
+    "version": "0.8.1",
+    "description": "Legacy SMS gateway that sends SMS alert messages through telecom links using XML payloads and JWT authentication.",
+    "x-servio-registry": "engagement",
+    "x-servio-tags": [
+      "sms",
+      "alert",
+      "gateway",
+      "legacy"
+    ]
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8102/services/legacy-sms-gateway"
+    }
+  ],
+  "paths": {
+    "/gateway/sms/send": {
+      "post": {
+        "operationId": "sendLegacySms",
+        "summary": "Send an SMS alert message through the legacy SMS gateway",
+        "description": "Delivers an SMS alert message to a phone number through the legacy gateway. Request and response bodies are XML documents.",
+        "tags": [
+          "sms",
+          "alert",
+          "gateway",
+          "legacy",
+          "xml",
+          "messaging"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone_number": {
+                    "type": "string",
+                    "description": "Destination phone number in E.164 format."
+                  },
+                  "message": {
+                    "type": "string",
+                    "description": "SMS alert message text."
+                  }
+                },
+                "required": [
+                  "phone_number",
+                  "message"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message_id": {
+                      "type": "string",
+                      "description": "Gateway message identifier."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Delivery status."
+                    },
+                    "sent_at": {
+                      "type": "string",
+                      "description": "Gateway acceptance timestamp.",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "message_id",
+                    "status",
+                    "sent_at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

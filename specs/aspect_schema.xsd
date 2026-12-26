@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Servio v2 - Aspect-Oriented Metadata Schema (strict, XSD 1.0).
+  Target namespace: https://servio.dev/schemas/aspects/v2
+
+  Every registered service pairs its OpenAPI contract with an <aspects> document
+  valid against this schema. The sequence order of child elements is fixed.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="https://servio.dev/schemas/aspects/v2"
+           targetNamespace="https://servio.dev/schemas/aspects/v2"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <xs:simpleType name="ServiceIdType">
+    <xs:restriction base="xs:token">
+      <xs:pattern value="[a-z0-9]+([-_][a-z0-9]+)*"/>
+      <xs:minLength value="2"/>
+      <xs:maxLength value="64"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="AuthenticationType">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="none"/>
+      <xs:enumeration value="api_key"/>
+      <xs:enumeration value="oauth2"/>
+      <xs:enumeration value="jwt"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="DataFormatType">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="json"/>
+      <xs:enumeration value="xml"/>
+      <xs:enumeration value="protobuf"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="LatencyTierType">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="low"/>
+      <xs:enumeration value="medium"/>
+      <xs:enumeration value="high"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ComplianceStandardType">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="gdpr"/>
+      <xs:enumeration value="pci_dss"/>
+      <xs:enumeration value="hipaa"/>
+      <xs:enumeration value="soc2"/>
+      <xs:enumeration value="iso27001"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="AuthenticationElement">
+    <xs:attribute name="type" type="tns:AuthenticationType" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="DataFormatElement">
+    <xs:attribute name="primary" type="tns:DataFormatType" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="IdempotencyElement">
+    <xs:attribute name="enabled" type="xs:boolean" use="required"/>
+    <xs:attribute name="keyHeader" type="xs:token" use="optional" default="Idempotency-Key"/>
+  </xs:complexType>
+
+  <xs:complexType name="RateLimitElement">
+    <xs:attribute name="requestsPerMinute" type="xs:positiveInteger" use="required"/>
+    <xs:attribute name="burst" type="xs:positiveInteger" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="LatencyTierElement">
+    <xs:attribute name="tier" type="tns:LatencyTierType" use="required"/>
+    <xs:attribute name="p95Ms" type="xs:nonNegativeInteger" use="optional"/>
+  </xs:complexType>
+
+  <xs:complexType name="StandardElement">
+    <xs:attribute name="name" type="tns:ComplianceStandardType" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="ComplianceElement">
+    <xs:sequence>
+      <xs:element name="standard" type="tns:StandardElement" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:element name="aspects">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="authentication" type="tns:AuthenticationElement"/>
+        <xs:element name="dataFormat" type="tns:DataFormatElement"/>
+        <xs:element name="idempotency" type="tns:IdempotencyElement"/>
+        <xs:element name="rateLimit" type="tns:RateLimitElement"/>
+        <xs:element name="latencyTier" type="tns:LatencyTierElement"/>
+        <xs:element name="compliance" type="tns:ComplianceElement" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="serviceId" type="tns:ServiceIdType" use="required"/>
+      <xs:attribute name="schemaVersion" type="xs:token" use="required" fixed="2.0"/>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>
