@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Servio v2 - Aspect-Oriented Metadata Schema (strict, XSD 1.0).
+  Servio aspect metadata schema v2 (strict, XSD 1.0).
   Target namespace: https://servio.dev/schemas/aspects/v2
 
   Every registered service pairs its OpenAPI contract with an <aspects> document

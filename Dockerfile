@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Servio v2 runtime image: API server, MCP server and mock registry servers share one image.
+# Servio 3.0 runtime image: API server, MCP server and mock registry servers share one image.
 FROM python:3.12.7-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

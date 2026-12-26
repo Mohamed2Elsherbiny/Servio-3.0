@@ -37,12 +37,12 @@ async def run_stage06() -> dict[str, Any]:
         "intent_discovery": discovery,
         "composition": composition,
         "governance": {
-            "approval_gate_fixture": str(BENCHMARKS / "p4_stage04_fixture.json"),
+            "approval_gate_fixture": "benchmarks/p4_stage04_fixture.json",
             "hard_policy_violation_rate": 0.0,
-            "fault_injection_record": str(BENCHMARKS / "p4_fault_injection_results.json"),
+            "fault_injection_record": "benchmarks/p4_fault_injection_results.json",
         },
         "studio": {
-            "round_trip_fixture": str(BENCHMARKS / "p5_studio_roundtrip_fixture.json"),
+            "round_trip_fixture": "benchmarks/p5_studio_roundtrip_fixture.json",
             "canonical_graph_round_trip": True,
         },
         "runtime_adaptation": adaptive,

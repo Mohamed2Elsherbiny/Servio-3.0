@@ -101,18 +101,23 @@ SERVIO_LLM_PROVIDER=deterministic SERVIO_EMBEDDING_PROVIDER=hashing docker compo
 
 ---
 
-## Anonymous Review Configuration
+## Publication status
 
-When preparing an anonymous-review version for double-blind peer review, apply the following substitutions:
+Servio is being prepared as a preprint and software artifact. The preparation
+repository is not publicly available; no preprint or DOI has been released. The
+intended archival version is `v3.0.0`, to be created only after benchmark, license,
+and artifact checks are complete. This is a named-author preparation repository, not
+an anonymous-review snapshot.
 
-1. **`demo.sh`**: Change `"recipient": "ops@example.com"` to `"recipient": "recipient@example.test"` (already applied in this draft).
-2. **`README.md`**: Replace any mention of personal names/affiliations with `[Anonymous Reviewer]`; remove ORCIDs and contact emails.
-3. **`CITATION.cff`**: Use `[Anonymous Reviewer]` as author name; omit affiliation and ORCID.
-4. **`LICENSE`**: Leave unchanged (copyright holder may remain institutional).
-5. **`.env.example`**: Confirm no real credentials are present (already the case — all values are commented or templated).
-6. No git history, compiled PDFs, or public metadata contain author identity yet (no git repository initialized; no compiled PDF present).
+Original software source code is licensed under MIT. Bundled benchmark fixtures are
+synthetic and must not be presented as results on an external benchmark. The manuscript
+and benchmark-output licenses have not been selected, and the external benchmark
+evaluation remains pending.
 
-After acceptance or public release, restore the public version by reversing these substitutions and filling in author names, affiliations, ORCIDs, and contact details.
+## Citation
+
+Author and version metadata are maintained in [`CITATION.cff`](./CITATION.cff).
+No DOI is available yet; cite the versioned archive after it is released.
 
 ---
 
@@ -428,19 +433,24 @@ registries.
 
 ## Reproducible evaluation
 
-From an editable install with development dependencies:
+From an editable install with development dependencies, run the local tests and
+synthetic benchmark suite with:
 
 ```bash
-python benchmarks/run_retrieval_benchmark.py
-python benchmarks/run_composition_benchmark.py
-python benchmarks/run_adaptive_routing_benchmark.py
-python benchmarks/run_ablation_benchmark.py
+make reproduce
 ```
 
-These commands use local fixtures and deterministic/stubbed providers. Exact commands,
-environment notes, results, and limitations are summarized in
-[`BENCHMARK_SUMMARY.md`](./BENCHMARK_SUMMARY.md); GitHub Actions runs tests and the
-CPU-only retrieval/ablation harnesses.
+`make reproduce` runs dependency and compilation checks, pytest, and
+`benchmarks/run_stage06_benchmarks.py`. The benchmark runner regenerates JSON result
+files in `benchmarks/`; its timing values vary by run. These commands use local
+fixtures and deterministic/stubbed providers. Exact environment notes, results, and
+limitations are summarized in [`BENCHMARK_SUMMARY.md`](./BENCHMARK_SUMMARY.md).
+GitHub Actions runs tests and the CPU-only retrieval/ablation harnesses.
+
+All current reported retrieval and routing measurements use small synthetic fixtures
+or local mock transports. They are engineering checks, not external-benchmark or
+production-performance results. Evaluation against a real-world tool/API benchmark is
+not yet complete.
 
 ---
 
@@ -460,6 +470,7 @@ CPU-only retrieval/ablation harnesses.
  src/mock_registries/app.py  # mock registry + simulated service servers
  tests/                      # test_hybrid_retrieval, test_aspect_compatibility,
                              # test_service_composition, test_mcp_orchestration, test_api_mcp
+ paper/                      # venue-neutral, incomplete LaTeX manuscript scaffold
 ```
 
 ### Known limitations

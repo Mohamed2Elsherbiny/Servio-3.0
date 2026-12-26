@@ -9,7 +9,7 @@ description = "Servio 3.0 - User-guided service intelligence and orchestration f
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "Servio Engineering" }]
+authors = [{ name = "Mohamed Ibrahim Abdelaziz", email = "melsherbiny0924@gmail.com" }]
 dependencies = [
   "fastapi>=0.115",
   "uvicorn>=0.30",

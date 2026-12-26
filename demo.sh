@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Servio v2 end-to-end demo:
+# Servio 3.0 end-to-end demo:
 #   natural-language request
 #     -> POST /discover  (hybrid semantic + WordNet + aspect ranking with score breakdowns)
 #     -> POST /compose   (woven executable DAG plan with field mappings and adapters)
@@ -59,7 +59,7 @@ print(json.dumps({
 PY
 
 echo "=============================================================================="
-echo " Servio v2 demo  |  API: $BASE_URL"
+echo " Servio 3.0 demo  |  API: $BASE_URL"
 echo " Query: $QUERY"
 echo "=============================================================================="
 

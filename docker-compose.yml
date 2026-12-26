@@ -1,4 +1,4 @@
-# Servio v2 - Multi-Agent Service Discovery & Composition Engine
+# Servio 3.0 - User-Guided Service Intelligence and Orchestration Framework
 #
 #   docker compose up --build -d   ->  API http://localhost:8000, MCP http://localhost:8300/mcp
 #   ./demo.sh                      ->  natural language -> discovery -> woven DAG -> dry-run trace

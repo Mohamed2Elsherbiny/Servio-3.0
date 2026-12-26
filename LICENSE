@@ -1,6 +1,11 @@
 MIT License
 
-Copyright (c) 2026 Servio Engineering
+Scope: This license applies to original Servio software source code authored by
+Mohamed Ibrahim Abdelaziz. It does not grant rights to third-party material.
+Licensing for the manuscript and benchmark outputs is not established by this
+file and must be decided before public release.
+
+Copyright (c) 2026 Mohamed Ibrahim Abdelaziz
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

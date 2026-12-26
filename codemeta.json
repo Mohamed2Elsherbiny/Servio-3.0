@@ -1,20 +1,22 @@
 {
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
-  "name": "Servio v2 — Multi-Agent Service Discovery & Composition Engine",
-  "version": "2.0.0",
-  "description": "Multi-Agent Service Discovery & Composition Engine (MCP, hybrid semantic + WordNet + aspect scoring, deterministic DAG executor).",
+  "name": "Servio 3.0 - User-Guided Service Intelligence and Orchestration Framework",
+  "version": "3.0.0",
+  "description": "User-guided service discovery and orchestration using MCP, hybrid retrieval, aspect-aware composition, and DAG execution.",
   "keywords": ["multi-agent", "service discovery", "composition", "MCP", "hybrid retrieval", "WordNet", "aspect-oriented"],
-  "author": [
-    {
-      "name": "[Author Name]",
-      "affiliation": "[Institution]",
-      "orcid": "[ORCID]"
+  "author": {
+    "@type": "Person",
+    "@id": "https://orcid.org/0009-0008-9652-2159",
+    "givenName": "Mohamed Ibrahim",
+    "familyName": "Abdelaziz",
+    "email": "melsherbiny0924@gmail.com",
+    "affiliation": {
+      "@type": "Organization",
+      "name": "Independent Researcher"
     }
-  ],
+  },
   "license": "MIT",
-  "codeRepository": "https://github.com/[ORG]/servio",
-  "datePublished": "2025-09",
   "softwareRequirements": {
     "@context": "https://schema.org/SoftwareSourceCode",
     "@type": "SoftwareSourceCode",

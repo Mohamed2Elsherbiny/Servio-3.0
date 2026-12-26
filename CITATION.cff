@@ -1,22 +1,15 @@
 cff-version: 1.2.0
-title: "Servio v2 - Multi-Agent Service Discovery & Composition Engine"
+message: "If you use this software, please cite it as below."
+title: "Servio 3.0 - User-Guided Service Intelligence and Orchestration Framework"
 type: software
-author: [Author Name]
-contact: [email placeholder]
-version: "2.0.0"
-license: { text = "MIT" }
-description: "Servio v2 - Multi-Agent Service Discovery & Composition Engine (MCP, hybrid retrieval, aspect-oriented composition, DAG execution)."
+authors:
+  - family-names: Abdelaziz
+    given-names: Mohamed Ibrahim
+    affiliation: Independent Researcher
+    email: melsherbiny0924@gmail.com
+    orcid: "https://orcid.org/0009-0008-9652-2159"
+version: "3.0.0"
+license: MIT
+description: "User-guided service discovery and orchestration using MCP, hybrid retrieval, aspect-aware composition, and DAG execution."
 readme: "README.md"
 keywords: ["multi-agent", "service discovery", "composition", "MCP", "hybrid retrieval", "WordNet", "aspect-oriented"]
-release: "2025-09"
-doi: "10.5281/zenodo.[TODO]"
-identifier: [GitHub URL placeholder]
-preferred-citation: |
-  @software{Servio2025,
-    author = {[Author Name]},
-    title = {Servio v2 — Multi-Agent Service Discovery & Composition Engine},
-    year = {2025},
-    publisher = {Zenodo},
-    version = {2.0.0},
-    doi = {10.5281/zenodo.[TODO]}
-}

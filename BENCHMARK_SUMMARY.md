@@ -1,4 +1,4 @@
-# Servio 2.0 Evaluation Summary
+# Servio 3.0 Evaluation Summary
 
 ## Reproduction
 
@@ -21,7 +21,9 @@ plus the retrieval and ablation harnesses.
 
 ## Verified results
 
-- Tests: **100 passed** with `python -m pytest -o addopts='' -q`.
+- Historical P6 run: **100 passed** with `python -m pytest -o addopts='' -q`.
+  A publication-preparation run of the current checkout passed **125 tests**; rerun
+  the suite against the exact archived commit before release.
 - E0/E1/E2 retrieval fixture: each reported Recall@3 `1.0`, MRR `0.9` on five queries.
   Raw output: [`benchmarks/p2_retrieval_baseline.json`](./benchmarks/p2_retrieval_baseline.json).
 - E3 composition: recorded local run produced a valid four-node/four-edge plan and

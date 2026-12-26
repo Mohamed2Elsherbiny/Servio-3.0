@@ -1,4 +1,4 @@
-"""Unified capability aspect models used by Servio 2.0 registry contracts.
+"""Unified capability aspect models used by Servio registry contracts.
 
 These models complement the runtime `AspectSpec` representation and are populated
 by OpenAPI/XML, MCP, and REST ingestion adapters.
