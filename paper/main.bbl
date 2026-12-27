@@ -1,0 +1,157 @@
+\begin{thebibliography}{19}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[{Anthropic}(2024)]{mcp2024}
+{Anthropic}.
+\newblock Model context protocol.
+\newblock Technical report, Anthropic, November 2024.
+\newblock URL \url{https://modelcontextprotocol.io/specification/2025-11-25}.
+\newblock Open standard; specification and SDK available at
+  \url{https://modelcontextprotocol.io}.
+
+\bibitem[Beauchemin(2015)]{airflow2015}
+Maxime Beauchemin.
+\newblock Airflow: A workflow management platform.
+\newblock In \emph{Proceedings of the 2015 ACM SIGMOD International Conference
+  on Management of Data (Demonstration Track)}, 2015.
+\newblock URL \url{https://dl.acm.org/doi/10.1145/3209978.3210207}.
+
+\bibitem[Bird et~al.(2009)Bird, Klein, and Loper]{bird2009}
+Steven Bird, Ewan Klein, and Edward Loper.
+\newblock \emph{Natural Language Processing with {Python}}.
+\newblock O'Reilly Media, 2009.
+\newblock ISBN 978-0-596-51649-9.
+\newblock URL \url{https://www.nltk.org/book/}.
+
+\bibitem[Chase(2022)]{langchain2022}
+Harrison Chase.
+\newblock {LangChain}: Building applications with {LLMs} through composability,
+  2022.
+\newblock URL \url{https://github.com/langchain-ai/langchain}.
+\newblock Open-source project first released October 2022.
+
+\bibitem[Farrell and Lausen(2007)]{sawsdl2007}
+Joel Farrell and Holger Lausen.
+\newblock Semantic annotations for {WSDL} and {XML} schema.
+\newblock W3c recommendation, World Wide Web Consortium, August 2007.
+\newblock URL \url{https://www.w3.org/TR/sawsdl/}.
+
+\bibitem[Hagberg et~al.(2008)Hagberg, Schult, and Swart]{hagberg2008}
+Aric~A. Hagberg, Daniel~A. Schult, and Pieter~J. Swart.
+\newblock Exploring network structure, dynamics, and function using {NetworkX}.
+\newblock In Ga\"{e}l Varoquaux, Travis Vaught, and Jarrod Millman, editors,
+  \emph{Proceedings of the 7th Python in Science Conference (SciPy 2008)},
+  pages 11--15, 2008.
+\newblock URL \url{https://proceedings.scipy.org/articles/TCWV9851}.
+
+\bibitem[Li et~al.(2023)Li, Zhao, Yu, Song, Li, Yu, Li, Huang, and
+  Li]{apibank2023}
+Minghao Li, Yingxiu Zhao, Bowen Yu, Feifan Song, Hangyu Li, Haiyang Yu, Zhoujun
+  Li, Fei Huang, and Yongbin Li.
+\newblock {API-Bank}: {A} comprehensive benchmark for tool-augmented {LLMs}.
+\newblock In \emph{Proceedings of the 2023 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}, pages 3102--3116. Association for
+  Computational Linguistics, 2023.
+\newblock URL \url{https://aclanthology.org/2023.emnlp-main.187}.
+
+\bibitem[Liu(2022)]{llamaindex2022}
+Jerry Liu.
+\newblock {LlamaIndex} ({GPT} index): A data framework for {LLM} applications,
+  2022.
+\newblock URL \url{https://github.com/run-llama/llama_index}.
+\newblock Open-source project first released November 2022 as GPT Index.
+
+\bibitem[Martin et~al.(2004)Martin, Burstein, McDermott, McIlraith, Paolucci,
+  Sycara, McGuinness, Sirin, and Srinivasan]{owls2004}
+David Martin, Mark Burstein, Drew McDermott, Sheila McIlraith, Massimo
+  Paolucci, Katia Sycara, Deborah~L. McGuinness, Evren Sirin, and Naveen
+  Srinivasan.
+\newblock Bringing semantics to {Web} services: {The} {OWL-S} approach.
+\newblock In \emph{Proceedings of the First International Workshop on Semantic
+  Web Services and Web Process Composition (SWSWPC 2004)}, volume 3387 of
+  \emph{Lecture Notes in Computer Science}, pages 26--42. Springer, 2004.
+\newblock \doi{10.1007/978-3-540-30581-1_4}.
+\newblock OWL-S W3C Member Submission also available at
+  \url{https://www.w3.org/submissions/OWL-S/}.
+
+\bibitem[McIlraith et~al.(2001)McIlraith, Son, and Zeng]{mcilraith2001}
+Sheila~A. McIlraith, Tran~Cao Son, and Honglei Zeng.
+\newblock Semantic {Web} services.
+\newblock \emph{{IEEE} Intelligent Systems}, 16\penalty0 (2):\penalty0 46--53,
+  2001.
+\newblock \doi{10.1109/5254.920599}.
+\newblock Introduces DAML-S, the precursor to OWL-S.
+
+\bibitem[Miller(1995)]{miller1995}
+George~A. Miller.
+\newblock {WordNet}: A lexical database for {English}.
+\newblock \emph{Communications of the {ACM}}, 38\penalty0 (11):\penalty0
+  39--41, 1995.
+\newblock \doi{10.1145/219717.219748}.
+
+\bibitem[Patil et~al.(2024)Patil, Zhang, Wang, and Gonzalez]{gorilla2024}
+Shishir~G. Patil, Tianjun Zhang, Xin Wang, and Joseph~E. Gonzalez.
+\newblock Gorilla: Large language model connected with massive {APIs}.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2024.
+\newblock URL \url{https://arxiv.org/abs/2305.15334}.
+
+\bibitem[Pautasso(2009)]{pautasso2009}
+Cesare Pautasso.
+\newblock {RESTful} {Web} service composition with {BPEL} for {REST}.
+\newblock \emph{Data \& Knowledge Engineering}, 68\penalty0 (9):\penalty0
+  851--866, 2009.
+\newblock \doi{10.1016/j.datak.2009.02.016}.
+
+\bibitem[Pautasso et~al.(2008)Pautasso, Zimmermann, and Leymann]{pautasso2008}
+Cesare Pautasso, Olaf Zimmermann, and Frank Leymann.
+\newblock {RESTful} {Web} services vs. ``{Big}'' {Web} services: Making the
+  right architectural decision.
+\newblock In \emph{Proceedings of the 17th International World Wide Web
+  Conference (WWW)}, pages 805--814. ACM, 2008.
+\newblock \doi{10.1145/1367497.1367606}.
+
+\bibitem[{PrefectHQ}(2018)]{prefect2018}
+{PrefectHQ}.
+\newblock Prefect: Workflow orchestration framework for {Python}, 2018.
+\newblock URL \url{https://github.com/PrefectHQ/prefect}.
+\newblock Open-source project; version history available at the GitHub
+  repository.
+
+\bibitem[Qin et~al.(2024)Qin, Liang, Ye, Zhu, Yan, Lu, Lin, Cong, Tang, Qian,
+  Zhao, Tian, Xie, Zhou, Gerstein, Li, Liu, and Sun]{toolllm2024}
+Yujia Qin, Shihao Liang, Yining Ye, Kunlun Zhu, Lan Yan, Yaxi Lu, Yankai Lin,
+  Xin Cong, Xiangru Tang, Bill Qian, Sihan Zhao, Runchu Tian, Ruobing Xie, Jie
+  Zhou, Mark Gerstein, Dahai Li, Zhiyuan Liu, and Maosong Sun.
+\newblock {ToolLLM}: Facilitating large language models to master 16000+
+  real-world {APIs}.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2024.
+\newblock URL \url{https://arxiv.org/abs/2307.16789}.
+
+\bibitem[Ram{\'i}rez(2018)]{fastapi2018}
+Sebasti{\'a}n Ram{\'i}rez.
+\newblock {FastAPI}: Modern, fast, {Web} framework for building {APIs} with
+  {Python}, 2018.
+\newblock URL \url{https://github.com/fastapi/fastapi}.
+\newblock Open-source project first released 2018; MIT licence.
+
+\bibitem[Thompson et~al.(2004)Thompson, Beech, Maloney, and
+  Mendelsohn]{xsd2004}
+Henry~S. Thompson, David Beech, Murray Maloney, and Noah Mendelsohn.
+\newblock {XML} schema part 1: Structures.
+\newblock W3c recommendation, World Wide Web Consortium, October 2004.
+\newblock URL \url{https://www.w3.org/TR/xmlschema-1/}.
+
+\bibitem[Wu and Palmer(1994)]{wupalmer1994}
+Zhibiao Wu and Martha Palmer.
+\newblock Verb semantics and lexical selection.
+\newblock In \emph{Proceedings of the 32nd Annual Meeting of the Association
+  for Computational Linguistics (ACL)}, pages 133--138, 1994.
+\newblock URL \url{https://aclanthology.org/P94-1019}.
+
+\end{thebibliography}

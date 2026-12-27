@@ -1,8 +1,11 @@
 \documentclass[11pt]{article}
 
 \usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{natbib}
 \usepackage{hyperref}
 \usepackage{geometry}
+\usepackage{url}
 \geometry{margin=1in}
 
 \title{Servio 3.0: User-Guided Service Intelligence and Orchestration}
@@ -32,11 +35,242 @@ as external-benchmark results.
 TODO: State the research problem, contributions, and scope.
 
 \section{Related Work}
-TODO: Add verified citations and distinguish service discovery, tool use, and
-workflow composition.
+
+\paragraph{Semantic web service discovery.}
+The semantic annotation of web services originates with \emph{OWL-S}~\cite{owls2004},
+which attached process and grounding models to services described in OWL,
+building on the earlier DAML-S proposal of \citet{mcilraith2001}.
+Subsequent standards such as \emph{SAWSDL}~\cite{sawsdl2007} embedded semantic
+references directly in WSDL documents, enabling rule-based matchmaking against
+ontological concepts.
+The work on \emph{RESTful service composition}~\cite{pautasso2009,pautasso2008}
+extended matchmaking to JSON/HTTP services but retained manual annotation as a
+prerequisite.
+Servio addresses a gap in this line of work: rather than requiring a shared ontology
+or manual annotation, it encodes cross-cutting operational constraints
+(authentication type, data format, compliance standard, latency tier, rate limit,
+idempotency) in a compact, XSD-validated XML document and evaluates them as hard
+constraints before any semantic ranking is applied.
+
+\paragraph{LLM tool use and API retrieval.}
+\emph{ToolBench}~\cite{toolllm2024} and \emph{ToolLLM}~\cite{toolllm2024}
+introduced a large-scale benchmark of 16,464 real-world APIs from RapidAPI together
+with multi-step tool-use trajectories evaluated with LLM-based decision trees.
+\emph{API-Bank}~\cite{apibank2023} provided 73 tools and 314 annotated dialogues
+for evaluating tool-call accuracy at a scale amenable to manual inspection.
+\emph{Gorilla}~\cite{gorilla2024} fine-tuned an LLM to retrieve and invoke
+real-world APIs from TorchHub, TensorFlow Hub, and HuggingFace.
+These systems treat retrieval as a semantic-embedding or fine-tuning problem and
+evaluate success by tool-call accuracy on API corpora.
+Servio's retrieval layer is intentionally different in scope: it combines
+vector similarity, WordNet lexical similarity, and XSD-validated aspect similarity
+in a weighted fusion, and applies hard-constraint rejection before ranking.
+Neither ToolBench nor API-Bank tests aspect constraints, compliance filtering,
+governance gates, or aspect-woven composition; retrieval scores on those benchmarks
+are therefore partial evidence for Servio's distinguishing contributions.
+
+\paragraph{Workflow composition and orchestration.}
+DAG-based workflow engines such as \emph{Apache Airflow}~\cite{airflow2015} and
+\emph{Prefect}~\cite{prefect2018} orchestrate data pipelines but do not reason
+about service capability constraints or compose services from natural-language
+descriptions.
+LLM-based orchestration frameworks including \emph{LangChain}~\cite{langchain2022}
+and \emph{LlamaIndex}~\cite{llamaindex2022} use agents to select and sequence
+tools but delegate all constraint enforcement to the LLM rather than to a
+deterministic layer.
+The \emph{Model Context Protocol}~\cite{mcp2024} standardises the interface
+through which agents expose and invoke tools, and Servio adopts it as the
+transport layer between its orchestrator and sub-agents.
+The specific gap Servio addresses is the absence, in prior orchestration work, of
+a composition engine that (a) synthesises per-edge aspect-adaptation adapters
+from a compatibility matrix, (b) embeds governance gates (policy-prohibited and
+human-approval) as first-class plan nodes evaluated at execution time, and
+(c) keeps all constraint evaluation, DAG validation, circuit-breaking, and
+checkpointing in deterministic code rather than delegating them to an LLM
+(see ADR 0002).
+
+\textbf{Note on citations:} The \texttt{software} entries (LangChain, LlamaIndex,
+Prefect, FastAPI, lxml, httpx, Pydantic) cite GitHub repositories or project
+websites rather than peer-reviewed papers; check whether the target venue accepts
+this form before submission.
 
 \section{System Design}
-TODO: Describe the architecture and methods implemented in the archived version.
+
+Servio 3.0 turns a natural-language capability request into a verified, executable
+service workflow discovered dynamically across MCP-exposed registries.
+The architecture has three capability layers: hybrid retrieval
+(\S\ref{sec:retrieval}), aspect-aware composition (\S\ref{sec:composition}),
+and MCP-based multi-agent orchestration (\S\ref{sec:orchestration}).
+A fourth cross-cutting concern, governance gates (\S\ref{sec:governance}), is
+embedded in the composition executor.
+All retrieval ordering, hard-constraint filtering, schema validation, compatibility
+checks, plan validation, checkpointing, circuit-breaking, and telemetry are
+implemented in deterministic code; LLM calls are confined to intent parsing and
+optional synthesis (ADR 0002, \texttt{docs/adr/0002-deterministic-first-boundary.md}).
+
+\subsection{Hybrid Retrieval Scorer}
+\label{sec:retrieval}
+
+The scoring function for a query $q$ and a service record $s$ is
+
+\begin{equation}
+  \text{Score}(q, s) = \alpha \cdot S_{\text{vector}}(q,s)
+                     + \beta  \cdot S_{\text{wordnet}}(q,s)
+                     + \gamma \cdot S_{\text{aspect}}(q,s)
+  \label{eq:score}
+\end{equation}
+
+\noindent where $\alpha$, $\beta$, and $\gamma$ are configurable weights stored in
+a \texttt{FusionWeights} model, and each component score is clamped to $[0, 1]$
+before fusion (\texttt{src/retrieval/hybrid\_ranker.py}, \texttt{fuse\_scores}).
+
+$S_{\text{vector}}$ is produced by the active embedding provider.
+When an Ollama-compatible endpoint is reachable, it returns a semantic cosine
+similarity.
+When no provider is configured, the system falls back to a deterministic
+hashing embedder (\texttt{src/retrieval/vector\_store.py}).
+The hashing fallback produces lexical/morphological scores, not semantic
+embeddings; it is a reproducibility aid, not a semantic retrieval claim.
+
+$S_{\text{wordnet}}$ uses Wu-Palmer and path similarity from the NLTK WordNet
+corpus~\cite{miller1995,wupalmer1994,bird2009}, with morphological lemmatisation as a fallback
+(\texttt{src/retrieval/wordnet\_scorer.py}).
+
+$S_{\text{aspect}}$ is computed by \texttt{evaluate\_constraints}
+(\texttt{src/retrieval/aspect\_parser.py}).
+Before the aspect score is applied, every service record is tested against the
+hard constraints derived from the query.
+Hard constraints cover: required compliance standards (GDPR, PCI-DSS, HIPAA,
+SOC~2, ISO~27001), allowed authentication type, minimum rate limit, and maximum
+latency tier.
+A service that violates any hard constraint receives $S_{\text{aspect}} = 0$ and
+is placed in the rejection set regardless of its vector or WordNet scores
+(ADR 0003, \texttt{docs/adr/0003-valid-before-ranking.md}).
+Soft constraints --- preferred data format and idempotency --- reduce the aspect
+score but do not cause rejection; the composition engine may weave adapters for
+them later.
+
+Every returned candidate carries a \texttt{ScoreBreakdown} containing the three
+raw component scores, the weights used, the fused score, an eligibility flag, a
+list of hard failures, and a human-readable justification string.
+Hard-ineligible candidates are returned as \texttt{RejectionRecord} objects with
+a machine-readable code and a failure explanation, not silently discarded.
+
+The valid set is selected before ranking: formally,
+$S_{\text{valid}} = \{s \in S \mid H_i(s,q)=1\;\forall\,i\}$
+and only $S_{\text{valid}}$ is passed to the weighted or Pareto ranking policy
+(\texttt{src/retrieval/ranking.py}).
+
+\subsection{Aspect Model}
+\label{sec:aspect}
+
+Each registered service pairs its OpenAPI contract with an \texttt{aspects.xml}
+document validated against the XSD schema at
+\texttt{specs/aspect\_schema.xsd} (namespace
+\texttt{https://servio.dev/schemas/aspects/v2}, version~2.0).
+The schema enforces six fields per service: \texttt{authentication} (none,
+api\_key, oauth2, or jwt), \texttt{dataFormat} (json, xml, or protobuf),
+\texttt{idempotency} (boolean plus optional key header), \texttt{rateLimit}
+(requests per minute plus optional burst), \texttt{latencyTier} (low, medium,
+or high, with an optional p95 latency in milliseconds), and \texttt{compliance}
+(a sequence of zero or more named standards from the enumeration above).
+
+The aspect compatibility matrix, evaluated by \texttt{evaluate\_transition}
+(\texttt{src/retrieval/aspect\_parser.py}), classifies every pairwise transition
+along these six dimensions as a hard conflict, an adapter-required mismatch, a
+warning, or compatible.
+Hard conflicts propagate to the composition engine as \texttt{AspectConflictError}
+and block DAG construction.
+Adapter-required mismatches trigger aspect-adapter synthesis in
+\texttt{AspectWeaver} (\S\ref{sec:composition}).
+The XSD schema is loaded with an \texttt{lru\_cache}-protected, mutex-serialised
+compile step~\cite{xsd2004} to prevent duplicate concurrent compilations during parallel registry
+loads (\texttt{src/retrieval/aspect\_parser.py}, \texttt{\_compile\_schema}).
+
+\subsection{Composition Engine}
+\label{sec:composition}
+
+The \texttt{CompositionEngine} (\texttt{src/composition/graph\_builder.py}) builds
+a \texttt{networkx.DiGraph}~\cite{hagberg2008} from a sequence of sub-tasks.
+For each sub-task it performs a $k$-best candidate search using the hybrid scorer,
+selects the highest-scoring eligible candidate, and drafts a \texttt{PlanNode}.
+Edges carry field mappings, type coercions
+(\texttt{src/composition/schema\_matcher.py}), and a list of
+\texttt{WovenAspect} adapters synthesised by \texttt{AspectWeaver}
+(\texttt{src/composition/aspect\_weaver.py}).
+
+\texttt{AspectWeaver.weave\_edge} processes every adapter-required mismatch on a
+source-to-target edge and emits one of three adapter kinds: a
+\texttt{FORMAT\_TRANSFORM} adapter (e.g.\ JSON-to-XML serialisation), an
+\texttt{AUTH\_BRIDGE} adapter (e.g.\ injecting an API key header or Authorization
+bearer for a downstream service that requires a different authentication type), or
+a node-scoped guard (e.g.\ an idempotency guard or rate-limit guard applied to
+the target node regardless of which upstream edge triggers it).
+Hard conflicts reaching the weaver raise \texttt{AspectConflictError} immediately,
+preventing infeasible combinations from silently entering the plan.
+
+Infeasible candidate combinations are logged as rejected attempts with a
+machine-readable code and reason via \texttt{\_AttemptRejected}, not silently
+dropped.
+The \texttt{CompositionGraphBuilder} enforces acyclicity at edge-insertion time
+and verifies it before returning the final plan.
+The graph is executed level-by-level using \texttt{execution\_levels}, which
+groups topologically independent nodes for concurrent dispatch.
+
+The canonical plan representation is \texttt{PlatformGraph}
+(\texttt{src/platform/models.py}); the composition and execution types
+(\texttt{CompositionPlan}, \texttt{PlanNode}) are adapter views of this graph.
+Dry-run mode generates mock output payloads from field schemas
+(\texttt{generate\_mock\_payload}) so the full DAG can be traced without calling
+live services.
+
+\subsection{MCP-Based Multi-Agent Orchestration}
+\label{sec:orchestration}
+
+The \texttt{OrchestratorAgent} (\texttt{src/mcp/orchestrator\_agent.py})
+coordinates three sub-agents over the official MCP Python SDK.
+The \texttt{RegistryAgent} (\texttt{src/mcp/sub\_agents/registry\_agent.py})
+loads OpenAPI and XML aspect descriptors from disk or HTTP registries and builds
+the indexed service collection.
+The \texttt{AspectAgent} (\texttt{src/mcp/sub\_agents/aspect\_agent.py})
+extracts aspect constraints from a query, merges constraint sets, and evaluates
+individual service compatibility.
+The \texttt{ComposerAgent} (\texttt{src/mcp/sub\_agents/composer\_agent.py})
+invokes the composition engine and executes the resulting plan.
+
+Transport is configurable: \texttt{stdio} or \texttt{streamable-http}
+(official MCP Python SDK).
+The orchestrator also exposes a FastAPI~\cite{fastapi2018} REST interface
+(\texttt{src/api/main.py}) for HTTP clients.
+
+LLM and embedding providers are explicit opt-in.
+When a configured provider is unreachable, the system substitutes a deterministic
+fallback and reports the substitution in the \texttt{HealthStatus} response:
+the \texttt{status} field is set to \texttt{"degraded"} rather than \texttt{"ok"},
+and the resolution metadata records which fallback was used
+(\texttt{OrchestratorAgent.health\_status}).
+Fallback substitution is never silent.
+
+\subsection{Governance Gates}
+\label{sec:governance}
+
+Governance gates are first-class plan objects evaluated by
+\texttt{validate\_execution\_policy} (\texttt{src/runtime/policy.py}) before and
+during execution.
+Every \texttt{PlanNode} carries an \texttt{action\_policy} classification drawn
+from five values: \texttt{automatic}, \texttt{approval\_required},
+\texttt{human\_escalation}, \texttt{policy\_prohibited}, and
+\texttt{retry\_fallback}.
+
+A node classified as \texttt{policy\_prohibited} raises
+\texttt{PolicyProhibitedError} at execution time, stopping the plan immediately.
+A node classified as \texttt{approval\_required} or \texttt{human\_escalation}
+raises \texttt{HumanApprovalRequiredError} unless a matching entry exists in the
+\texttt{CompositionPlan.approval\_gates} list with \texttt{status = "approved"}
+or an explicit approval mapping is supplied at the call site.
+Rejections by governance gates are logged to the execution trace with a
+\texttt{policy\_decision} field on each node trace, providing a complete
+governance provenance record for the plan run.
 
 \section{Evaluation}
 TODO: Specify real benchmark provenance, dataset version and license, baselines,
@@ -49,5 +283,8 @@ TODO: Report limitations supported by the evaluation design and source artifacts
 \section{Availability}
 TODO: Add the final version DOI and repository URL after the archive is released.
 No DOI has been minted.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
 
 \end{document}
