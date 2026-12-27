@@ -10,5 +10,6 @@ recursive-include tests *
 # Specs
 recursive-include specs *
 
-# Build metadata
-recursive-include servio.egg-info *
+# Documentation
+recursive-include docs *
+recursive-include paper *

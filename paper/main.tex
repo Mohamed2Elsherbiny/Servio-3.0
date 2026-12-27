@@ -26,9 +26,18 @@
 \maketitle
 
 \begin{abstract}
-TODO: Write an abstract after selecting the evaluation benchmark and reconciling
-all claims with the archived results. Do not report synthetic-fixture measurements
-as external-benchmark results.
+Service registries can return functionally similar candidates that cannot be
+combined or executed under evidence, aspect, and governance constraints.
+Servio 3.0 addresses this problem with hybrid retrieval, evidence-governed DAG
+composition, MCP orchestration, and traced execution gates. This paper reports
+an internal exploratory evaluation on bundled deterministic fixtures rather than
+an external-benchmark result: on five synthetic retrieval queries, Recall@3 was
+1.0 and MRR was 0.9--1.0 across the reported configurations, while a single
+four-node composition completed as a valid plan with full selection provenance.
+An aspect-reasoning ablation on five queries changed the hard-constraint violation
+rate from 0.0 to 0.2. The evidence is process-local and synthetic; it does not
+establish external-dataset generalization, production latency, or distributed
+governance durability. No external benchmark result or public DOI is claimed.
 \end{abstract}
 
 \section{Introduction}
@@ -317,16 +326,154 @@ Rejections by governance gates are logged to the execution trace with a
 governance provenance record for the plan run.
 
 \section{Evaluation}
-TODO: Specify real benchmark provenance, dataset version and license, baselines,
-metrics, seeds, hardware, and limitations. Current repository measurements are
-synthetic engineering fixtures only.
+
+This is an internal, exploratory engineering evaluation of the archived Servio
+3.0 implementation. It does not report an external benchmark score. No public
+pre-registration was completed, and no external dataset has passed the repository's
+licensing and protocol gates. The evidence below comes from deterministic local
+fixtures under \texttt{benchmarks/}; all bundled registries, providers, and
+transports are synthetic or local.
+
+\subsection{Protocol and environment}
+The primary retrieval fixture contains five matched queries and six services.
+It uses the deterministic hashing embedder (\texttt{hashing-v1:128}) and a
+fixed seed of zero. The Stage 06 output was recorded in Python 3.14.2 on
+Linux 6.8.0-1073-azure (glibc 2.39). Revision
+\texttt{ca69264a749e4cc8cce72ab613549748ffd2e10e} records 126 passing tests.
+The suite and benchmark runner were executed without paid APIs, GPU resources,
+or external web services.
+
+For retrieval, the manuscript reports Recall@3, MRR, and nDCG@3 where measured.
+The fixture has one relevant item per query, so nDCG is reported only for the
+intent-discovery harness and should not be interpreted as a general ranking
+estimate. Planning evidence reports valid DAG node and edge counts, provenance
+coverage, rejection explanations, and hard-constraint violations. Timing values
+are recorded separately as single-run local observations.
+
+\subsection{Retrieval fixture}
+The P2 baseline reports Recall@3 of 1.0 and MRR of 0.9 for lexical, dense-vector,
+and aspect-hybrid configurations. The Stage 02 intent-discovery harness reports
+Recall@3, MRR, nDCG@3, and requirement-extraction accuracy of 1.0, with a
+hard-constraint violation rate of 0.0. Table~\ref{tab:retrieval} summarizes the
+retrieval and intent results. These are matched synthetic-query measurements. In
+particular, they do not demonstrate generalization to arbitrary service registries
+or semantic lift from the deterministic hashing embedder. The Stage 06 ablation
+repeats the five-query retrieval fixture with the same hashing provider and fixed
+seed.
+
+\begin{table}[ht]
+\centering
+\caption{Internal deterministic retrieval fixtures (five matched queries).}
+\label{tab:retrieval}
+\begin{tabular}{lrrrr}
+\hline
+Fixture / configuration & Recall@3 & MRR & nDCG@3 & Violation rate \\
+\hline
+P2 lexical & 1.0 & 0.9 & -- & 0.0 \\
+P2 dense hash vector & 1.0 & 0.9 & -- & 0.0 \\
+P2 aspect hybrid & 1.0 & 0.9 & -- & 0.0 \\
+Stage 02 intent discovery & 1.0 & 1.0 & 1.0 & 0.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Composition and governance fixtures}
+The P3 composition fixture generated a valid four-node, four-edge plan for an
+invoice extraction, tax-ID validation, and alert-summary query. It reported
+four selected nodes, full provenance coverage, six woven adapters, and zero
+constraint violations. Table~\ref{tab:ablation} summarizes the five-query P6
+single-factor ablations. The P4 process-local fault-injection suite passed eight
+named scenarios, including stale or contradictory evidence, idempotent fallback,
+bounded retries, authentication failure, latency spike, conflicting constraints,
+partial workflow failure, and misleading metadata. These tests verify control-flow
+behavior but do not estimate production incident rates or distributed recovery.
+
+\begin{table}[ht]
+\centering
+\caption{Internal P6 single-factor ablations (five retrieval queries).}
+\label{tab:ablation}
+\begin{tabular}{lrr}
+\hline
+Factor removed & Recall@3 & MRR / violation rate \\
+\hline
+None (baseline) & 1.0 & 0.9 / 0.0 \\
+Aspect reasoning & 1.0 & 0.8 / 0.2 \\
+Dense retrieval channel & 1.0 & 0.9 / 0.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Governance fixtures verify that pending approvals block execution, explicit
+approval permits it, and policy-prohibited actions remain blocked. A Stage 04
+fixture reports a hard-policy violation rate of 0.0. This process-local evidence
+shows that the implemented gates and trace decisions execute as specified; it does
+not establish distributed approval durability or human-policy effectiveness.
+
+\subsection{Internal ablations}
+On the five-query P6 fixture, removing aspect reasoning changed the
+hard-constraint violation rate from 0.0 to 0.2 and changed MRR from 0.9 to 0.8;
+Recall@3 remained 1.0. The ablated result removed hard-feasibility filtering before
+ranking. Removing the dense hash-vector channel left Recall@3, MRR, and the
+hard-constraint violation rate unchanged, so the fixture provides no evidence of
+semantic embedding lift. Removing I/O compatibility validation changed the
+counterfactual incompatible-pair acceptance count from 0 to 2; these mappings were
+never executed. Removing provenance coverage changed typed selection coverage from
+1.0 to 0.0 without changing ranking, while the adaptive-routing ablations changed
+observed fallback behavior in a controlled local regime-shift fixture.
+
+The Stage 06 runtime-regime fixtures use controlled sleeps and
+\texttt{httpx.MockTransport}; a fresh rerun measures the policy classes without
+establishing a stable ordering from timing alone. The output changed under rerun,
+which is expected for process-local observations. These values are therefore
+reported only as single-run local measurements, and no statistical comparison or
+production latency claim is made.
+
+\subsection{External-evaluation scope}
+ToolBench/ToolLLM and API-Bank are not used in this draft because their data-license
+terms and repository licensing were not confirmed. Neither corpus directly exercises
+XSD aspect validation, governance gates, or aspect-woven composition. Accordingly,
+retrieval and planning results from those sources, if independently cleared and
+executed later, would provide only partial evidence for Servio's distinguishing
+contributions. No result in this evaluation is presented as an external benchmark
+comparison.
 
 \section{Limitations and Threats to Validity}
-TODO: Report limitations supported by the evaluation design and source artifacts.
+
+The synthetic retrieval fixtures do not establish generalization to broad or
+representative service corpora. Their matched queries and labels are sufficient
+for checking implementation behavior, not for estimating retrieval quality in a
+deployment.
+
+The hashing embedder is a deterministic lexical and morphological fallback. The
+reported results do not demonstrate semantic embedding lift, and they should not
+be compared directly with an evaluated neural embedding provider without a
+controlled rerun.
+
+The nDCG and extraction measurements use one relevant item or synthetic labels
+per fixture query. The aspect ablation uses five queries, so the change in
+hard-constraint violation rate is directional evidence, not a statistically robust
+incident-rate estimate.
+
+Composition and adaptive-routing timings are single-run local measurements or
+controlled injected-delay observations. They do not estimate production latency,
+throughput, tail behavior, or comparative system speed.
+
+Fault and approval fixtures are process-local. They establish bounded control-flow
+behavior but make no distributed durability, checkpoint recovery, or incident
+frequency claims. Provenance coverage measures typed selection records rather than
+human explanation quality or correctness. Compatibility ablations count
+counterfactual mappings and never execute unsafe mappings.
+
+External benchmarks do not test XSD aspect constraints, governance gates, or
+aspect-woven composition. Tool-use scores from those sources therefore cannot
+support claims about those distinguishing capabilities.
 
 \section{Availability}
-TODO: Add the final version DOI and repository URL after the archive is released.
-No DOI has been minted.
+The source code and benchmark fixtures are not yet publicly released with a stable
+archived artifact. The manuscript therefore has no repository release URL or minted
+DOI to report. All benchmark fixtures are synthetic or local; reproduction details
+are documented in \texttt{RESULTS.md} and \texttt{benchmarks/}. No availability
+claim should imply a Zenodo archive or public release that does not exist.
 
 \bibliographystyle{plainnat}
 \bibliography{references}

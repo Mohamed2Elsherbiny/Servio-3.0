@@ -446,7 +446,7 @@ make reproduce
 `benchmarks/run_stage06_benchmarks.py`. The benchmark runner regenerates JSON result
 files in `benchmarks/`; its timing values vary by run. These commands use local
 fixtures and deterministic/stubbed providers. Exact environment notes, results, and
-limitations are summarized in [`BENCHMARK_SUMMARY.md`](./BENCHMARK_SUMMARY.md).
+limitations are summarized in [`BENCHMARK_SUMMARY.md`](./docs/benchmarks/BENCHMARK_SUMMARY.md).
 GitHub Actions runs tests and the CPU-only retrieval/ablation harnesses.
 
 All current reported retrieval and routing measurements use small synthetic fixtures
@@ -459,6 +459,11 @@ not yet complete.
 ## Project layout
 
 ```
+ docs/audit/                 # repository audit reports and component mapping
+ docs/benchmarks/            # benchmark summaries and reproduction guidance
+ docs/research/              # research, patent, and next-step planning
+ paper/                      # manuscript source and research-writing prompt
+ benchmarks/                 # raw results and benchmark runners
  docker-compose.yml          # qdrant, 2 mock registries, orchestrator (API+MCP), optional ollama
  Dockerfile                  # shared runtime image with WordNet corpus baked in
  demo.sh                     # curl walkthrough: health -> discover -> compose -> execute

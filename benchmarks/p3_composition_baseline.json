@@ -5,7 +5,7 @@
   "external_evaluation_status": "blocked_g1",
   "provider": "deterministic",
   "embedding": "hashing-v1:128",
-  "duration_ms": 12783.486,
+  "duration_ms": 6906.001,
   "plan_valid": true,
   "node_count": 4,
   "edge_count": 4,

@@ -64,7 +64,7 @@
       "external_evaluation_status": "blocked_g1",
       "provider": "deterministic",
       "embedding": "hashing-v1:128",
-      "duration_ms": 10728.075,
+      "duration_ms": 6790.332,
       "plan_valid": true,
       "node_count": 4,
       "edge_count": 4,
@@ -110,8 +110,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 26.72,
-          "first_recovery_latency_ms": 26.777,
+          "mean_shift_latency_ms": 26.592,
+          "first_recovery_latency_ms": 26.947,
           "primary_calls_after_shift": 10,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -136,8 +136,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 8.165,
-          "first_recovery_latency_ms": 26.613,
+          "mean_shift_latency_ms": 7.017,
+          "first_recovery_latency_ms": 25.666,
           "primary_calls_after_shift": 1,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -162,8 +162,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 27.071,
-          "first_recovery_latency_ms": 26.575,
+          "mean_shift_latency_ms": 26.108,
+          "first_recovery_latency_ms": 25.533,
           "primary_calls_after_shift": 10,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -212,8 +212,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 30.963,
-          "first_recovery_latency_ms": 34.96,
+          "mean_shift_latency_ms": 26.573,
+          "first_recovery_latency_ms": 25.602,
           "primary_calls_after_shift": 10,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -238,8 +238,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 10.41,
-          "first_recovery_latency_ms": 26.598,
+          "mean_shift_latency_ms": 7.105,
+          "first_recovery_latency_ms": 25.389,
           "primary_calls_after_shift": 1,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -264,8 +264,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 30.572,
-          "first_recovery_latency_ms": 26.618,
+          "mean_shift_latency_ms": 25.84,
+          "first_recovery_latency_ms": 25.627,
           "primary_calls_after_shift": 10,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -344,11 +344,11 @@
         {
           "factor_removed": "runtime feedback",
           "baseline": {
-            "mean_shift_latency_ms": 10.41,
+            "mean_shift_latency_ms": 7.105,
             "primary_calls_after_shift": 1
           },
           "ablated": {
-            "mean_shift_latency_ms": 30.572,
+            "mean_shift_latency_ms": 25.84,
             "primary_calls_after_shift": 10
           },
           "interpretation": "Adaptive policy remains enabled but does not ingest or consult runtime observations."
@@ -356,11 +356,11 @@
         {
           "factor_removed": "adaptive routing",
           "baseline": {
-            "mean_shift_latency_ms": 10.41,
+            "mean_shift_latency_ms": 7.105,
             "primary_calls_after_shift": 1
           },
           "ablated": {
-            "mean_shift_latency_ms": 30.963,
+            "mean_shift_latency_ms": 26.573,
             "primary_calls_after_shift": 10
           },
           "interpretation": "Feedback is still collected, but route ordering stays primary-first."

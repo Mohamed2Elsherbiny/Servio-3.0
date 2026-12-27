@@ -11,11 +11,21 @@ external-dataset generalisation or production latency.
 
 ## Reproduction
 
+The G0 evidence was reproduced on 2026-12-27 at revision
+`ca69264a749e4cc8cce72ab613549748ffd2e10e` with Python 3.14.2:
+
 ```bash
-python -m pip install -e ".[dev]"
-python -m pytest -o addopts='' -q
-python benchmarks/run_stage06_benchmarks.py
+PYTHONPATH=/workspaces/Servio python -m pytest -o addopts='' -q /workspaces/Servio/tests
+PYTHONPATH=/workspaces/Servio python benchmarks/run_stage06_benchmarks.py
+PYTHONPATH=/workspaces/Servio python benchmarks/run_retrieval_benchmark.py
+PYTHONPATH=/workspaces/Servio python benchmarks/run_composition_benchmark.py
 ```
+
+The fresh full-suite run passed 126 tests. The retrieval fixture reproduced
+Recall@3 `1.0` and MRR `0.9` for all reported configurations. The composition
+fixture reproduced a valid 4-node, 4-edge plan with 1.0 provenance coverage and
+zero constraint violations. Timing outputs are single-run process-local values and
+changed under rerun.
 
 All Stage 06 fixtures use deterministic providers, local mock transports, or bundled
 registries. No paid API or GPU is required.

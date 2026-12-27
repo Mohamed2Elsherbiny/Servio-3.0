@@ -125,7 +125,7 @@ P2 verification:
 
 - Targeted API/MCP/discovery suite: `53 passed`
 - Retrieval benchmark: `benchmarks/p2_retrieval_baseline.json`
-- Benchmark summary: `BENCHMARK_SUMMARY_P2.md`
+- Benchmark summary: `../benchmarks/BENCHMARK_SUMMARY_P2.md`
 
 ## P3 governed composition gate
 
@@ -166,7 +166,7 @@ P4 verification:
 - Eight-scenario fault suite: `8 passed`, 0 failed, 42 deselected in 5.76s
 - Checkpoint replay, circuit-breaker opening, and fallback recovery tests pass.
 - Fault-injection results and command: `benchmarks/p4_fault_injection_results.json`
-  and `BENCHMARK_SUMMARY_P4.md`
+  and `../benchmarks/BENCHMARK_SUMMARY_P4.md`
 - Checkpoints and circuit-breaker state are process-local; the checkpoint reference
   does not persist sensitive output payloads.
 
@@ -215,7 +215,7 @@ Verification:
 - `python benchmarks/run_ablation_benchmark.py` completed aspect, dense-vector,
   I/O-compatibility, provenance, runtime-feedback, and adaptive-routing ablations.
 - Results and exact run instructions: `benchmarks/p6_ablation_results.json` and
-  `BENCHMARK_SUMMARY.md`.
+  `../benchmarks/BENCHMARK_SUMMARY.md`.
 - The synthetic aspect ablation raised hard-constraint violations from 0 to 0.2;
   removing the dense hash-vector score made no retrieval-metric difference. This
   hashing fixture is lexical/morphological, so it does not demonstrate semantic

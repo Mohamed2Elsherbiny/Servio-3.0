@@ -61,18 +61,18 @@ Before writing any section, read and cross-reference these files:
 | File | What it contains |
 |---|---|
 | `RESULTS.md` | Authoritative statement of what each stage measured and its limits |
-| `BENCHMARK_SUMMARY.md` | Reproduction commands, raw numbers, known noise |
-| `BENCHMARK_SUMMARY_P2.md` | Retrieval fixture: Recall@3, MRR (5 synthetic queries) |
-| `BENCHMARK_SUMMARY_P3.md` | Composition fixture: 4-node DAG, dry-run traces |
-| `BENCHMARK_SUMMARY_P4.md` | Fault injection: 8 named scenarios (process-local) |
-| `BENCHMARK_SUMMARY_P5.md` | Adaptive routing: single-run latency values |
-| `BENCHMARK_SUMMARY_STAGE02.md` | Stage 02 discovery fixture |
-| `BENCHMARK_SUMMARY_STAGE04.md` | Stage 04 governance fixture |
-| `BENCHMARK_SUMMARY_STAGE05.md` | Stage 05 studio round-trip fixture |
+| `docs/benchmarks/BENCHMARK_SUMMARY.md` | Reproduction commands, raw numbers, known noise |
+| `docs/benchmarks/BENCHMARK_SUMMARY_P2.md` | Retrieval fixture: Recall@3, MRR (5 synthetic queries) |
+| `docs/benchmarks/BENCHMARK_SUMMARY_P3.md` | Composition fixture: 4-node DAG, dry-run traces |
+| `docs/benchmarks/BENCHMARK_SUMMARY_P4.md` | Fault injection: 8 named scenarios (process-local) |
+| `docs/benchmarks/BENCHMARK_SUMMARY_P5.md` | Adaptive routing: single-run latency values |
+| `docs/benchmarks/BENCHMARK_SUMMARY_STAGE02.md` | Stage 02 discovery fixture |
+| `docs/benchmarks/BENCHMARK_SUMMARY_STAGE04.md` | Stage 04 governance fixture |
+| `docs/benchmarks/BENCHMARK_SUMMARY_STAGE05.md` | Stage 05 studio round-trip fixture |
 | `benchmarks/*.json` | Raw benchmark output files |
-| `NEXT_STEPS.md` | Benchmark licensing notes, pre-registration plan, patent brief |
-| `AUDIT_REPORT.md` | Baseline audit: 79 tests, commit `cfb71c1`, architecture findings |
-| `AUDIT_MAPPING.md` | Component reuse and extraction decisions |
+| `docs/research/NEXT_STEPS.md` | Benchmark licensing notes, pre-registration plan, patent brief |
+| `docs/audit/AUDIT_REPORT.md` | Baseline audit: 79 tests, commit `cfb71c1`, architecture findings |
+| `docs/audit/AUDIT_MAPPING.md` | Component reuse and extraction decisions |
 | `docs/adr/` | Architecture decision records (layout, boundary, ranking) |
 
 Do not write numbers from memory. Pull every metric from the JSON files in
@@ -306,7 +306,7 @@ At the start of every working session on this manuscript:
 
 1. Read `paper/main.tex` to know the current state.
 2. Read `RESULTS.md` to recall what evidence exists.
-3. Read `NEXT_STEPS.md` to know which workflow gates are open.
+3. Read `docs/research/NEXT_STEPS.md` to know which workflow gates are open.
 4. Check `benchmarks/dataset_provenance.md`. Missing or incomplete external
    dataset provenance blocks only G1–G3; it does not block G0 internal evidence
    or a manuscript that states the external evaluation has not been done.
