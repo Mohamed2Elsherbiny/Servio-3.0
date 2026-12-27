@@ -193,7 +193,10 @@ async def run() -> dict[str, Any]:
         },
     ]
     return {
-        "benchmark": "P6 single-factor ablations",
+        "benchmark": "P6 evidence-governance single-factor ablations",
+        "research_scope": "evidence_governed_composition",
+        "evidence_status": "internal_synthetic_fixture",
+        "external_evaluation_status": "blocked_g1",
         "seed": 0,
         "retrieval_fixture": {
             "queries": len(QUERIES),

@@ -38,6 +38,9 @@ async def run() -> dict[str, object]:
         duration_ms = (time.perf_counter() - started) * 1000
         return {
             "query": QUERY,
+            "research_scope": "evidence_governed_composition",
+            "evidence_status": "internal_synthetic_fixture",
+            "external_evaluation_status": "blocked_g1",
             "provider": "deterministic",
             "embedding": "hashing-v1:128",
             "duration_ms": round(duration_ms, 3),
@@ -45,6 +48,11 @@ async def run() -> dict[str, object]:
             "node_count": len(result.plan.nodes),
             "edge_count": len(result.plan.edges),
             "rejection_count": len(result.plan.rejections),
+            "evidence_governance": (
+                result.plan.evidence_governance.model_dump(mode="json")
+                if result.plan.evidence_governance is not None
+                else None
+            ),
             "execution_status": result.execution.status,
             "execution_trace_nodes": len(result.execution.node_traces),
             "constraint_violations": sum(

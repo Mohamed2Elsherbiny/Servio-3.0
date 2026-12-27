@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "Servio 3.0 - User-Guided Service Intelligence and Orchestration Framework"
+title: "Servio 3.0 - Evidence-Governed Composition of MCP-Exposed Services"
 type: software
 authors:
   - family-names: Abdelaziz
@@ -10,6 +10,6 @@ authors:
     orcid: "https://orcid.org/0009-0008-9652-2159"
 version: "3.0.0"
 license: MIT
-description: "User-guided service discovery and orchestration using MCP, hybrid retrieval, aspect-aware composition, and DAG execution."
+description: "Evidence-governed discovery and composition of MCP-exposed services using hybrid retrieval, XSD-validated aspects, provenance, and DAG execution."
 readme: "README.md"
 keywords: ["multi-agent", "service discovery", "composition", "MCP", "hybrid retrieval", "WordNet", "aspect-oriented"]

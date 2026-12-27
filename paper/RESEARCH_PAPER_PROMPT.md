@@ -122,22 +122,32 @@ Work in this order to prevent rework. Complete each section before starting the 
 
 ### 5.1 Evaluation (write first)
 
-This section gates every other section. It cannot be written until a benchmark
-dataset has been licensed and a pre-registration document has been posted.
+Evaluation may be written from completed internal fixtures without an external
+dataset or public pre-registration. Clearly label this as an internal,
+exploratory engineering evaluation and report its scope and limitations. An
+external evaluation is a separate track: do not run it until its dataset terms
+and protocol are documented and the protocol is frozen under G1 and G2.
 
-When those prerequisites are met, write:
+For each evidence track that was actually completed, write:
 
-- **Dataset:** name, version/commit/download date, source URL, license, and any
-  filtering applied. Cross-reference `benchmarks/dataset_provenance.md`.
-- **Pre-registration:** OSF URL and commit hash of the frozen evaluation branch.
+- **Evidence source:** for internal fixtures, identify the harness, fixture
+  scope, and raw output. For external datasets, report the name,
+  version/commit/download date, source URL, applicable license/terms, and
+  filtering, and cross-reference `benchmarks/dataset_provenance.md`.
+- **Protocol status:** distinguish a public pre-registration from a dated,
+  version-controlled exploratory protocol. If a public registration was not
+  created, say so; do not describe a commit or draft as a registration.
 - **Baselines:** at minimum the deterministic hashing embedder with rule-based
   planner (already in the repository). Add BM25 or TF-IDF if the benchmark
   provides a standard baseline.
 - **Metrics:** Recall@k, MRR, nDCG@k for retrieval; success rate and step count
-  for planning. Define k before running (record in pre-registration).
-- **Hardware and seeds:** Python version (`poetry.lock` pins all deps), machine
-  spec, random seeds. Single-run measurements must report that they are
-  single-run; multi-run measurements must report mean ± std over at least 3 runs.
+  for planning. Define k before running and record it in the applicable
+  version-controlled protocol; if confirmatory, freeze the protocol before
+  accessing test results.
+- **Hardware and seeds:** Python version (`poetry.lock` records dependencies),
+  machine spec, and random seeds. Single-run measurements must be identified as
+  single-run; multi-run measurements must report mean ± standard deviation over
+  at least three runs.
 - **Scope caveat (required paragraph):** State explicitly that neither ToolBench
   nor API-Bank exercises aspect constraints, governance gates, or aspect-woven
   composition, and that retrieval/planning scores therefore provide partial evidence
@@ -147,6 +157,9 @@ When those prerequisites are met, write:
   fixture — not as external benchmark results. The ablation shows aspect reasoning
   changed hard-constraint violation rate from `0.0` to `0.2` on five queries; say
   exactly that and no more.
+
+If no external evaluation has been completed, state that plainly. Do not make an
+external-benchmark comparison a prerequisite for reporting the internal evidence.
 
 ### 5.2 System Design
 
@@ -221,40 +234,56 @@ Do not soften these. Reviewers will find them; it is better to name them first.
 
 ### 5.6 Abstract (write last)
 
-Three to five sentences:
+Write the abstract only after the Evaluation section and the exact manuscript
+claims have been reviewed against raw outputs. Use three to five sentences:
 1. The problem.
-2. What Servio does (the three-layer architecture in one sentence).
-3. The external benchmark result (Recall@k, MRR, comparison to baseline on [benchmark]).
-4. The scope caveat (aspect/governance evaluated on internal fixtures).
-5. Availability (after DOI is minted).
-
-Do not write this until the Evaluation section has real numbers.
+2. What Servio does (evidence-governed retrieval, composition, and execution).
+3. The strongest completed result, naming its source and measurement scope. Use
+   an external benchmark result only if G3 passed; otherwise report a bounded
+   internal result or omit a quantitative result.
+4. The scope caveat, including that aspect/governance evidence comes from
+   internal fixtures unless independently evaluated otherwise.
+5. Availability status, without implying a public release or DOI that does not
+   exist.
 
 ### 5.7 Availability
 
 ```latex
 \section{Availability}
-The source code and benchmark fixtures are available at [URL] (DOI: [DOI]).
-The archived version is \texttt{v3.0.0}. All benchmark fixtures are synthetic;
-see \texttt{RESULTS.md} for reproduction instructions.
+The source code and benchmark fixtures are [not yet publicly released / available at [URL]].
+[If archived: The archived version is \texttt{[version]} (DOI: [DOI]).]
+All benchmark fixtures are synthetic; see \texttt{RESULTS.md} for reproduction
+instructions.
 ```
 
-Leave as a placeholder until Zenodo confirms the DOI.
+Keep the DOI as a placeholder until Zenodo has minted it. This does not prevent
+drafting the section or completing a manuscript whose code is not yet public;
+state the actual availability status and do not imply access to a private
+repository.
 
 ---
 
-## 6. Workflow gates — do not proceed past these without confirmation
+## 6. Workflow gates — independent work may proceed
 
-| Gate | Prerequisite | Action to unblock |
+These gates protect claims and releases; they are not a reason to stop
+unrelated manuscript work. Report each gate as **passed**, **blocked**, or
+**not applicable**, with the evidence and next action. A blocked external track
+does not block accurately scoped internal results, system design, related work,
+limitations, or a manuscript draft. Never imply that a blocked gate passed.
+
+| Gate | Purpose and prerequisite | Completion evidence / action if blocked |
 |---|---|---|
-| G1: Start Evaluation | Dataset license verified, pre-registration posted | Populate `benchmarks/dataset_provenance.md`; get OSF URL |
-| G2: Run external evaluation | G1 passed, evaluation branch tagged `eval-freeze-v1` | Run benchmark script; commit raw output to `benchmarks/` |
-| G3: Write abstract | G2 passed, Evaluation section drafted | Review numbers against raw JSON before finalising |
-| G4: Submit to venue | G3 passed, manuscript complete, Zenodo DOI minted | Tag `v3.0.0`, upload to Zenodo, insert DOI |
-| G5: Request artifact badge | G4 passed | Follow venue-specific artifact evaluation instructions |
+| G0: Internal evidence ready | Reproduce relevant local fixtures from a recorded source revision; inspect raw JSON and record environment, seed, and fixture scope. | Record the exact revision, commands, and outputs in `RESULTS.md` and the relevant summary. Label synthetic or process-local evidence; do not generalize it. If a run is not reproducible, report the failure and diagnose it before citing the result. |
+| G1: External study ready (optional track) | Select an external dataset and document its identity, version/hash, source, access date, filtering, and license/terms applicable to the intended use in `benchmarks/dataset_provenance.md`. Define research questions, inclusion criteria, baselines, metrics, and analysis before confirmatory testing. | Verify terms from an authoritative source; repository code licenses do not establish dataset rights. Create a dated protocol before running confirmatory tests. Public OSF registration is preferred when feasible, but is not required to write up G0 evidence. If there is no public registration, freeze the protocol before test-set access and describe the work as not publicly preregistered. If dataset terms or the protocol remain unresolved, mark the external study blocked and continue only with permitted internal work. |
+| G2: External protocol frozen | G1 passed; the protocol and evaluation code are fixed before examining confirmatory test results. | Record the commit hash; a tag such as `eval-freeze-v1` is optional but useful. Record any later deviations with reasons. Do not use a frozen test set to tune the method. |
+| G3: External evaluation complete (optional track) | G2 passed and dataset access is lawful for the intended evaluation. | Run the documented scripts; retain raw outputs, environment, seeds, exclusions, failures, and analysis. Report the measured denominator and deviations. If unavailable, retain the manuscript's explicit no-external-evaluation statement. |
+| G4: Manuscript claims finalized | G0 evidence is sufficient for the claims being made; if external results are claimed, G3 must also pass. System design matches the evaluated source version. | Reconcile every number with raw JSON, complete limitations, and then write the abstract. A DOI is not a prerequisite for a truthful manuscript draft or for reporting internal evidence. |
+| G5: Public archive (when planned) | Author has selected a release plan and reviewed public-release rights for code, data, and manuscript. | Publish only artifacts that may be redistributed. Insert a DOI only after the archive mints one; otherwise describe availability accurately. A DOI is not a universal prerequisite for drafting or submitting a paper. |
+| G6: Venue submission | Manuscript is complete under the selected venue's scope and policy. | Verify the current template, anonymity, artifact, data, and archival requirements for that venue. Do not assume that all venues require a DOI or public repository. |
+| G7: Artifact evaluation (optional) | A public artifact exists and the selected venue offers an applicable artifact-evaluation process. | Follow the venue's current instructions. This gate is not required for manuscript completion or submission unless the venue requires it. |
 
-Do not advance past a gate by writing placeholder text. If a gate is blocked,
-state which gate is blocked and why, and stop.
+Do not create a placeholder result to pass a gate. If a gate cannot be
+completed, record why and proceed only on work whose prerequisites are met.
 
 ---
 
@@ -278,6 +307,8 @@ At the start of every working session on this manuscript:
 1. Read `paper/main.tex` to know the current state.
 2. Read `RESULTS.md` to recall what evidence exists.
 3. Read `NEXT_STEPS.md` to know which workflow gates are open.
-4. Check `benchmarks/dataset_provenance.md` — if it does not exist or has
-   `<TBD>` entries, Gate G1 is blocked; do not write the Evaluation section.
-5. Report the current gate status before doing anything else.
+4. Check `benchmarks/dataset_provenance.md`. Missing or incomplete external
+   dataset provenance blocks only G1–G3; it does not block G0 internal evidence
+   or a manuscript that states the external evaluation has not been done.
+5. Report the status of each applicable gate and its next action before
+   beginning work.

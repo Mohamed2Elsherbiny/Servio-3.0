@@ -13,7 +13,13 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from servio.core.contracts import EvidenceRecord, ProvenanceRecord, RejectionRecord
+from servio.core.contracts import (
+    EvidenceGovernanceSummary,
+    EvidenceKind,
+    EvidenceRecord,
+    ProvenanceRecord,
+    RejectionRecord,
+)
 from servio.aspects.models import CapabilityModel
 
 JsonType = Literal["string", "number", "integer", "boolean", "object", "array", "null"]
@@ -604,6 +610,10 @@ class CompositionPlan(BaseModel):
         default_factory=list,
         description="Human or policy approval checkpoints in canonical execution order.",
     )
+    evidence_governance: EvidenceGovernanceSummary | None = Field(
+        default=None,
+        description="Aggregate evidence and governance decisions attached to the plan.",
+    )
 
     @model_validator(mode="after")
     def _validate_dag_structure(self) -> CompositionPlan:
@@ -644,6 +654,47 @@ class CompositionPlan(BaseModel):
             for woven_id in edge.woven_aspect_ids:
                 if woven_id not in woven_ids:
                     raise ValueError(f"edge '{edge.id}' references unknown woven aspect '{woven_id}'")
+        provenance_covered = sum(
+            1
+            for node in self.nodes
+            if node.provenance is not None and bool(node.provenance.evidence)
+        )
+        conflicting = sum(
+            1
+            for node in self.nodes
+            if node.provenance is not None
+            and any(
+                evidence.kind == EvidenceKind.CONFLICTING or evidence.conflicting
+                for evidence in node.provenance.evidence
+            )
+        )
+        uncertain = sum(
+            1
+            for node in self.nodes
+            if node.provenance is not None
+            and any(
+                evidence.kind == EvidenceKind.UNCERTAIN
+                for evidence in node.provenance.evidence
+            )
+        )
+        policy_gate_count = len(self.approval_gates) + sum(
+            1
+            for node in self.nodes
+            if node.action_policy in {
+                "policy_prohibited",
+                "approval_required",
+                "human_escalation",
+            }
+        )
+        self.evidence_governance = EvidenceGovernanceSummary(
+            selected_nodes=len(self.nodes),
+            provenance_coverage=round(provenance_covered / len(self.nodes), 6),
+            conflicting_evidence_nodes=conflicting,
+            uncertain_evidence_nodes=uncertain,
+            rejected_attempts=len(self.rejections),
+            woven_adapters=len(self.woven_aspects),
+            policy_gate_count=policy_gate_count,
+        )
         return self
 
     def node(self, node_id: str) -> PlanNode:

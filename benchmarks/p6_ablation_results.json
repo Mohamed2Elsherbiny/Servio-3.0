@@ -1,5 +1,8 @@
 {
-  "benchmark": "P6 single-factor ablations",
+  "benchmark": "P6 evidence-governance single-factor ablations",
+  "research_scope": "evidence_governed_composition",
+  "evidence_status": "internal_synthetic_fixture",
+  "external_evaluation_status": "blocked_g1",
   "seed": 0,
   "retrieval_fixture": {
     "queries": 5,
@@ -19,8 +22,8 @@
       "warmup_runs": 3,
       "shift_runs": 10,
       "successful_shift_runs": 10,
-      "mean_shift_latency_ms": 25.676,
-      "first_recovery_latency_ms": 25.583,
+      "mean_shift_latency_ms": 31.257,
+      "first_recovery_latency_ms": 30.522,
       "primary_calls_after_shift": 10,
       "fallback_calls_after_shift": 10,
       "fallback_routes_after_shift": [
@@ -45,8 +48,8 @@
       "warmup_runs": 3,
       "shift_runs": 10,
       "successful_shift_runs": 10,
-      "mean_shift_latency_ms": 7.256,
-      "first_recovery_latency_ms": 25.296,
+      "mean_shift_latency_ms": 11.7,
+      "first_recovery_latency_ms": 30.605,
       "primary_calls_after_shift": 1,
       "fallback_calls_after_shift": 10,
       "fallback_routes_after_shift": [
@@ -71,8 +74,8 @@
       "warmup_runs": 3,
       "shift_runs": 10,
       "successful_shift_runs": 10,
-      "mean_shift_latency_ms": 25.733,
-      "first_recovery_latency_ms": 25.495,
+      "mean_shift_latency_ms": 30.82,
+      "first_recovery_latency_ms": 30.665,
       "primary_calls_after_shift": 10,
       "fallback_calls_after_shift": 10,
       "fallback_routes_after_shift": [
@@ -151,11 +154,11 @@
     {
       "factor_removed": "runtime feedback",
       "baseline": {
-        "mean_shift_latency_ms": 7.256,
+        "mean_shift_latency_ms": 11.7,
         "primary_calls_after_shift": 1
       },
       "ablated": {
-        "mean_shift_latency_ms": 25.733,
+        "mean_shift_latency_ms": 30.82,
         "primary_calls_after_shift": 10
       },
       "interpretation": "Adaptive policy remains enabled but does not ingest or consult runtime observations."
@@ -163,11 +166,11 @@
     {
       "factor_removed": "adaptive routing",
       "baseline": {
-        "mean_shift_latency_ms": 7.256,
+        "mean_shift_latency_ms": 11.7,
         "primary_calls_after_shift": 1
       },
       "ablated": {
-        "mean_shift_latency_ms": 25.676,
+        "mean_shift_latency_ms": 31.257,
         "primary_calls_after_shift": 10
       },
       "interpretation": "Feedback is still collected, but route ordering stays primary-first."

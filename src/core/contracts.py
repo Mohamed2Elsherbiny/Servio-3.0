@@ -91,6 +91,20 @@ class InfeasibilityRecord(BaseModel):
     evidence: list[EvidenceRecord] = Field(default_factory=list)
 
 
+class EvidenceGovernanceSummary(BaseModel):
+    """Typed aggregate of evidence and governance decisions in a composed plan."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    selected_nodes: int = Field(ge=0)
+    provenance_coverage: float = Field(ge=0.0, le=1.0)
+    conflicting_evidence_nodes: int = Field(ge=0)
+    uncertain_evidence_nodes: int = Field(ge=0)
+    rejected_attempts: int = Field(ge=0)
+    woven_adapters: int = Field(ge=0)
+    policy_gate_count: int = Field(ge=0)
+
+
 class RuntimeFeedbackRecord(BaseModel):
     """One deterministic observation of a service invocation."""
 

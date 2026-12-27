@@ -8,7 +8,7 @@
 \usepackage{url}
 \geometry{margin=1in}
 
-\title{Servio 3.0: User-Guided Service Intelligence and Orchestration}
+\title{Servio 3.0: Evidence-Governed Composition of MCP-Exposed Services}
 \author{
   Mohamed Ibrahim Abdelaziz\\
   Independent Researcher\\
@@ -18,7 +18,7 @@
 \date{}
 
 \hypersetup{
-  pdftitle={Servio 3.0: User-Guided Service Intelligence and Orchestration},
+  pdftitle={Servio 3.0: Evidence-Governed Composition of MCP-Exposed Services},
   pdfauthor={Mohamed Ibrahim Abdelaziz}
 }
 
@@ -32,62 +32,106 @@ as external-benchmark results.
 \end{abstract}
 
 \section{Introduction}
-TODO: State the research problem, contributions, and scope.
+Tool-augmented systems typically select an API from a registry, generate a call
+sequence, and delegate constraint checking to model prompting. This separation
+is unsafe for cross-registry workflows: a candidate may match the requested
+operation while violating authentication, data-residency, compliance, interface,
+or approval requirements. Developers then discover the mismatch only during
+integration or execution.
+
+We reinterpret Servio 3.0 as an \emph{evidence-governed compositional planning}
+system. The central question is not merely which tool is semantically closest,
+but whether a verifiable set of tools can satisfy a user's intent under explicit
+interface and governance constraints. Servio addresses this question by
+validating service evidence before ranking, attaching provenance to candidate
+decisions, constructing a directed acyclic workflow over only compatible tools,
+weaving necessary edge adapters, and enforcing policy and human-approval gates
+during execution.
+
+The MCP protocol~\cite{mcp2024} supplies the interoperability boundary. OWL-S and
+SAWSDL~\cite{owls2004,sawsdl2007} show why semantic descriptions remain useful,
+while ToolLLM and API-Bank~\cite{toolllm2024,apibank2023} establish retrieval and
+tool-call benchmarks that are useful for evaluating planning but do not exercise
+operational constraints or governance. Servio therefore combines three previously
+separate concerns---service evidence, executable composition, and runtime
+policy---as one auditable plan.
+
+This work makes four contributions:
+\begin{enumerate}
+\item An evidence-aware hybrid retrieval model that combines dense similarity,
+  lexical similarity, and XSD-validated operational constraints, while rejecting
+  conflicting or hard-ineligible candidates before ranking.
+\item A provenance-carrying composition model in which rejected combinations,
+  compatibility decisions, adapter synthesis, and policy decisions remain attached
+  to the resulting workflow.
+\item A deterministic MCP composition engine that constructs and validates
+  NetworkX DAGs, synthesises interface adapters, and separates infeasible
+  combinations from rankable candidates.
+\item Execution-time governance that applies policy-prohibited and
+  human-approval gates consistently and records the decision for every affected
+  plan node.
+\end{enumerate}
+
+The principal empirical claim is bounded by current evidence. External
+retrieval and planning benchmarks may measure API selection and execution
+success, but they do not measure XSD constraints or governance. Aspect
+reasoning, composition, and approval behaviour are therefore evaluated on
+repository-defined synthetic fixtures until a licensed external benchmark and
+pre-registration are complete.
 
 \section{Related Work}
 
 \paragraph{Semantic web service discovery.}
 The semantic annotation of web services originates with \emph{OWL-S}~\cite{owls2004},
-which attached process and grounding models to services described in OWL,
-building on the earlier DAML-S proposal of \citet{mcilraith2001}.
-Subsequent standards such as \emph{SAWSDL}~\cite{sawsdl2007} embedded semantic
-references directly in WSDL documents, enabling rule-based matchmaking against
-ontological concepts.
-The work on \emph{RESTful service composition}~\cite{pautasso2009,pautasso2008}
-extended matchmaking to JSON/HTTP services but retained manual annotation as a
-prerequisite.
-Servio addresses a gap in this line of work: rather than requiring a shared ontology
-or manual annotation, it encodes cross-cutting operational constraints
-(authentication type, data format, compliance standard, latency tier, rate limit,
-idempotency) in a compact, XSD-validated XML document and evaluates them as hard
-constraints before any semantic ranking is applied.
+which represented process and grounding models for services described in OWL,
+and in \emph{SAWSDL}~\cite{sawsdl2007}, which embedded semantic references in
+WSDL and XML Schema. REST-oriented composition work~\cite{pautasso2009,pautasso2008}
+extended service composition to JSON and HTTP, but still relied on ontology or
+contract annotation as the central representation.
+
+The semantic-web line establishes that service interfaces are not sufficient
+unless operational context is machine-readable. Servio preserves this insight
+but does not require a shared global ontology: cross-cutting constraints are
+encoded in XSD-validated XML, evaluated against registered evidence, and
+propagated into composition and execution decisions.
 
 \paragraph{LLM tool use and API retrieval.}
 \emph{ToolBench}~\cite{toolllm2024} and \emph{ToolLLM}~\cite{toolllm2024}
-introduced a large-scale benchmark of 16,464 real-world APIs from RapidAPI together
-with multi-step tool-use trajectories evaluated with LLM-based decision trees.
+introduced a large-scale corpus of real-world APIs and multi-step tool-use
+trajectories.
 \emph{API-Bank}~\cite{apibank2023} provided 73 tools and 314 annotated dialogues
-for evaluating tool-call accuracy at a scale amenable to manual inspection.
+for evaluating planning, retrieval, and API calls.
 \emph{Gorilla}~\cite{gorilla2024} fine-tuned an LLM to retrieve and invoke
 real-world APIs from TorchHub, TensorFlow Hub, and HuggingFace.
-These systems treat retrieval as a semantic-embedding or fine-tuning problem and
-evaluate success by tool-call accuracy on API corpora.
-Servio's retrieval layer is intentionally different in scope: it combines
-vector similarity, WordNet lexical similarity, and XSD-validated aspect similarity
-in a weighted fusion, and applies hard-constraint rejection before ranking.
-Neither ToolBench nor API-Bank tests aspect constraints, compliance filtering,
-governance gates, or aspect-woven composition; retrieval scores on those benchmarks
-are therefore partial evidence for Servio's distinguishing contributions.
+These systems establish tool selection and tool-call success as useful benchmark
+tasks, but they primarily improve or evaluate model behaviour.
+
+Servio's research position is narrower and complementary: tool-use models remain
+replaceable components, whereas candidate eligibility and plan validity are
+deterministic conditions. Retrieval combines dense, lexical, and aspect evidence;
+it rejects conflicting or hard-ineligible candidates; and it exposes the decision
+evidence to the composition engine. ToolBench and API-Bank do not test XSD aspect
+constraints, compliance filtering, governance gates, or adapter synthesis, so
+their evaluation is partial evidence for these distinguishing contributions.
 
 \paragraph{Workflow composition and orchestration.}
-DAG-based workflow engines such as \emph{Apache Airflow}~\cite{airflow2015} and
-\emph{Prefect}~\cite{prefect2018} orchestrate data pipelines but do not reason
-about service capability constraints or compose services from natural-language
-descriptions.
-LLM-based orchestration frameworks including \emph{LangChain}~\cite{langchain2022}
-and \emph{LlamaIndex}~\cite{llamaindex2022} use agents to select and sequence
-tools but delegate all constraint enforcement to the LLM rather than to a
-deterministic layer.
-The \emph{Model Context Protocol}~\cite{mcp2024} standardises the interface
-through which agents expose and invoke tools, and Servio adopts it as the
-transport layer between its orchestrator and sub-agents.
-The specific gap Servio addresses is the absence, in prior orchestration work, of
-a composition engine that (a) synthesises per-edge aspect-adaptation adapters
-from a compatibility matrix, (b) embeds governance gates (policy-prohibited and
-human-approval) as first-class plan nodes evaluated at execution time, and
-(c) keeps all constraint evaluation, DAG validation, circuit-breaking, and
-checkpointing in deterministic code rather than delegating them to an LLM
-(see ADR 0002).
+DAG engines such as \emph{Apache Airflow}~\cite{airflow2015} and
+\emph{Prefect}~\cite{prefect2018} provide scheduling and retry semantics, but
+their graph definitions are normally authored explicitly. LLM agent frameworks
+including \emph{LangChain}~\cite{langchain2022} and
+\emph{LlamaIndex}~\cite{llamaindex2022} discover and sequence tools dynamically,
+but typically represent constraint and governance decisions in prompts or
+application code. The \emph{Model Context Protocol}~\cite{mcp2024} standardises
+tool discovery and invocation across agents and is adopted by Servio as the
+execution boundary.
+
+The gap Servio addresses is not another general agent loop. It is the missing
+bridge between MCP tool discovery and verified workflow execution:
+(a) service evidence and hard constraints determine admissibility before
+selection; (b) compatibility matrices govern adapter synthesis; (c) provenance
+records survive graph construction; and (d) policy and human-approval decisions
+remain executable plan conditions. The composition engine also records infeasible
+candidate combinations rather than silently selecting a lower-ranked fallback.
 
 \textbf{Note on citations:} The \texttt{software} entries (LangChain, LlamaIndex,
 Prefect, FastAPI, lxml, httpx, Pydantic) cite GitHub repositories or project
@@ -96,13 +140,13 @@ this form before submission.
 
 \section{System Design}
 
-Servio 3.0 turns a natural-language capability request into a verified, executable
-service workflow discovered dynamically across MCP-exposed registries.
-The architecture has three capability layers: hybrid retrieval
-(\S\ref{sec:retrieval}), aspect-aware composition (\S\ref{sec:composition}),
-and MCP-based multi-agent orchestration (\S\ref{sec:orchestration}).
-A fourth cross-cutting concern, governance gates (\S\ref{sec:governance}), is
-embedded in the composition executor.
+Servio 3.0 turns a natural-language capability request into an evidence-governed,
+executable workflow discovered dynamically across MCP-exposed registries.
+The architecture has four interacting concerns: hybrid retrieval
+(\S\ref{sec:retrieval}), provenance and aspect-aware composition
+(\S\ref{sec:composition}), MCP-based multi-agent orchestration
+(\S\ref{sec:orchestration}), and execution governance
+(\S\ref{sec:governance}).
 All retrieval ordering, hard-constraint filtering, schema validation, compatibility
 checks, plan validation, checkpointing, circuit-breaking, and telemetry are
 implemented in deterministic code; LLM calls are confined to intent parsing and

@@ -1,11 +1,11 @@
-# Servio 3.0 - User-Guided Service Intelligence and Orchestration Framework
+# Servio 3.0 - Evidence-Governed Composition of MCP-Exposed Services
 
 Servio turns a natural-language capability request such as
 _"Extract text from an uploaded invoice, validate tax ID, and send a summary alert"_
 into a verified, executable service workflow discovered dynamically across disjoint,
 MCP-exposed registries.
 
-It combines three capability layers:
+It combines four evidence-governed capability layers:
 
 1. **MCP-based multi-agent orchestration** - an orchestrator agent delegates to
    `registry`, `aspect` and `composer` sub-agents and exposes discovery, composition
@@ -16,6 +16,8 @@ It combines three capability layers:
 3. **Aspect-aware service composition** - interface/type/semantic field matching,
    aspect compatibility checks with woven adapters, executable DAG synthesis, and an
    async level-by-level executor with deterministic dry-run traces or real HTTP calls.
+4. **Execution governance** - policy-prohibited and human-approval gates, provenance
+   records, candidate rejection explanations, and runtime fallback reporting.
 
 Everything works offline. LLM/embedding adapters default to **local Ollama**; failures
 fall back to the deterministic hashing embedder / rule-based planner **only when

@@ -49,7 +49,10 @@ async def run_stage06() -> dict[str, Any]:
         "ablations": ablations,
     }
     return {
-        "benchmark": "Servio 3.0 Stage 06 evaluation",
+        "benchmark": "Servio 3.0 evidence-governed Stage 06 evaluation",
+        "research_scope": "evidence_governed_composition",
+        "evidence_status": "internal_synthetic_fixtures",
+        "external_evaluation_status": "blocked_g1",
         "seed": 0,
         "environment": {
             "python": platform.python_version(),

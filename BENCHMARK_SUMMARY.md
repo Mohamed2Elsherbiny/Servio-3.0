@@ -1,5 +1,14 @@
 # Servio 3.0 Evaluation Summary
 
+## Research scope
+
+Servio is evaluated here as an evidence-governed composition system, not only
+as a semantic retrieval or tool-calling model. The internal fixtures measure
+candidate eligibility, provenance attachment, rejected combinations,
+adapter synthesis, policy decisions, and DAG execution. These are synthetic
+engineering measurements. External evaluation remains blocked until a
+licensed benchmark and pre-registration are available.
+
 ## Reproduction
 
 From the repository root, with Python 3.11+:
@@ -22,7 +31,7 @@ plus the retrieval and ablation harnesses.
 ## Verified results
 
 - Historical P6 run: **100 passed** with `python -m pytest -o addopts='' -q`.
-  A publication-preparation run of the current checkout passed **125 tests**; rerun
+  A current internal-evaluation run of the checkout passed **126 tests**; rerun
   the suite against the exact archived commit before release.
 - E0/E1/E2 retrieval fixture: each reported Recall@3 `1.0`, MRR `0.9` on five queries.
   Raw output: [`benchmarks/p2_retrieval_baseline.json`](./benchmarks/p2_retrieval_baseline.json).
@@ -32,9 +41,9 @@ plus the retrieval and ablation harnesses.
 - E4 fault injection: eight named scenarios passed in the recorded P4 run. See
   [`BENCHMARK_SUMMARY_P4.md`](./BENCHMARK_SUMMARY_P4.md) and
   [`benchmarks/p4_fault_injection_results.json`](./benchmarks/p4_fault_injection_results.json).
-- E5 controlled regime shift: static primary-first averaged `26.061 ms` per shifted
-  request; adaptive feedback averaged `7.245 ms`; adaptive with feedback disabled
-  averaged `25.675 ms`. Each completed 10/10 requests; adaptive routing used one primary
+- E5 controlled regime shift: static primary-first averaged `30.464 ms` per shifted
+  request; adaptive feedback averaged `12.689 ms`; adaptive with feedback disabled
+  averaged `30.301 ms`. Each completed 10/10 requests; adaptive routing used one primary
   call after the shift versus ten for the controls. First recovery latency remained
   similar across policies. Raw output:
   [`benchmarks/p5_adaptive_routing_results.json`](./benchmarks/p5_adaptive_routing_results.json).
@@ -59,4 +68,5 @@ plus the retrieval and ablation harnesses.
   reliability measurements. No statistical significance or generalized performance
   claim is made.
 - Fresh-process E3 reproduction exposed and fixed concurrent lxml XSD compilation
-  during parallel registry loads; the latest four-node dry run completed in `6789.277 ms`.
+  during parallel registry loads; one standalone four-node dry run completed in
+  `12783.486 ms`; a separate Stage 06 composition run completed in `10728.075 ms`.

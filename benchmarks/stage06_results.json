@@ -1,5 +1,8 @@
 {
-  "benchmark": "Servio 3.0 Stage 06 evaluation",
+  "benchmark": "Servio 3.0 evidence-governed Stage 06 evaluation",
+  "research_scope": "evidence_governed_composition",
+  "evidence_status": "internal_synthetic_fixtures",
+  "external_evaluation_status": "blocked_g1",
   "seed": 0,
   "environment": {
     "python": "3.14.2",
@@ -56,13 +59,25 @@
     },
     "composition": {
       "query": "Extract text from an uploaded invoice, validate tax ID, and send a summary alert",
+      "research_scope": "evidence_governed_composition",
+      "evidence_status": "internal_synthetic_fixture",
+      "external_evaluation_status": "blocked_g1",
       "provider": "deterministic",
       "embedding": "hashing-v1:128",
-      "duration_ms": 6081.908,
+      "duration_ms": 10728.075,
       "plan_valid": true,
       "node_count": 4,
       "edge_count": 4,
       "rejection_count": 0,
+      "evidence_governance": {
+        "selected_nodes": 4,
+        "provenance_coverage": 1.0,
+        "conflicting_evidence_nodes": 0,
+        "uncertain_evidence_nodes": 0,
+        "rejected_attempts": 0,
+        "woven_adapters": 6,
+        "policy_gate_count": 0
+      },
       "execution_status": "completed",
       "execution_trace_nodes": 4,
       "constraint_violations": 0,
@@ -95,8 +110,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 26.259,
-          "first_recovery_latency_ms": 26.012,
+          "mean_shift_latency_ms": 26.72,
+          "first_recovery_latency_ms": 26.777,
           "primary_calls_after_shift": 10,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -121,8 +136,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 7.464,
-          "first_recovery_latency_ms": 25.787,
+          "mean_shift_latency_ms": 8.165,
+          "first_recovery_latency_ms": 26.613,
           "primary_calls_after_shift": 1,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -147,8 +162,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 26.047,
-          "first_recovery_latency_ms": 26.039,
+          "mean_shift_latency_ms": 27.071,
+          "first_recovery_latency_ms": 26.575,
           "primary_calls_after_shift": 10,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -174,7 +189,10 @@
       ]
     },
     "ablations": {
-      "benchmark": "P6 single-factor ablations",
+      "benchmark": "P6 evidence-governance single-factor ablations",
+      "research_scope": "evidence_governed_composition",
+      "evidence_status": "internal_synthetic_fixture",
+      "external_evaluation_status": "blocked_g1",
       "seed": 0,
       "retrieval_fixture": {
         "queries": 5,
@@ -194,8 +212,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 26.529,
-          "first_recovery_latency_ms": 26.065,
+          "mean_shift_latency_ms": 30.963,
+          "first_recovery_latency_ms": 34.96,
           "primary_calls_after_shift": 10,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -220,8 +238,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 7.299,
-          "first_recovery_latency_ms": 25.921,
+          "mean_shift_latency_ms": 10.41,
+          "first_recovery_latency_ms": 26.598,
           "primary_calls_after_shift": 1,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -246,8 +264,8 @@
           "warmup_runs": 3,
           "shift_runs": 10,
           "successful_shift_runs": 10,
-          "mean_shift_latency_ms": 25.992,
-          "first_recovery_latency_ms": 25.807,
+          "mean_shift_latency_ms": 30.572,
+          "first_recovery_latency_ms": 26.618,
           "primary_calls_after_shift": 10,
           "fallback_calls_after_shift": 10,
           "fallback_routes_after_shift": [
@@ -326,11 +344,11 @@
         {
           "factor_removed": "runtime feedback",
           "baseline": {
-            "mean_shift_latency_ms": 7.299,
+            "mean_shift_latency_ms": 10.41,
             "primary_calls_after_shift": 1
           },
           "ablated": {
-            "mean_shift_latency_ms": 25.992,
+            "mean_shift_latency_ms": 30.572,
             "primary_calls_after_shift": 10
           },
           "interpretation": "Adaptive policy remains enabled but does not ingest or consult runtime observations."
@@ -338,11 +356,11 @@
         {
           "factor_removed": "adaptive routing",
           "baseline": {
-            "mean_shift_latency_ms": 7.299,
+            "mean_shift_latency_ms": 10.41,
             "primary_calls_after_shift": 1
           },
           "ablated": {
-            "mean_shift_latency_ms": 26.529,
+            "mean_shift_latency_ms": 30.963,
             "primary_calls_after_shift": 10
           },
           "interpretation": "Feedback is still collected, but route ordering stays primary-first."

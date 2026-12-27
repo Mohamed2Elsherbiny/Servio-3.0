@@ -2,6 +2,7 @@ from servio.aspects.models import CapabilityModel, CompatibilityAspect, Function
 from servio.core.contracts import (
     EvidenceKind,
     EvidenceRecord,
+    EvidenceGovernanceSummary,
     InfeasibilityCode,
     InfeasibilityRecord,
     ProvenanceRecord,
@@ -27,6 +28,20 @@ def test_p0_evidence_and_provenance_contracts_validate():
     )
     assert provenance.evidence[0].kind == EvidenceKind.DOCUMENTED
     assert infeasible.code == InfeasibilityCode.HARD_CONSTRAINT_CONFLICT
+
+
+def test_p0_evidence_governance_summary_contract_validates():
+    summary = EvidenceGovernanceSummary(
+        selected_nodes=3,
+        provenance_coverage=1.0,
+        conflicting_evidence_nodes=0,
+        uncertain_evidence_nodes=0,
+        rejected_attempts=2,
+        woven_adapters=1,
+        policy_gate_count=1,
+    )
+    assert summary.provenance_coverage == 1.0
+    assert summary.rejected_attempts == 2
 
 
 def test_p0_unified_capability_model_validates_all_aspect_categories():
