@@ -201,25 +201,13 @@ def main() -> None:
         required=True,
         help="backup or restore",
     )
+    global QDRANT_URL
     parser.add_argument(
         "--url",
         default=QDRANT_URL,
         help="Qdrant server URL (default: SERVIO_QDRANT_URL or http://localhost:6333)",
     )
-    parser.add_argument(
-        "--out",
-        default=str(BACKUP_ROOT),
-        help="backup output directory (default: ./backups/qdrant)",
-    )
-    parser.add_argument(
-        "--in",
-        dest="in_dir",
-        default=None,
-        help="backup input directory for restore (defaults to --out)",
-    )
     args = parser.parse_args()
-
-    global QDRANT_URL
     QDRANT_URL = args.url
 
     client = _client()
