@@ -14,13 +14,14 @@ from __future__ import annotations
 
 import time
 from collections import deque
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from servio.core.config import Settings
+if TYPE_CHECKING:
+    from fastapi import Request, Response
+    from servio.core.config import Settings
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
@@ -87,5 +88,4 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 headers={"Retry-After": str(retry_after)},
             )
 
-        response = await call_next(request)
-        return response
+        return await call_next(request)

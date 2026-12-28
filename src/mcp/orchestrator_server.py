@@ -22,13 +22,12 @@ import asyncio
 import functools
 import json
 import logging
-from collections.abc import Awaitable, Callable
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import ValidationError
-
+from servio.composition.canonical import composition_plan_to_graph
 from servio.core.config import Settings, get_settings
 from servio.core.exceptions import InvalidRequestError, ServioError
 from servio.core.models import (
@@ -37,8 +36,10 @@ from servio.core.models import (
     DiscoverRequest,
 )
 from servio.mcp.orchestrator_agent import OrchestratorAgent
-from servio.composition.canonical import composition_plan_to_graph
 from servio.platform.studio import graph_to_developer_manifest
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
 
 logger = logging.getLogger("servio.mcp")
 
@@ -146,7 +147,9 @@ def _parse_plan(raw: dict[str, Any] | Any) -> CompositionPlan:
     if isinstance(raw, CompositionPlan):
         return raw
     if not isinstance(raw, dict):
-        raise InvalidRequestError("'plan' must be a CompositionPlan JSON object (as returned by compose_services)")
+        raise InvalidRequestError(
+            "'plan' must be a CompositionPlan JSON object (as returned by compose_services)"
+        )
     try:
         return CompositionPlan.model_validate(raw)
     except ValidationError as exc:
@@ -219,7 +222,9 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
     ) -> dict[str, Any]:
         agent = await _runtime_from(runtime)
         try:
-            request = DiscoverRequest(query=query, top_k=top_k, constraints=_parse_constraints(constraints))
+            request = DiscoverRequest(
+                query=query, top_k=top_k, constraints=_parse_constraints(constraints)
+            )
         except ValidationError as exc:
             raise InvalidRequestError(
                 f"invalid discover request: {exc.errors()[0].get('msg', str(exc))}",
@@ -247,7 +252,9 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
     ) -> dict[str, Any]:
         agent = await _runtime_from(runtime)
         try:
-            request = DiscoverRequest(query=query, top_k=top_k, constraints=_parse_constraints(constraints))
+            request = DiscoverRequest(
+                query=query, top_k=top_k, constraints=_parse_constraints(constraints)
+            )
         except ValidationError as exc:
             raise InvalidRequestError(
                 f"invalid compose request: {exc.errors()[0].get('msg', str(exc))}",
@@ -340,7 +347,9 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
     ) -> dict[str, Any]:
         agent = await _runtime_from(runtime)
         try:
-            request = DiscoverRequest(query=query, top_k=top_k, constraints=_parse_constraints(constraints))
+            request = DiscoverRequest(
+                query=query, top_k=top_k, constraints=_parse_constraints(constraints)
+            )
         except ValidationError as exc:
             raise InvalidRequestError(
                 f"invalid workflow request: {exc.errors()[0].get('msg', str(exc))}",

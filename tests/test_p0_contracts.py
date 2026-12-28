@@ -1,8 +1,14 @@
-from servio.aspects.models import CapabilityModel, CompatibilityAspect, FunctionalAspect, GovernanceAspect, OperationalAspect
+from servio.aspects.models import (
+    CapabilityModel,
+    CompatibilityAspect,
+    FunctionalAspect,
+    GovernanceAspect,
+    OperationalAspect,
+)
 from servio.core.contracts import (
+    EvidenceGovernanceSummary,
     EvidenceKind,
     EvidenceRecord,
-    EvidenceGovernanceSummary,
     InfeasibilityCode,
     InfeasibilityRecord,
     ProvenanceRecord,

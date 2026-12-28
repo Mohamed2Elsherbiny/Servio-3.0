@@ -14,7 +14,6 @@ from pathlib import Path
 
 from servio.core.llm_adapter import HashingEmbeddingProvider
 
-
 QUERIES = [
     {"query": "extract invoice text", "relevant": ["invoice-ocr"], "constraints": {}},
     {"query": "validate tax identifier", "relevant": ["tax-id-validator"], "constraints": {}},

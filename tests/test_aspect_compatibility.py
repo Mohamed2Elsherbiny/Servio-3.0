@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from servio.composition.aspect_weaver import AspectWeaver
 from servio.core.exceptions import AspectConflictError
 from servio.core.models import (
@@ -106,7 +105,9 @@ def test_idempotency_rate_limit_and_latency_rules() -> None:
     assert by_code[MismatchCode.IDEMPOTENCY_GAP].adapter_kind == WovenAspectKind.IDEMPOTENCY_GUARD
     assert by_code[MismatchCode.RATE_LIMIT_DROP].adapter_kind == WovenAspectKind.RATE_LIMIT_GUARD
     assert by_code[MismatchCode.RATE_LIMIT_DROP].description.count("60 req/min") == 1
-    assert by_code[MismatchCode.LATENCY_TIER_DEGRADED].adapter_kind == WovenAspectKind.TIMEOUT_BUDGET
+    assert (
+        by_code[MismatchCode.LATENCY_TIER_DEGRADED].adapter_kind == WovenAspectKind.TIMEOUT_BUDGET
+    )
     assert all(m.severity == MismatchSeverity.ADAPTER_REQUIRED for m in mismatches)
 
     # Idempotent upstream -> non-idempotent downstream is only a warning.
@@ -136,21 +137,52 @@ def test_compliance_gap_is_an_unresolvable_hard_conflict() -> None:
     assert "gdpr" in gap.description
 
     # Both directions are gaps when standards differ in either direction.
-    both = _aspect("legacy-erp-bridge", auth="jwt", data_format="xml", idem=True, rate=30, tier="high", compliance=("pci_dss", "soc2"))
+    both = _aspect(
+        "legacy-erp-bridge",
+        auth="jwt",
+        data_format="xml",
+        idem=True,
+        rate=30,
+        tier="high",
+        compliance=("pci_dss", "soc2"),
+    )
     assert hard_conflicts(evaluate_transition(ocr, both))
     assert hard_conflicts(evaluate_transition(both, ocr))
     # A downstream target with a superset of standards is fine...
-    assert hard_conflicts(evaluate_transition(_aspect("a", compliance=("gdpr",)), _aspect("b", compliance=("gdpr", "soc2")))) == []
+    assert (
+        hard_conflicts(
+            evaluate_transition(
+                _aspect("a", compliance=("gdpr",)), _aspect("b", compliance=("gdpr", "soc2"))
+            )
+        )
+        == []
+    )
     # ...but dropping a standard downstream is always a hard gap.
     assert hard_conflicts(
-        evaluate_transition(_aspect("a", compliance=("gdpr", "soc2")), _aspect("b", compliance=("gdpr",)))
+        evaluate_transition(
+            _aspect("a", compliance=("gdpr", "soc2")), _aspect("b", compliance=("gdpr",))
+        )
     )
 
 
 def test_mismatch_order_is_deterministic() -> None:
-    ocr = _aspect("invoice-ocr", auth="oauth2", data_format="json", idem=False, rate=120, tier="low", compliance=("gdpr",))
+    ocr = _aspect(
+        "invoice-ocr",
+        auth="oauth2",
+        data_format="json",
+        idem=False,
+        rate=120,
+        tier="low",
+        compliance=("gdpr",),
+    )
     legacy = _aspect(
-        "legacy-erp-bridge", auth="jwt", data_format="xml", idem=True, rate=30, tier="high", compliance=("pci_dss", "soc2")
+        "legacy-erp-bridge",
+        auth="jwt",
+        data_format="xml",
+        idem=True,
+        rate=30,
+        tier="high",
+        compliance=("pci_dss", "soc2"),
     )
     codes = [m.code for m in evaluate_transition(ocr, legacy)]
     assert codes == [
@@ -165,7 +197,9 @@ def test_mismatch_order_is_deterministic() -> None:
 
 
 def test_constraint_evaluation_flag_summary() -> None:
-    aspects = _aspect(auth="jwt", data_format="xml", idem=False, rate=30, tier="high", compliance=("soc2",))
+    aspects = _aspect(
+        auth="jwt", data_format="xml", idem=False, rate=30, tier="high", compliance=("soc2",)
+    )
     constraints = AspectConstraints(
         required_compliance=["gdpr"],
         allowed_authentication=[AuthenticationType.OAUTH2, AuthenticationType.API_KEY],
@@ -179,7 +213,9 @@ def test_constraint_evaluation_flag_summary() -> None:
 # ---------------------------------------------------------------------------
 # Aspect weaver
 # ---------------------------------------------------------------------------
-def test_weaver_attaches_edge_and_dedupes_node_scoped_adapters(make_plan_node, records_by_id) -> None:
+def test_weaver_attaches_edge_and_dedupes_node_scoped_adapters(
+    make_plan_node, records_by_id
+) -> None:
     ocr = make_plan_node(records_by_id["invoice-ocr"], "n1")
     summarizer = make_plan_node(records_by_id["text-summarizer"], "n2")
     alert = make_plan_node(records_by_id["alert-dispatcher"], "n3")
@@ -189,7 +225,11 @@ def test_weaver_attaches_edge_and_dedupes_node_scoped_adapters(make_plan_node, r
 
     mismatches = evaluate_transition(ocr.aspects, summarizer.aspects)
     woven_1, warnings_1 = weaver.weave_edge(
-        edge_id="e1", source=ocr, target=summarizer, mismatches=mismatches, node_guard_keys=node_keys
+        edge_id="e1",
+        source=ocr,
+        target=summarizer,
+        mismatches=mismatches,
+        node_guard_keys=node_keys,
     )
     assert warnings_1 == []  # no idempotency risk: summarizer is not idempotent, OCR is not either
     kinds_1 = [w.kind for w in woven_1]
@@ -220,7 +260,11 @@ def test_weaver_attaches_edge_and_dedupes_node_scoped_adapters(make_plan_node, r
     # A second edge into the same node must not duplicate node-scoped guards.
     mismatches_2 = evaluate_transition(ocr.aspects, summarizer.aspects)
     woven_2, _ = weaver.weave_edge(
-        edge_id="e2", source=ocr, target=summarizer, mismatches=mismatches_2, node_guard_keys=node_keys
+        edge_id="e2",
+        source=ocr,
+        target=summarizer,
+        mismatches=mismatches_2,
+        node_guard_keys=node_keys,
     )
     assert [w.kind for w in woven_2] == [WovenAspectKind.AUTH_BRIDGE]
     assert woven_2[0].config["edge_id"] == "e2"
@@ -290,7 +334,9 @@ def test_constraint_guards_cover_non_idempotent_nodes_only(make_plan_node, recor
     weaver = AspectWeaver()
     node_keys: set[tuple[str, str]] = set()
     first = weaver.weave_constraint_guards(
-        nodes=[ocr, tax], constraints=AspectConstraints(require_idempotency=True), node_guard_keys=node_keys
+        nodes=[ocr, tax],
+        constraints=AspectConstraints(require_idempotency=True),
+        node_guard_keys=node_keys,
     )
     assert [w.target_node_id for w in first] == ["n1"]
     guard = first[0]
@@ -300,7 +346,9 @@ def test_constraint_guards_cover_non_idempotent_nodes_only(make_plan_node, recor
     assert guard.code == MismatchCode.IDEMPOTENCY_GAP
     # Already-guarded node is not wrapped twice.
     second = weaver.weave_constraint_guards(
-        nodes=[ocr, tax], constraints=AspectConstraints(require_idempotency=True), node_guard_keys=node_keys
+        nodes=[ocr, tax],
+        constraints=AspectConstraints(require_idempotency=True),
+        node_guard_keys=node_keys,
     )
     assert second == []
     # No constraint -> no guards.

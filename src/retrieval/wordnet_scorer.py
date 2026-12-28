@@ -30,7 +30,6 @@ from typing import Literal
 import nltk
 from nltk.corpus import wordnet as wn
 from nltk.stem import PorterStemmer
-
 from servio.core.exceptions import WordNetUnavailableError
 
 logger = logging.getLogger("servio.wordnet")
@@ -67,7 +66,9 @@ def _safe_data_dir(path: Path) -> None:
         if path.stat().st_mode & 0o077:
             os.chmod(path, 0o700)
     except OSError as exc:  # pragma: no cover - platform dependent
-        raise WordNetUnavailableError(f"Unable to secure NLTK data directory {path}: {exc}") from exc
+        raise WordNetUnavailableError(
+            f"Unable to secure NLTK data directory {path}: {exc}"
+        ) from exc
 
 
 def ensure_wordnet(nltk_data_dir: str | Path, *, allow_download: bool = True) -> None:
@@ -176,7 +177,9 @@ def _wordnet_similarity(word_a: str, word_b: str, metric: SimilarityMetric) -> f
                 return 1.0
             try:
                 similarity = (
-                    synset_a.wup_similarity(synset_b) if metric == "wup" else synset_a.path_similarity(synset_b)
+                    synset_a.wup_similarity(synset_b)
+                    if metric == "wup"
+                    else synset_a.path_similarity(synset_b)
                 )
             except Exception:  # pragma: no cover - defensive against rare WordNet taxonomy gaps
                 similarity = None
@@ -260,10 +263,16 @@ class WordNetScorer:
         allow_download: bool = True,
     ) -> None:
         if metric not in ("wup", "path"):
-            raise ValueError(f"unsupported WordNet similarity metric '{metric}' (expected 'wup' or 'path')")
+            raise ValueError(
+                f"unsupported WordNet similarity metric '{metric}' (expected 'wup' or 'path')"
+            )
         if not 0.0 <= floor <= 1.0:
             raise ValueError("WordNet similarity floor must be within [0, 1]")
-        self.nltk_data_dir = Path(nltk_data_dir).expanduser() if nltk_data_dir else Path.home() / ".local" / "share" / "servio" / "nltk_data"
+        self.nltk_data_dir = (
+            Path(nltk_data_dir).expanduser()
+            if nltk_data_dir
+            else Path.home() / ".local" / "share" / "servio" / "nltk_data"
+        )
         ensure_wordnet(self.nltk_data_dir, allow_download=allow_download)
         self.metric: SimilarityMetric = metric
         self.floor = floor
@@ -293,7 +302,9 @@ class WordNetScorer:
                 best_term: str | None = None
                 best_method = "none"
                 for doc_term, doc_lemma in doc_lemmas:
-                    similarity, method = _term_similarity(query_lemma, doc_lemma, self.metric, self.floor)
+                    similarity, method = _term_similarity(
+                        query_lemma, doc_lemma, self.metric, self.floor
+                    )
                     if similarity > best_similarity:
                         best_similarity = similarity
                         best_term = doc_term

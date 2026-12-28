@@ -22,18 +22,24 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
-
-from servio.core.config import Settings
+from servio.aspects.models import (
+    CapabilityModel,
+    CompatibilityAspect,
+    FunctionalAspect,
+    GovernanceAspect,
+    OperationalAspect,
+    build_documented_evidence,
+)
+from servio.composition.schema_matcher import flatten_schema_fields
 from servio.core.exceptions import (
     AspectSpecMismatchError,
     OpenAPIParseError,
     RegistryLoadError,
     SchemaUnsupportedError,
 )
-from servio.core.llm_adapter import EmbeddingProvider
 from servio.core.models import (
     AspectConstraints,
     AspectSpec,
@@ -43,16 +49,6 @@ from servio.core.models import (
     ScoredCandidate,
     ServiceRecord,
 )
-from servio.core.contracts import RejectionRecord
-from servio.aspects.models import (
-    CompatibilityAspect,
-    FunctionalAspect,
-    GovernanceAspect,
-    OperationalAspect,
-    build_documented_evidence,
-)
-from servio.aspects.models import CapabilityModel
-from servio.composition.schema_matcher import flatten_schema_fields
 from servio.retrieval.aspect_parser import load_aspect_spec, parse_aspect_xml
 from servio.retrieval.hybrid_ranker import HybridRanker
 from servio.retrieval.vector_store import (
@@ -60,7 +56,12 @@ from servio.retrieval.vector_store import (
     QdrantVectorStore,
     build_service_search_text,
 )
-from servio.retrieval.wordnet_scorer import WordNetScorer
+
+if TYPE_CHECKING:
+    from servio.core.config import Settings
+    from servio.core.contracts import RejectionRecord
+    from servio.core.llm_adapter import EmbeddingProvider
+    from servio.retrieval.wordnet_scorer import WordNetScorer
 
 _HTTP_METHODS = frozenset({"get", "put", "post", "delete", "options", "head", "patch"})
 _EMPTY_REQUEST_SCHEMA: dict[str, Any] = {
@@ -88,7 +89,9 @@ def _resolve_json_pointer(document: Any, ref: str) -> Any:
     """Resolve a local ``#/...`` JSON Pointer inside *document*."""
 
     if not isinstance(ref, str) or not ref.startswith("#"):
-        raise SchemaUnsupportedError(f"only local JSON pointer references are supported (got {ref!r})")
+        raise SchemaUnsupportedError(
+            f"only local JSON pointer references are supported (got {ref!r})"
+        )
     pointer = ref[1:]
     if pointer in ("", "/"):
         return document
@@ -132,10 +135,14 @@ def _inline_schema_refs(
             siblings = {key: value for key, value in node.items() if key != "$ref"}
             if siblings:
                 if not isinstance(inlined, dict):
-                    raise SchemaUnsupportedError(f"{context}: $ref {ref!r} with siblings does not resolve to an object")
+                    raise SchemaUnsupportedError(
+                        f"{context}: $ref {ref!r} with siblings does not resolve to an object"
+                    )
                 merged = dict(inlined)
                 for key, value in siblings.items():
-                    merged[key] = _inline_schema_refs(value, document, stack=stack | {ref}, context=context)
+                    merged[key] = _inline_schema_refs(
+                        value, document, stack=stack | {ref}, context=context
+                    )
                 return merged
             return inlined
         return {
@@ -179,14 +186,22 @@ def _select_content(
                 raise OpenAPIParseError(
                     f"{source}: operation '{operation_id}' {direction} media type '{media_type}' "
                     "must contain an inline JSON Schema object under 'schema'",
-                    details={"operation_id": operation_id, "media_type": media_type, "direction": direction},
+                    details={
+                        "operation_id": operation_id,
+                        "media_type": media_type,
+                        "direction": direction,
+                    },
                 )
             return media_type, media
     declared = ", ".join(str(key) for key in content)
     raise OpenAPIParseError(
         f"{source}: operation '{operation_id}' declares aspect dataFormat '{data_format.value}' but its "
         f"{direction} only offers [{declared}]",
-        details={"operation_id": operation_id, "direction": direction, "expected_format": data_format.value},
+        details={
+            "operation_id": operation_id,
+            "direction": direction,
+            "expected_format": data_format.value,
+        },
     )
 
 
@@ -206,9 +221,13 @@ def _parse_schema(
             f"{source}: operation '{operation_id}' {direction} schema must be an object",
             details={"operation_id": operation_id, "direction": direction},
         )
-    resolved = _inline_schema_refs(schema, document, context=f"{source}:{operation_id} {direction} schema")
+    resolved = _inline_schema_refs(
+        schema, document, context=f"{source}:{operation_id} {direction} schema"
+    )
     if not isinstance(resolved, dict):  # pragma: no cover - guarded by caller
-        raise OpenAPIParseError(f"{source}: operation '{operation_id}' {direction} schema did not resolve to an object")
+        raise OpenAPIParseError(
+            f"{source}: operation '{operation_id}' {direction} schema did not resolve to an object"
+        )
     if resolved.get("type") == "object" and not resolved.get("properties"):
         # Allow bodyless operations by giving them an explicit, flattenable empty object schema.
         resolved = {**resolved, "properties": {}}
@@ -249,7 +268,9 @@ def parse_openapi_document(
             details={"expected_service_id": service_id, "actual_service_id": aspects.service_id},
         )
     if not isinstance(document, Mapping):
-        raise OpenAPIParseError(f"OpenAPI document for service '{service_id}' at {source} must be a JSON object")
+        raise OpenAPIParseError(
+            f"OpenAPI document for service '{service_id}' at {source} must be a JSON object"
+        )
 
     openapi_version = document.get("openapi")
     if not isinstance(openapi_version, str) or not openapi_version.startswith("3."):
@@ -260,7 +281,9 @@ def parse_openapi_document(
 
     info = document.get("info")
     if not isinstance(info, Mapping):
-        raise OpenAPIParseError(f"{source}: service '{service_id}' is missing the required 'info' object")
+        raise OpenAPIParseError(
+            f"{source}: service '{service_id}' is missing the required 'info' object"
+        )
     title = info.get("title")
     version = info.get("version")
     if not isinstance(title, str) or not title.strip():
@@ -271,10 +294,14 @@ def parse_openapi_document(
     if description is None:
         description = ""
     if not isinstance(description, str):
-        raise OpenAPIParseError(f"{source}: service '{service_id}' info.description must be a string")
+        raise OpenAPIParseError(
+            f"{source}: service '{service_id}' info.description must be a string"
+        )
     raw_tags = info.get("x-servio-tags", [])
     if not isinstance(raw_tags, list) or not all(isinstance(tag, str) for tag in raw_tags):
-        raise OpenAPIParseError(f"{source}: service '{service_id}' x-servio-tags must be a list of strings")
+        raise OpenAPIParseError(
+            f"{source}: service '{service_id}' x-servio-tags must be a list of strings"
+        )
 
     servers = document.get("servers")
     if not isinstance(servers, list) or not servers or not isinstance(servers[0], Mapping):
@@ -297,9 +324,13 @@ def parse_openapi_document(
     seen_operation_ids: set[str] = set()
     for path, path_item in paths.items():
         if not isinstance(path, str) or not path.startswith("/"):
-            raise OpenAPIParseError(f"{source}: service '{service_id}' has invalid path key {path!r}")
+            raise OpenAPIParseError(
+                f"{source}: service '{service_id}' has invalid path key {path!r}"
+            )
         if not isinstance(path_item, Mapping):
-            raise OpenAPIParseError(f"{source}: service '{service_id}' path '{path}' must be an object")
+            raise OpenAPIParseError(
+                f"{source}: service '{service_id}' path '{path}' must be an object"
+            )
         for method, operation in path_item.items():
             if method.lower() not in _HTTP_METHODS:
                 continue
@@ -333,7 +364,9 @@ def parse_openapi_document(
                 )
             op_tags = operation.get("tags", [])
             if not isinstance(op_tags, list) or not all(isinstance(tag, str) for tag in op_tags):
-                raise OpenAPIParseError(f"{source}: operation '{operation_id}' tags must be a list of strings")
+                raise OpenAPIParseError(
+                    f"{source}: operation '{operation_id}' tags must be a list of strings"
+                )
 
             request_body = operation.get("requestBody")
             if not isinstance(request_body, Mapping):
@@ -369,7 +402,10 @@ def parse_openapi_document(
             if success_key is None:
                 raise OpenAPIParseError(
                     f"{source}: operation '{operation_id}' declares no 2xx success response",
-                    details={"operation_id": operation_id, "responses": [str(k) for k in responses]},
+                    details={
+                        "operation_id": operation_id,
+                        "responses": [str(k) for k in responses],
+                    },
                 )
             success_response = responses[success_key]
             if not isinstance(success_response, Mapping):
@@ -429,19 +465,20 @@ def parse_openapi_document(
         service_id=service_id,
         service_version=version.strip(),
         functional=FunctionalAspect(
-            capabilities=[
-                endpoint.operation_id
-                for endpoint in endpoints
-            ],
+            capabilities=[endpoint.operation_id for endpoint in endpoints],
             domains=list(raw_tags),
-            input_formats=sorted({
-                endpoint.request_content_type.removesuffix("; charset=utf-8")
-                for endpoint in endpoints
-            }),
-            output_formats=sorted({
-                endpoint.response_content_type.removesuffix("; charset=utf-8")
-                for endpoint in endpoints
-            }),
+            input_formats=sorted(
+                {
+                    endpoint.request_content_type.removesuffix("; charset=utf-8")
+                    for endpoint in endpoints
+                }
+            ),
+            output_formats=sorted(
+                {
+                    endpoint.response_content_type.removesuffix("; charset=utf-8")
+                    for endpoint in endpoints
+                }
+            ),
             evidence=evidence,
         ),
         operational=OperationalAspect(
@@ -483,7 +520,9 @@ def parse_openapi_document(
 # ---------------------------------------------------------------------------
 # Registry catalog loading (disk + HTTP)
 # ---------------------------------------------------------------------------
-def _parse_registry_catalog(catalog: Any, *, registry_id: str, source: str) -> tuple[dict[str, Any], list[dict[str, str]]]:
+def _parse_registry_catalog(
+    catalog: Any, *, registry_id: str, source: str
+) -> tuple[dict[str, Any], list[dict[str, str]]]:
     if not isinstance(catalog, Mapping):
         raise RegistryLoadError(f"registry catalog at {source} must be a JSON object")
     declared_id = catalog.get("registry_id")
@@ -512,13 +551,21 @@ def _parse_registry_catalog(catalog: Any, *, registry_id: str, source: str) -> t
         openapi_rel = entry.get("openapi")
         aspects_rel = entry.get("aspects")
         if not isinstance(service_id, str) or not service_id.strip():
-            raise RegistryLoadError(f"registry '{registry_id}' services[{index}] is missing service_id")
+            raise RegistryLoadError(
+                f"registry '{registry_id}' services[{index}] is missing service_id"
+            )
         if not isinstance(openapi_rel, str) or not openapi_rel.strip():
-            raise RegistryLoadError(f"registry '{registry_id}' service '{service_id}' is missing the openapi path")
+            raise RegistryLoadError(
+                f"registry '{registry_id}' service '{service_id}' is missing the openapi path"
+            )
         if not isinstance(aspects_rel, str) or not aspects_rel.strip():
-            raise RegistryLoadError(f"registry '{registry_id}' service '{service_id}' is missing the aspects path")
+            raise RegistryLoadError(
+                f"registry '{registry_id}' service '{service_id}' is missing the aspects path"
+            )
         if service_id in seen:
-            raise RegistryLoadError(f"registry '{registry_id}' declares duplicate service_id '{service_id}'")
+            raise RegistryLoadError(
+                f"registry '{registry_id}' declares duplicate service_id '{service_id}'"
+            )
         for label, relative in (("openapi", openapi_rel), ("aspects", aspects_rel)):
             if relative.startswith(("http://", "https://")) or "://" in relative:
                 raise RegistryLoadError(
@@ -625,7 +672,9 @@ async def _load_registry_from_http(
     base = base_url.rstrip("/")
     source = base
     timeout = settings.registry_timeout_seconds
-    catalog_text = await _fetch_text(client, f"{base}/registry.json", timeout=timeout, what=f"registry catalog '{registry_id}'")
+    catalog_text = await _fetch_text(
+        client, f"{base}/registry.json", timeout=timeout, what=f"registry catalog '{registry_id}'"
+    )
     try:
         catalog = json.loads(catalog_text)
     except ValueError as exc:
@@ -640,7 +689,10 @@ async def _load_registry_from_http(
         openapi_url = f"{base}/{entry['openapi'].lstrip('/')}"
         aspects_url = f"{base}/{entry['aspects'].lstrip('/')}"
         openapi_text = await _fetch_text(
-            client, openapi_url, timeout=timeout, what=f"OpenAPI document for service '{service_id}'"
+            client,
+            openapi_url,
+            timeout=timeout,
+            what=f"OpenAPI document for service '{service_id}'",
         )
         try:
             openapi_document = json.loads(openapi_text)
@@ -688,7 +740,9 @@ async def load_registry(
         return await asyncio.to_thread(_load_registry_from_disk, registry_id, settings)
     if client is not None:
         return await _load_registry_from_http(registry_id, url, settings, client)
-    async with httpx.AsyncClient(timeout=settings.registry_timeout_seconds, trust_env=False, follow_redirects=False) as owned:
+    async with httpx.AsyncClient(
+        timeout=settings.registry_timeout_seconds, trust_env=False, follow_redirects=False
+    ) as owned:
         return await _load_registry_from_http(registry_id, url, settings, owned)
 
 
@@ -735,7 +789,9 @@ class RegistryAgent:
         async with httpx.AsyncClient(
             timeout=self.settings.registry_timeout_seconds, trust_env=False, follow_redirects=False
         ) as client:
-            loaded = await asyncio.gather(*(load_registry(rid, self.settings, client=client) for rid in ids))
+            loaded = await asyncio.gather(
+                *(load_registry(rid, self.settings, client=client) for rid in ids)
+            )
 
         seen_services: dict[str, str] = {}
         for registry in loaded:
@@ -745,7 +801,10 @@ class RegistryAgent:
                     raise RegistryLoadError(
                         f"service '{record.service_id}' is declared by both registry '{previous}' and "
                         f"registry '{registry.registry_id}'; disjoint registries must own unique service ids",
-                        details={"service_id": record.service_id, "registries": [previous, registry.registry_id]},
+                        details={
+                            "service_id": record.service_id,
+                            "registries": [previous, registry.registry_id],
+                        },
                     )
                 seen_services[record.service_id] = registry.registry_id
 
@@ -817,7 +876,9 @@ class RegistryAgent:
         """Rank services across all disjoint registries for *query*."""
 
         if not self.registries:
-            raise RegistryLoadError("no registries have been loaded; start the registry agent first")
+            raise RegistryLoadError(
+                "no registries have been loaded; start the registry agent first"
+            )
         return await asyncio.to_thread(
             self._search_sync,
             query,

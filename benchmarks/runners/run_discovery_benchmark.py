@@ -12,7 +12,6 @@ from pathlib import Path
 from servio.core.llm_adapter import HashingEmbeddingProvider
 from servio.discovery.intent import extract_business_intent
 
-
 CASES = [
     {
         "query": "extract invoice text",

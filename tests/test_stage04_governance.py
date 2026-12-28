@@ -1,13 +1,12 @@
 import pytest
-
 from servio.composition.executor import PlanExecutor
+from servio.core.exceptions import HumanApprovalRequiredError, PolicyProhibitedError
 from servio.core.models import (
     ApprovalGate,
     CompositionPlan,
     ExecutionLevel,
     InputBinding,
 )
-from servio.core.exceptions import HumanApprovalRequiredError, PolicyProhibitedError
 from servio.runtime.policy import evaluate_node_policy, validate_execution_policy
 
 
@@ -87,12 +86,8 @@ async def test_stage04_explicit_approval_executes_with_trace(governed_plan, sett
 
 @pytest.mark.asyncio
 async def test_stage04_rejected_approval_is_fail_closed(governed_plan, settings):
-    result_gate = governed_plan.approval_gates[0].model_copy(
-        update={"status": "rejected"}
-    )
-    rejected = governed_plan.model_copy(
-        update={"approval_gates": [result_gate]}
-    )
+    result_gate = governed_plan.approval_gates[0].model_copy(update={"status": "rejected"})
+    rejected = governed_plan.model_copy(update={"approval_gates": [result_gate]})
     with pytest.raises(HumanApprovalRequiredError) as exc:
         await PlanExecutor(settings).execute(rejected, dry_run=True)
     assert "rejected" in exc.value.message

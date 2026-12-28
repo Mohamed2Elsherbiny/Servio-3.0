@@ -1,8 +1,7 @@
 import httpx
-
+from servio.core.models import AspectConstraints, FusionWeights
 from servio.discovery.intent import extract_business_intent
 from servio.discovery.tradeoffs import explain_alternatives
-from servio.core.models import AspectConstraints, FusionWeights
 from servio.retrieval.hybrid_ranker import HybridRanker
 from servio.retrieval.wordnet_scorer import WordNetScorer
 
@@ -68,8 +67,12 @@ def test_hard_rejections_are_excluded_and_tradeoffs_are_side_by_side(make_record
 def test_weighted_and_pareto_policies_remain_hard_filtered(make_record):
     wordnet = WordNetScorer(metric="wup", floor=0.45)
     ranker = HybridRanker(wordnet=wordnet, weights=FusionWeights(alpha=0.5, beta=0.3, gamma=0.2))
-    eligible = make_record(service_id="eligible", search_text="retrieve policies", compliance=("gdpr",))
-    ineligible = make_record(service_id="ineligible", search_text="retrieve policies", compliance=("soc2",))
+    eligible = make_record(
+        service_id="eligible", search_text="retrieve policies", compliance=("gdpr",)
+    )
+    ineligible = make_record(
+        service_id="ineligible", search_text="retrieve policies", compliance=("soc2",)
+    )
     constraints = AspectConstraints(required_compliance=["gdpr"])
     for policy in ("weighted", "pareto"):
         ranked, rejected = ranker.rank_with_rejections(

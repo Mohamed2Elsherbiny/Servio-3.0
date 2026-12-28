@@ -16,19 +16,21 @@ from __future__ import annotations
 import hashlib
 import re
 import threading
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import NAMESPACE_URL, uuid5
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
-
 from servio.core.exceptions import IndexingError, ServioError
-from servio.core.llm_adapter import EmbeddingProvider
-from servio.core.models import ServiceRecord
 from servio.retrieval.aspect_parser import aspects_summary
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from servio.core.llm_adapter import EmbeddingProvider
+    from servio.core.models import ServiceRecord
 
 VectorStoreMode = Literal["memory", "path", "server"]
 
@@ -56,7 +58,9 @@ def point_id_for(registry_id: str, service_id: str) -> str:
     return str(uuid5(_POINT_NAMESPACE, f"{registry_id}/{service_id}"))
 
 
-def build_collection_name(prefix: str, registry_id: str, embedding_name: str, dimension: int) -> str:
+def build_collection_name(
+    prefix: str, registry_id: str, embedding_name: str, dimension: int
+) -> str:
     """Build a deterministic, Qdrant-safe collection name scoped to registry + embedder."""
 
     raw = f"{prefix}_{registry_id}_{embedding_name}_{dimension}"
@@ -84,13 +88,17 @@ def build_service_search_text(record: ServiceRecord) -> str:
         parts.append(endpoint.searchable_text())
         parts.append(f"{endpoint.method} {endpoint.path}")
         for schema_field in (*endpoint.input_fields, *endpoint.output_fields):
-            parts.append(f"{schema_field.name.replace('_', ' ')} {schema_field.name} {schema_field.description}")
+            parts.append(
+                f"{schema_field.name.replace('_', ' ')} {schema_field.name} {schema_field.description}"
+            )
     aspects = record.aspects
     parts.append(
         f"authentication {aspects.authentication.value} data format {aspects.data_format.value} payload"
     )
     parts.append(
-        "idempotency idempotent enabled" if aspects.idempotency else "idempotency not idempotent disabled"
+        "idempotency idempotent enabled"
+        if aspects.idempotency
+        else "idempotency not idempotent disabled"
     )
     parts.append(f"rate limit {aspects.rate_limit} requests per minute quota")
     parts.append(f"{aspects.latency_tier.value} latency tier response time")
@@ -120,7 +128,9 @@ class QdrantVectorStore:
             try:
                 target.mkdir(parents=True, exist_ok=True)
             except OSError as exc:
-                raise IndexingError(f"Unable to create Qdrant data directory {target}: {exc}") from exc
+                raise IndexingError(
+                    f"Unable to create Qdrant data directory {target}: {exc}"
+                ) from exc
             self._client = QdrantClient(path=str(target), timeout=10)
         elif mode == "server":
             if not url:
@@ -144,7 +154,9 @@ class QdrantVectorStore:
     def collection_exists(self, collection: str) -> bool:
         """Return True when *collection* exists in Qdrant."""
 
-        return bool(self._call("collection_exists", lambda: self._client.collection_exists(collection)))
+        return bool(
+            self._call("collection_exists", lambda: self._client.collection_exists(collection))
+        )
 
     def ensure_collection(self, collection: str, dimension: int) -> None:
         """Create *collection* with cosine distance if missing; verify dimension if present."""
@@ -220,7 +232,9 @@ class QdrantVectorStore:
         self._call("upsert", _upsert)
         return len(points)
 
-    def search(self, collection: str, query_vector: Sequence[float], top_k: int) -> list[VectorSearchHit]:
+    def search(
+        self, collection: str, query_vector: Sequence[float], top_k: int
+    ) -> list[VectorSearchHit]:
         """Return the top-k cosine hits in *collection* sorted by descending similarity."""
 
         if top_k <= 0:
@@ -293,15 +307,21 @@ class QdrantVectorStore:
 class MultiRegistryVectorIndex:
     """Owns one Qdrant collection per registry and embeds/indexes their services."""
 
-    def __init__(self, store: QdrantVectorStore, *, collection_prefix: str = "servio_services") -> None:
+    def __init__(
+        self, store: QdrantVectorStore, *, collection_prefix: str = "servio_services"
+    ) -> None:
         self.store = store
         self.collection_prefix = collection_prefix
 
-    def collection_for(self, registry_id: str, embedding_provider: EmbeddingProvider, dimension: int | None = None) -> str:
+    def collection_for(
+        self, registry_id: str, embedding_provider: EmbeddingProvider, dimension: int | None = None
+    ) -> str:
         """Return the collection name for a registry under the given embedding provider."""
 
         resolved_dimension = dimension if dimension is not None else embedding_provider.dimension
-        return build_collection_name(self.collection_prefix, registry_id, embedding_provider.name, resolved_dimension)
+        return build_collection_name(
+            self.collection_prefix, registry_id, embedding_provider.name, resolved_dimension
+        )
 
     def index_registry(
         self,
@@ -338,7 +358,9 @@ class MultiRegistryVectorIndex:
         self.store.upsert_services(collection, records, vectors)
         return collection
 
-    def search(self, collection: str, query_vector: Sequence[float], top_k: int) -> list[VectorSearchHit]:
+    def search(
+        self, collection: str, query_vector: Sequence[float], top_k: int
+    ) -> list[VectorSearchHit]:
         """Search a single registry collection."""
 
         return self.store.search(collection, query_vector, top_k)

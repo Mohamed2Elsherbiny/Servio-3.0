@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
-
 from servio.core.exceptions import (
     AspectParseError,
     AspectSpecMismatchError,
@@ -30,6 +29,9 @@ from servio.retrieval.hybrid_ranker import HybridRanker, fuse_scores
 from servio.retrieval.vector_store import MultiRegistryVectorIndex, QdrantVectorStore
 from servio.retrieval.wordnet_scorer import WordNetScorer
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
 
 @pytest.fixture(scope="module")
 def wordnet() -> WordNetScorer:
@@ -47,7 +49,9 @@ def test_all_sample_aspect_specs_validate(settings, repo_root: Path) -> None:
     specs = {}
     for path in files:
         service_id = path.parent.name
-        aspect = load_aspect_spec(path, xsd_path=settings.aspect_schema_path, expected_service_id=service_id)
+        aspect = load_aspect_spec(
+            path, xsd_path=settings.aspect_schema_path, expected_service_id=service_id
+        )
         specs[service_id] = aspect
 
     ocr = specs["invoice-ocr"]
@@ -84,7 +88,9 @@ def test_aspect_xml_malformed_raises_parse_error(settings) -> None:
 
 
 def test_aspect_xml_xsd_violations_raise_validation_error(settings, repo_root: Path) -> None:
-    valid = (repo_root / "specs" / "sample_services" / "finance" / "invoice-ocr" / "aspects.xml").read_text()
+    valid = (
+        repo_root / "specs" / "sample_services" / "finance" / "invoice-ocr" / "aspects.xml"
+    ).read_text()
     xsd = settings.aspect_schema_path
 
     # Invalid enum value.
@@ -95,28 +101,37 @@ def test_aspect_xml_xsd_violations_raise_validation_error(settings, repo_root: P
 
     # Wrong element order (XSD sequence is strict).
     reordered = valid.replace('  <authentication type="oauth2"/>\n', "").replace(
-        '  <dataFormat primary="json"/>', '  <dataFormat primary="json"/>\n  <authentication type="oauth2"/>'
+        '  <dataFormat primary="json"/>',
+        '  <dataFormat primary="json"/>\n  <authentication type="oauth2"/>',
     )
     with pytest.raises(AspectValidationError):
         parse_aspect_xml(reordered, xsd_path=xsd)
 
     # Unknown extension element.
     with pytest.raises(AspectValidationError):
-        parse_aspect_xml(valid.replace("</aspects>", "  <custom>nope</custom>\n</aspects>"), xsd_path=xsd)
+        parse_aspect_xml(
+            valid.replace("</aspects>", "  <custom>nope</custom>\n</aspects>"), xsd_path=xsd
+        )
 
     # Missing required element.
     with pytest.raises(AspectValidationError):
-        parse_aspect_xml(valid.replace('  <rateLimit requestsPerMinute="120" burst="20"/>\n', ""), xsd_path=xsd)
+        parse_aspect_xml(
+            valid.replace('  <rateLimit requestsPerMinute="120" burst="20"/>\n', ""), xsd_path=xsd
+        )
 
     # Invalid attribute value.
     with pytest.raises(AspectValidationError):
-        parse_aspect_xml(valid.replace('requestsPerMinute="120"', 'requestsPerMinute="zero"'), xsd_path=xsd)
+        parse_aspect_xml(
+            valid.replace('requestsPerMinute="120"', 'requestsPerMinute="zero"'), xsd_path=xsd
+        )
 
 
 def test_aspect_xml_service_id_mismatch_raises(settings, repo_root: Path) -> None:
     path = repo_root / "specs" / "sample_services" / "finance" / "invoice-ocr" / "aspects.xml"
     with pytest.raises(AspectSpecMismatchError) as excinfo:
-        load_aspect_spec(path, xsd_path=settings.aspect_schema_path, expected_service_id="tax-id-validator")
+        load_aspect_spec(
+            path, xsd_path=settings.aspect_schema_path, expected_service_id="tax-id-validator"
+        )
     assert excinfo.value.details["actual_service_id"] == "invoice-ocr"
 
 
@@ -165,7 +180,9 @@ def test_wordnet_detailed_matches_expose_methods(wordnet: WordNetScorer) -> None
 
     # Derivational variant: WordNet does not link summary (noun) to summarize (verb);
     # the Porter-stem fallback does (summar / summari).
-    morph = wordnet.score_detailed("summarize invoice", "Condense the invoice into a concise summary")
+    morph = wordnet.score_detailed(
+        "summarize invoice", "Condense the invoice into a concise summary"
+    )
     morph_terms = {match.query_term: match for match in morph.matches}
     assert morph_terms["summarize"].matched_term == "summary"
     assert morph_terms["summarize"].method == "morphological"
@@ -254,20 +271,26 @@ def test_vector_index_is_disjoint_per_registry(settings, make_record) -> None:
     assert index.count(finance_collection) == 2
     assert index.count(engagement_collection) == 2
 
-    hits = index.search(finance_collection, embedder.embed_query("verify vat registration number"), top_k=5)
+    hits = index.search(
+        finance_collection, embedder.embed_query("verify vat registration number"), top_k=5
+    )
     assert [hit.service_id for hit in hits][0] == "tax-id-validator"
     assert {hit.service_id for hit in hits} == {"invoice-ocr", "tax-id-validator"}
     assert all(0.0 <= hit.score <= 1.0 for hit in hits)
     assert hits == sorted(hits, key=lambda hit: (-hit.score, hit.service_id))
 
-    hits = index.search(finance_collection, embedder.embed_query("uploaded invoice OCR text"), top_k=1)
+    hits = index.search(
+        finance_collection, embedder.embed_query("uploaded invoice OCR text"), top_k=1
+    )
     assert hits[0].service_id == "invoice-ocr"
 
     # Wrong registry for a record is rejected before touching Qdrant.
     with pytest.raises(IndexingError):
         index.index_registry("finance", engagement_records, embedder)
     with pytest.raises(IndexingError):
-        store.upsert_services(finance_collection, [finance_records[0], engagement_records[0]], [[0.0] * 128] * 2)
+        store.upsert_services(
+            finance_collection, [finance_records[0], engagement_records[0]], [[0.0] * 128] * 2
+        )
     with pytest.raises(IndexingError):
         store.search("does_not_exist", [0.0] * 128, 3)
     store.close()
@@ -302,7 +325,9 @@ def test_fusion_formula_and_weights_validation() -> None:
     weights = FusionWeights(alpha=0.55, beta=0.25, gamma=0.20)
     assert fuse_scores(1.0, 1.0, 1.0, weights) == 1.0
     assert fuse_scores(0.0, 0.0, 0.0, weights) == 0.0
-    assert fuse_scores(0.8, 0.4, 1.0, weights) == pytest.approx(0.55 * 0.8 + 0.25 * 0.4 + 0.20 * 1.0)
+    assert fuse_scores(0.8, 0.4, 1.0, weights) == pytest.approx(
+        0.55 * 0.8 + 0.25 * 0.4 + 0.20 * 1.0
+    )
     assert fuse_scores(2.0, -1.0, 5.0, weights) == pytest.approx(0.55 + 0.0 + 0.20)
     with pytest.raises(ValueError):
         FusionWeights(alpha=0.5, beta=0.2, gamma=0.2)
@@ -310,7 +335,9 @@ def test_fusion_formula_and_weights_validation() -> None:
         FusionWeights(alpha=-0.5, beta=1.0, gamma=0.5)
 
 
-def test_score_candidate_breakdown_is_consistent(settings, make_record, wordnet: WordNetScorer) -> None:
+def test_score_candidate_breakdown_is_consistent(
+    settings, make_record, wordnet: WordNetScorer
+) -> None:
     weights = FusionWeights(alpha=0.5, beta=0.3, gamma=0.2)
     ranker = HybridRanker(wordnet=wordnet, weights=weights)
     record = make_record(
@@ -320,7 +347,11 @@ def test_score_candidate_breakdown_is_consistent(settings, make_record, wordnet:
     )
     constraints = AspectConstraints(required_compliance=["gdpr"])
     candidate = ranker.score_candidate(
-        "validate tax ID", record, vector_score=0.8, constraints=constraints, matched_subtask_id="st-2"
+        "validate tax ID",
+        record,
+        vector_score=0.8,
+        constraints=constraints,
+        matched_subtask_id="st-2",
     )
     breakdown = candidate.score
     assert candidate.matched_subtask_id == "st-2"
@@ -336,7 +367,9 @@ def test_score_candidate_breakdown_is_consistent(settings, make_record, wordnet:
     assert "vector=" in breakdown.justification
 
 
-def test_hard_constraint_makes_candidate_rejected_before_ranking(settings, make_record, wordnet) -> None:
+def test_hard_constraint_makes_candidate_rejected_before_ranking(
+    settings, make_record, wordnet
+) -> None:
     weights = FusionWeights(alpha=0.55, beta=0.25, gamma=0.20)
     ranker = HybridRanker(wordnet=wordnet, weights=weights)
     legacy = make_record(
@@ -373,7 +406,11 @@ def test_hard_constraint_makes_candidate_rejected_before_ranking(settings, make_
 
     # top_k=1 returns only eligible candidates when at least one exists.
     only_top = ranker.rank(
-        "send an SMS alert", [legacy, modern], {"legacy-sms-gateway": 0.95, "alert-dispatcher": 0.40}, constraints, top_k=1
+        "send an SMS alert",
+        [legacy, modern],
+        {"legacy-sms-gateway": 0.95, "alert-dispatcher": 0.40},
+        constraints,
+        top_k=1,
     )
     assert [candidate.service_id for candidate in only_top] == ["alert-dispatcher"]
 
@@ -381,13 +418,21 @@ def test_hard_constraint_makes_candidate_rejected_before_ranking(settings, make_
 def test_soft_constraints_reduce_score_but_keep_eligibility(settings, make_record, wordnet) -> None:
     weights = FusionWeights(alpha=0.55, beta=0.25, gamma=0.20)
     ranker = HybridRanker(wordnet=wordnet, weights=weights)
-    record = make_record(service_id="json-service", data_format="json", idempotency=False, auth="oauth2", compliance=("gdpr",))
+    record = make_record(
+        service_id="json-service",
+        data_format="json",
+        idempotency=False,
+        auth="oauth2",
+        compliance=("gdpr",),
+    )
     constraints = AspectConstraints(
         preferred_data_format=DataFormat.JSON,
         require_idempotency=True,
         allowed_authentication=[AuthenticationType.OAUTH2],
     )
-    candidate = ranker.score_candidate("json service", record, vector_score=1.0, constraints=constraints)
+    candidate = ranker.score_candidate(
+        "json service", record, vector_score=1.0, constraints=constraints
+    )
     # 3 active constraints: format satisfied, idempotency unmet, authentication satisfied.
     assert candidate.score.aspect_score == pytest.approx(2 / 3, abs=1e-6)
     assert candidate.score.eligible is True
@@ -426,11 +471,23 @@ def test_evaluate_constraints_hard_and_soft_rules(make_record) -> None:
 
     # Latency tier ordering: low <= medium <= high.
     low_record = make_record(service_id="fast", latency_tier="low")
-    assert evaluate_constraints(AspectConstraints(max_latency_tier=LatencyTier.MEDIUM), low_record.aspects).eligible is True
-    assert evaluate_constraints(AspectConstraints(max_latency_tier=LatencyTier.LOW), record.aspects).eligible is False
+    assert (
+        evaluate_constraints(
+            AspectConstraints(max_latency_tier=LatencyTier.MEDIUM), low_record.aspects
+        ).eligible
+        is True
+    )
+    assert (
+        evaluate_constraints(
+            AspectConstraints(max_latency_tier=LatencyTier.LOW), record.aspects
+        ).eligible
+        is False
+    )
 
 
-def test_p2_weighted_and_pareto_policies_rank_only_feasible_candidates(settings, make_record, wordnet) -> None:
+def test_p2_weighted_and_pareto_policies_rank_only_feasible_candidates(
+    settings, make_record, wordnet
+) -> None:
     weights = FusionWeights(alpha=0.55, beta=0.25, gamma=0.20)
     ranker = HybridRanker(wordnet=wordnet, weights=weights)
     gdpr = make_record(

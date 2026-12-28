@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class EvidenceKind(str, Enum):
+class EvidenceKind(StrEnum):
     DECLARED = "declared"
     DOCUMENTED = "documented"
     OBSERVED = "observed"
@@ -72,7 +72,7 @@ class SelectionRecord(BaseModel):
     provenance: ProvenanceRecord
 
 
-class InfeasibilityCode(str, Enum):
+class InfeasibilityCode(StrEnum):
     HARD_CONSTRAINT_CONFLICT = "hard_constraint_conflict"
     NO_ELIGIBLE_CANDIDATE = "no_eligible_candidate"
     SCHEMA_INCOMPATIBLE = "schema_incompatible"

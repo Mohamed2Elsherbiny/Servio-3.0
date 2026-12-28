@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from servio.core.models import ScoredCandidate
 from servio.core.contracts import RejectionRecord
+from servio.core.models import ScoredCandidate
 
 
 class CandidateAlternative(BaseModel):
@@ -39,7 +39,11 @@ def explain_alternatives(
         record = candidate.service
         capability = record.capability
         cost = capability.operational.cost_per_request if capability is not None else None
-        latency = capability.operational.p95_latency_ms if capability is not None else record.aspects.p95_latency_ms
+        latency = (
+            capability.operational.p95_latency_ms
+            if capability is not None
+            else record.aspects.p95_latency_ms
+        )
         privacy = capability.governance.privacy_mode if capability is not None else None
         residency = capability.governance.data_residency if capability is not None else []
         limitations: list[str] = []

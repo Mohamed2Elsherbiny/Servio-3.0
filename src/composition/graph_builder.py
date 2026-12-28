@@ -17,11 +17,10 @@ import copy
 import heapq
 import math
 import re
-from collections.abc import Iterable, Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import networkx as nx
-
+from servio.aspects.models import capability_constraint_failures
 from servio.composition.aspect_weaver import AspectWeaver
 from servio.composition.schema_matcher import (
     FieldMatchCandidate,
@@ -29,7 +28,7 @@ from servio.composition.schema_matcher import (
     name_tokens,
     type_compatible,
 )
-from servio.core.config import Settings
+from servio.core.contracts import EvidenceKind, EvidenceRecord, ProvenanceRecord
 from servio.core.exceptions import (
     CompositionError,
     CompositionSearchError,
@@ -57,9 +56,12 @@ from servio.core.models import (
     WovenAspectKind,
     new_id,
 )
-from servio.aspects.models import capability_constraint_failures
-from servio.core.contracts import EvidenceKind, EvidenceRecord, ProvenanceRecord
 from servio.retrieval.aspect_parser import evaluate_constraints, evaluate_transition
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping, Sequence
+
+    from servio.core.config import Settings
 
 _RULE_PRIORITY: dict[str, int] = {
     "exact_name": 0,
@@ -114,7 +116,9 @@ class CompositionGraphBuilder:
         """Add a node; duplicate ids raise :class:`CompositionError`."""
 
         if node_id in self._graph:
-            raise CompositionError(f"duplicate plan node id '{node_id}'", details={"node_id": node_id})
+            raise CompositionError(
+                f"duplicate plan node id '{node_id}'", details={"node_id": node_id}
+            )
         self._graph.add_node(node_id)
 
     def has_node(self, node_id: str) -> bool:
@@ -158,7 +162,11 @@ class CompositionGraphBuilder:
         if source_node_id == target_node_id:
             raise CycleDetectedError(
                 f"self-loop edge {source_node_id} -> {target_node_id} is not allowed",
-                details={"source": source_node_id, "target": target_node_id, "cycle": [source_node_id, target_node_id]},
+                details={
+                    "source": source_node_id,
+                    "target": target_node_id,
+                    "cycle": [source_node_id, target_node_id],
+                },
             )
         if self._graph.has_edge(source_node_id, target_node_id):
             raise CompositionError(
@@ -278,7 +286,11 @@ class CompositionEngine:
                     *evaluate_constraints(constraints, candidate.service.aspects).hard_failures,
                     *capability_constraint_failures(candidate.service.capability, constraints),
                 ]
-                if candidate.score.eligible and not failures and candidate.service.service_id not in deduped:
+                if (
+                    candidate.score.eligible
+                    and not failures
+                    and candidate.service.service_id not in deduped
+                ):
                     deduped[candidate.service.service_id] = candidate
                 elif failures:
                     capability_rejections.append(
@@ -309,7 +321,9 @@ class CompositionEngine:
         start = tuple(0 for _ in range(node_count))
         # Round the priority so floating-point noise cannot reorder tied combinations;
         # ties then fall back to lexicographic candidate-index order (earlier sub-tasks first).
-        initial_score = -round(sum(eligible_lists[i][0].score.final_score for i in range(node_count)), 9)
+        initial_score = -round(
+            sum(eligible_lists[i][0].score.final_score for i in range(node_count)), 9
+        )
         heap: list[tuple[float, tuple[int, ...]]] = [(initial_score, start)]
         visited: set[tuple[int, ...]] = {start}
         rejected: list[RejectedAttempt] = list(capability_rejections)
@@ -332,8 +346,7 @@ class CompositionEngine:
                     planner_mode=planner_mode,
                     prior_rejections=list(rejected[:_MAX_PLAN_REJECTIONS]),
                     fallback_lists={
-                        subtasks[index].id: eligible_lists[index]
-                        for index in range(node_count)
+                        subtasks[index].id: eligible_lists[index] for index in range(node_count)
                     },
                 )
             except _AttemptRejected as rejection:
@@ -381,7 +394,11 @@ class CompositionEngine:
                     continue
                 visited.add(next_tuple)
                 next_score = -round(
-                    sum(eligible_lists[j][next_tuple[j]].score.final_score for j in range(node_count)), 9
+                    sum(
+                        eligible_lists[j][next_tuple[j]].score.final_score
+                        for j in range(node_count)
+                    ),
+                    9,
                 )
                 heapq.heappush(heap, (next_score, next_tuple))
 
@@ -420,7 +437,9 @@ class CompositionEngine:
         fallback_lists: Mapping[str, Sequence[ScoredCandidate]],
     ) -> CompositionPlan:
         seen_services = [candidate.service.service_id for candidate in combo]
-        duplicates = sorted({service_id for service_id in seen_services if seen_services.count(service_id) > 1})
+        duplicates = sorted(
+            {service_id for service_id in seen_services if seen_services.count(service_id) > 1}
+        )
         if duplicates:
             raise _AttemptRejected(
                 "duplicate_service",
@@ -489,9 +508,14 @@ class CompositionEngine:
             return not graph.would_create_cycle(source_id, target_id)
 
         def record_mapping(
-            source_node: PlanNode, candidate_match: FieldMatchCandidate, target_node: PlanNode, target_field: FieldSpec
+            source_node: PlanNode,
+            candidate_match: FieldMatchCandidate,
+            target_node: PlanNode,
+            target_field: FieldSpec,
         ) -> None:
-            mapping = self.matcher.make_mapping(source_node.id, target_node.id, candidate_match, target_field)
+            mapping = self.matcher.make_mapping(
+                source_node.id, target_node.id, candidate_match, target_field
+            )
             key = (source_node.id, target_node.id)
             if key not in edge_mappings:
                 edge_mappings[key] = []
@@ -503,10 +527,12 @@ class CompositionEngine:
         unresolved: list[str] = []
 
         for target_index, target_node in enumerate(drafts):
-            ordered_fields = sorted(target_node.input_fields, key=lambda spec: (not spec.required))
+            ordered_fields = sorted(target_node.input_fields, key=lambda spec: not spec.required)
             for field in ordered_fields:
                 caller_hinted = field.path in caller_input_keys or field.name in caller_input_keys
-                external_allowed = caller_hinted or field.name in self.settings.external_binding_fields
+                external_allowed = (
+                    caller_hinted or field.name in self.settings.external_binding_fields
+                )
                 semantic_forward = self._semantic_candidates(
                     field, target_index, target_node, drafts, allow_backward=False
                 )
@@ -620,7 +646,11 @@ class CompositionEngine:
             target_node = final_by_id[key[1]]
             edge_id = f"e{edge_index}"
             mismatches = evaluate_transition(source_node.aspects, target_node.aspects)
-            hard = [mismatch for mismatch in mismatches if mismatch.severity == MismatchSeverity.HARD_CONFLICT]
+            hard = [
+                mismatch
+                for mismatch in mismatches
+                if mismatch.severity == MismatchSeverity.HARD_CONFLICT
+            ]
             if hard:
                 details = "; ".join(
                     f"{mismatch.code.value}: {mismatch.description}" for mismatch in hard
@@ -685,7 +715,9 @@ class CompositionEngine:
                             )
                         )
                 else:
-                    constraint_key = "preferred_data_format" if "data_format" in item else "constraint"
+                    constraint_key = (
+                        "preferred_data_format" if "data_format" in item else "constraint"
+                    )
                     unmet.append(
                         UnmetConstraint(
                             constraint=constraint_key,
@@ -697,10 +729,16 @@ class CompositionEngine:
 
         execution_order = graph.execution_levels()
         mean_candidate = sum(node.candidate_score for node in final_nodes) / len(final_nodes)
-        mapping_confidences = [mapping.confidence for edge in plan_edges for mapping in edge.mappings]
-        mean_mapping = sum(mapping_confidences) / len(mapping_confidences) if mapping_confidences else 1.0
+        mapping_confidences = [
+            mapping.confidence for edge in plan_edges for mapping in edge.mappings
+        ]
+        mean_mapping = (
+            sum(mapping_confidences) / len(mapping_confidences) if mapping_confidences else 1.0
+        )
         penalty = min(0.2, 0.02 * len(woven_aspects) + 0.01 * len(unmet))
-        confidence = round(max(0.0, min(1.0, 0.6 * mean_candidate + 0.4 * mean_mapping - penalty)), 4)
+        confidence = round(
+            max(0.0, min(1.0, 0.6 * mean_candidate + 0.4 * mean_mapping - penalty)), 4
+        )
 
         return CompositionPlan(
             plan_id=new_id("plan"),
@@ -725,7 +763,9 @@ class CompositionEngine:
     ) -> tuple[EndpointSpec, list[FieldSpec], list[FieldSpec]]:
         """Choose the operation that best matches *subtask* and flatten its I/O schemas."""
 
-        subtask_tokens = set(name_tokens(subtask.description + " " + subtask.action + " " + subtask.obj))
+        subtask_tokens = set(
+            name_tokens(subtask.description + " " + subtask.action + " " + subtask.obj)
+        )
         best_endpoint = service.endpoints[0]
         best_score = -1
         for endpoint in service.endpoints:
@@ -739,12 +779,16 @@ class CompositionEngine:
         input_fields = (
             list(best_endpoint.input_fields)
             if best_endpoint.input_fields
-            else self.matcher.flatten(best_endpoint.input_schema, context=f"{context} request schema")
+            else self.matcher.flatten(
+                best_endpoint.input_schema, context=f"{context} request schema"
+            )
         )
         output_fields = (
             list(best_endpoint.output_fields)
             if best_endpoint.output_fields
-            else self.matcher.flatten(best_endpoint.output_schema, context=f"{context} response schema")
+            else self.matcher.flatten(
+                best_endpoint.output_schema, context=f"{context} response schema"
+            )
         )
         return best_endpoint, input_fields, output_fields
 
@@ -796,13 +840,21 @@ class CompositionEngine:
             if not allow_backward and source_index >= target_index:
                 continue
             for field_index, source_field in enumerate(source_node.output_fields):
-                matches = self.matcher.match_candidates(target_field, [source_field], include_type_fallback=False)
+                matches = self.matcher.match_candidates(
+                    target_field, [source_field], include_type_fallback=False
+                )
                 if not matches:
                     continue
                 match = matches[0]
                 direction = 0 if source_index < target_index else 1
                 distance = abs(source_index - target_index)
-                sort_key = (_RULE_PRIORITY[match.rule], -match.confidence, direction, distance, field_index)
+                sort_key = (
+                    _RULE_PRIORITY[match.rule],
+                    -match.confidence,
+                    direction,
+                    distance,
+                    field_index,
+                )
                 ranked.append((sort_key, source_node, match))
         ranked.sort(key=lambda item: item[0])
         return [(source_node, match) for _, source_node, match in ranked]

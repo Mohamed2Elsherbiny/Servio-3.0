@@ -27,17 +27,16 @@ import json
 import re
 import time
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, date, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 import httpx
 import networkx as nx
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 from lxml import etree
-
+from servio.aspects.models import capability_constraint_failures
 from servio.composition.schema_matcher import (
     cast_value,
     flatten_schema_fields,
@@ -46,13 +45,11 @@ from servio.composition.schema_matcher import (
     type_compatible,
     write_path,
 )
-from servio.aspects.models import capability_constraint_failures
-from servio.core.config import Settings
 from servio.core.contracts import RuntimeFeedbackRecord
 from servio.core.exceptions import (
     CircuitBreakerOpenError,
-    ExecutionError,
     ExecutionCheckpointNotFoundError,
+    ExecutionError,
     ExecutionInputError,
     MissingCredentialError,
     PlanValidationError,
@@ -62,8 +59,8 @@ from servio.core.models import (
     AuthenticationType,
     CompositionPlan,
     DataFormat,
-    ExecutionResult,
     ExecutionCheckpoint,
+    ExecutionResult,
     FieldSpec,
     NodeTrace,
     PlanEdge,
@@ -77,7 +74,12 @@ from servio.retrieval.aspect_parser import evaluate_constraints
 from servio.runtime.feedback import RuntimeFeedbackStore
 from servio.runtime.policy import PolicyDecision, validate_execution_policy
 
-_MOCK_BASE_DATETIME = datetime(2026, 1, 1, tzinfo=timezone.utc)
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from servio.core.config import Settings
+
+_MOCK_BASE_DATETIME = datetime(2026, 1, 1, tzinfo=UTC)
 _MOCK_BASE_DATE = date(2026, 1, 1)
 _XML_TAG_INVALID_RE = re.compile(r"[^A-Za-z0-9_.-]")
 
@@ -168,7 +170,9 @@ def decode_xml_payload(raw: bytes, *, root_tag: str | None = None) -> dict[str, 
     """Decode an XML document (XXE-safe parser) into a JSON-like dict."""
 
     if b"<!doctype" in raw.lower() or b"<!entity" in raw.lower():
-        raise ExecutionError("XML payload contains a DOCTYPE or ENTITY declaration, which is not allowed")
+        raise ExecutionError(
+            "XML payload contains a DOCTYPE or ENTITY declaration, which is not allowed"
+        )
     parser = etree.XMLParser(
         resolve_entities=False,
         no_network=True,
@@ -198,7 +202,7 @@ def decode_xml_payload(raw: bytes, *, root_tag: str | None = None) -> dict[str, 
 def mock_value_for_field(field: FieldSpec, *, service_id: str, operation_id: str) -> Any:
     """Generate a deterministic, schema-valid mock value for one flattened field."""
 
-    digest = hashlib.sha256(f"{service_id}:{operation_id}:{field.path}".encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(f"{service_id}:{operation_id}:{field.path}".encode()).hexdigest()
     seed = int(digest[:6], 16)
     short = digest[:4]
 
@@ -286,7 +290,9 @@ def _value_matches_field_type(value: Any, field: FieldSpec) -> bool:
     return False
 
 
-def generate_mock_payload(node: PlanNode, request_payload: Mapping[str, Any] | None = None) -> dict[str, Any]:
+def generate_mock_payload(
+    node: PlanNode, request_payload: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
     """Build a deterministic mock response for *node* from its output fields.
 
     Output fields that share a path with a supplied *request_payload* field of a compatible
@@ -312,7 +318,9 @@ def generate_mock_payload(node: PlanNode, request_payload: Mapping[str, Any] | N
                     value = copy.deepcopy(candidate_value)
                     echoed = True
         if not echoed:
-            value = mock_value_for_field(f, service_id=node.service_id, operation_id=node.operation_id)
+            value = mock_value_for_field(
+                f, service_id=node.service_id, operation_id=node.operation_id
+            )
         write_path(payload, f.path, value)
     return payload
 
@@ -334,7 +342,9 @@ def _lookup_input(inputs: Mapping[str, Any], path: str) -> tuple[bool, Any]:
 class PlanExecutor:
     """Executes :class:`CompositionPlan` objects level by level."""
 
-    def __init__(self, settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(
+        self, settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None
+    ) -> None:
         self.settings = settings
         # Optional transport override (tests / custom TLS/proxy setups); real calls use http(s).
         self._transport = transport
@@ -405,7 +415,7 @@ class PlanExecutor:
                 node_scoped_woven[woven.target_node_id].append(woven)
 
         outputs: dict[str, dict[str, Any]] = copy.deepcopy(checkpoint.outputs)
-        status_by_node: dict[str, str] = {node_id: "succeeded" for node_id in checkpoint.completed_node_ids}
+        status_by_node: dict[str, str] = dict.fromkeys(checkpoint.completed_node_ids, "succeeded")
         traces_by_node: dict[str, NodeTrace] = dict(checkpoint.traces)
         traces_in_order: list[NodeTrace] = []
 
@@ -417,7 +427,9 @@ class PlanExecutor:
         try:
             for level in plan.execution_order:
                 level_nodes = [nodes_by_id[node_id] for node_id in level.node_ids]
-                active_nodes = [node for node in level_nodes if node.id not in checkpoint.completed_node_ids]
+                active_nodes = [
+                    node for node in level_nodes if node.id not in checkpoint.completed_node_ids
+                ]
                 results = await asyncio.gather(
                     *(
                         self._execute_single(
@@ -437,7 +449,9 @@ class PlanExecutor:
                         for node in active_nodes
                     )
                 )
-                traces_for_active = dict(zip((node.id for node in active_nodes), results, strict=True))
+                traces_for_active = dict(
+                    zip((node.id for node in active_nodes), results, strict=True)
+                )
                 for node in level_nodes:
                     if node.id in checkpoint.completed_node_ids:
                         trace = checkpoint.traces[node.id].model_copy(
@@ -464,7 +478,8 @@ class PlanExecutor:
         error: str | None = None
         if failed:
             error = "; ".join(
-                f"node {trace.node_id} ({trace.service_id}) failed: {trace.error}" for trace in failed[:3]
+                f"node {trace.node_id} ({trace.service_id}) failed: {trace.error}"
+                for trace in failed[:3]
             )
 
         final_outputs: dict[str, dict[str, Any]] = {}
@@ -525,7 +540,8 @@ class PlanExecutor:
                 "service_id": service_id,
                 "retry_after_seconds": max(
                     0.0,
-                    self.settings.circuit_breaker_reset_seconds - (time.monotonic() - state.opened_at),
+                    self.settings.circuit_breaker_reset_seconds
+                    - (time.monotonic() - state.opened_at),
                 ),
             },
         )
@@ -555,20 +571,28 @@ class PlanExecutor:
                 )
             for node_id in level.node_ids:
                 if node_id not in known:
-                    raise PlanValidationError(f"plan '{plan.plan_id}' execution_order references unknown node '{node_id}'")
+                    raise PlanValidationError(
+                        f"plan '{plan.plan_id}' execution_order references unknown node '{node_id}'"
+                    )
                 if node_id in level_of:
-                    raise PlanValidationError(f"plan '{plan.plan_id}' lists node '{node_id}' in multiple execution levels")
+                    raise PlanValidationError(
+                        f"plan '{plan.plan_id}' lists node '{node_id}' in multiple execution levels"
+                    )
                 level_of[node_id] = level.level
         if set(level_of) != known:
             missing = sorted(known - set(level_of))
-            raise PlanValidationError(f"plan '{plan.plan_id}' execution_order is missing nodes: {missing}")
+            raise PlanValidationError(
+                f"plan '{plan.plan_id}' execution_order is missing nodes: {missing}"
+            )
 
         graph: nx.DiGraph = nx.DiGraph()
         graph.add_nodes_from(node_ids)
         seen_edge_ids: set[str] = set()
         for edge in plan.edges:
             if edge.id in seen_edge_ids:
-                raise PlanValidationError(f"plan '{plan.plan_id}' has duplicate edge id '{edge.id}'")
+                raise PlanValidationError(
+                    f"plan '{plan.plan_id}' has duplicate edge id '{edge.id}'"
+                )
             seen_edge_ids.add(edge.id)
             if edge.source_node_id not in known or edge.target_node_id not in known:
                 raise PlanValidationError(
@@ -576,7 +600,9 @@ class PlanExecutor:
                     f"({edge.source_node_id} -> {edge.target_node_id})"
                 )
             if not edge.mappings:
-                raise PlanValidationError(f"plan '{plan.plan_id}' edge '{edge.id}' has no field mappings")
+                raise PlanValidationError(
+                    f"plan '{plan.plan_id}' edge '{edge.id}' has no field mappings"
+                )
             graph.add_edge(edge.source_node_id, edge.target_node_id)
         if not nx.is_directed_acyclic_graph(graph):
             found = nx.find_cycle(graph)
@@ -610,7 +636,10 @@ class PlanExecutor:
                 )
 
         for node in plan.nodes:
-            for label, schema in (("input_schema", node.input_schema), ("output_schema", node.output_schema)):
+            for label, schema in (
+                ("input_schema", node.input_schema),
+                ("output_schema", node.output_schema),
+            ):
                 try:
                     Draft202012Validator.check_schema(schema)
                 except SchemaError as exc:
@@ -647,8 +676,12 @@ class PlanExecutor:
 
         nodes_by_id = {node.id: node for node in plan.nodes}
         for edge in plan.edges:
-            source_fields = {field.path: field for field in nodes_by_id[edge.source_node_id].output_fields}
-            target_fields = {field.path: field for field in nodes_by_id[edge.target_node_id].input_fields}
+            source_fields = {
+                field.path: field for field in nodes_by_id[edge.source_node_id].output_fields
+            }
+            target_fields = {
+                field.path: field for field in nodes_by_id[edge.target_node_id].input_fields
+            }
             for mapping in edge.mappings:
                 source = source_fields.get(mapping.source_path)
                 target = target_fields.get(mapping.target_path)
@@ -665,10 +698,16 @@ class PlanExecutor:
                 if source.type != mapping.source_type or target.type != mapping.target_type:
                     raise PlanValidationError(
                         f"plan '{plan.plan_id}' edge '{edge.id}' mapping types do not match declared fields",
-                        details={"code": "schema_incompatible", "source_path": source.path, "target_path": target.path},
+                        details={
+                            "code": "schema_incompatible",
+                            "source_path": source.path,
+                            "target_path": target.path,
+                        },
                     )
                 compatible, needs_cast = type_compatible(source.type, target.type)
-                if not compatible or (needs_cast and mapping.transform not in {"cast", "cast_and_rename"}):
+                if not compatible or (
+                    needs_cast and mapping.transform not in {"cast", "cast_and_rename"}
+                ):
                     raise PlanValidationError(
                         f"plan '{plan.plan_id}' edge '{edge.id}' maps incompatible field types "
                         f"{source.type} -> {target.type}",
@@ -698,10 +737,16 @@ class PlanExecutor:
                         "failures": failures,
                     },
                 )
-            if node.capability is not None and node.capability.operational.cost_per_request is not None:
+            if (
+                node.capability is not None
+                and node.capability.operational.cost_per_request is not None
+            ):
                 total_cost += node.capability.operational.cost_per_request
 
-        if plan.constraints.max_total_cost is not None and total_cost > plan.constraints.max_total_cost:
+        if (
+            plan.constraints.max_total_cost is not None
+            and total_cost > plan.constraints.max_total_cost
+        ):
             raise PlanValidationError(
                 f"plan '{plan.plan_id}' estimated cost {total_cost} exceeds total budget "
                 f"{plan.constraints.max_total_cost}",
@@ -743,7 +788,8 @@ class PlanExecutor:
 
         if missing_credentials:
             raise MissingCredentialError(
-                "real execution requires credentials that are not configured: " + "; ".join(missing_credentials),
+                "real execution requires credentials that are not configured: "
+                + "; ".join(missing_credentials),
                 details={"missing_credentials": missing_credentials},
             )
         if unsupported:
@@ -768,7 +814,9 @@ class PlanExecutor:
                 if binding.value is not None:
                     continue
                 if binding.required:
-                    missing_inputs.append(f"'{binding.target_path}' for node {node.id} ({node.service_id})")
+                    missing_inputs.append(
+                        f"'{binding.target_path}' for node {node.id} ({node.service_id})"
+                    )
             for f in node.input_fields:
                 if not f.required or f.has_default:
                     continue
@@ -874,7 +922,11 @@ class PlanExecutor:
         )
 
         failed_upstream = sorted(
-            {edge.source_node_id for edge in incoming_edges if status_by_node.get(edge.source_node_id) != "succeeded"}
+            {
+                edge.source_node_id
+                for edge in incoming_edges
+                if status_by_node.get(edge.source_node_id) != "succeeded"
+            }
         )
         if failed_upstream:
             duration_ms = round(max(0.0, (time.perf_counter() - start_perf) * 1000), 3)
@@ -909,11 +961,15 @@ class PlanExecutor:
             )
             if dry_run:
                 response_payload = generate_mock_payload(node, payload)
-                self._validate_payload(node.output_schema, response_payload, node=node, direction="output")
+                self._validate_payload(
+                    node.output_schema, response_payload, node=node, direction="output"
+                )
                 status = "succeeded"
             else:
                 if http_client is None:  # pragma: no cover - guarded by execute()
-                    raise ExecutionError("internal error: HTTP client is not initialised for real execution")
+                    raise ExecutionError(
+                        "internal error: HTTP client is not initialised for real execution"
+                    )
                 (
                     response_payload,
                     http_status,
@@ -930,9 +986,13 @@ class PlanExecutor:
                 for failed_service in failed_services:
                     self._record_transient_failure(failed_service)
                 self._record_service_success(executed_node.service_id)
-                request_url = executed_node.base_url.rstrip("/") + "/" + executed_node.path.lstrip("/")
+                request_url = (
+                    executed_node.base_url.rstrip("/") + "/" + executed_node.path.lstrip("/")
+                )
                 if fallback_from is not None:
-                    adaptations.append(f"runtime fallback: {fallback_from} -> {executed_node.service_id}")
+                    adaptations.append(
+                        f"runtime fallback: {fallback_from} -> {executed_node.service_id}"
+                    )
                 status = "succeeded"
         except Exception as exc:  # noqa: BLE001 - every node failure must become a trace record
             response_payload = None
@@ -1041,13 +1101,18 @@ class PlanExecutor:
                 f"cannot synthesize dry-run input '{path}' for node {node.id} ({node.service_id}): "
                 "field metadata is missing from input_fields"
             )
-        return mock_value_for_field(field, service_id=node.service_id, operation_id=node.operation_id)
+        return mock_value_for_field(
+            field, service_id=node.service_id, operation_id=node.operation_id
+        )
 
     def _validate_payload(
         self, schema: dict[str, Any], payload: dict[str, Any], *, node: PlanNode, direction: str
     ) -> None:
         validator = Draft202012Validator(schema)
-        errors = sorted(validator.iter_errors(payload), key=lambda err: ([str(part) for part in err.absolute_path], err.message))
+        errors = sorted(
+            validator.iter_errors(payload),
+            key=lambda err: ([str(part) for part in err.absolute_path], err.message),
+        )
         if not errors:
             return
         first = errors[0]
@@ -1087,7 +1152,9 @@ class PlanExecutor:
                     f"node {node.id} ({node.service_id}) requires jwt; set SERVIO_AUTH_JWT_TOKEN"
                 )
             return {"Authorization": f"Bearer {self.settings.auth_jwt_token.get_secret_value()}"}
-        raise MissingCredentialError(f"unsupported authentication type '{auth.value}' on node {node.id}")
+        raise MissingCredentialError(
+            f"unsupported authentication type '{auth.value}' on node {node.id}"
+        )
 
     async def _call_real_with_fallback(
         self,
@@ -1228,19 +1295,27 @@ class PlanExecutor:
         }
         headers.update(self._auth_headers(node))
 
-        has_idempotency_guard = any(woven.kind == WovenAspectKind.IDEMPOTENCY_GUARD for woven in active_woven)
+        has_idempotency_guard = any(
+            woven.kind == WovenAspectKind.IDEMPOTENCY_GUARD for woven in active_woven
+        )
         if has_idempotency_guard:
-            guard = next(woven for woven in active_woven if woven.kind == WovenAspectKind.IDEMPOTENCY_GUARD)
+            guard = next(
+                woven for woven in active_woven if woven.kind == WovenAspectKind.IDEMPOTENCY_GUARD
+            )
             header_name = str(guard.config.get("key_header") or node.aspects.idempotency_key_header)
             canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
-            key = hashlib.sha256(f"{plan.plan_id}:{node.id}:{canonical}".encode("utf-8")).hexdigest()
+            key = hashlib.sha256(f"{plan.plan_id}:{node.id}:{canonical}".encode()).hexdigest()
             headers[header_name] = key
 
         timeout_seconds = self.settings.execution_timeout_seconds
-        timeout_guard = next((w for w in active_woven if w.kind == WovenAspectKind.TIMEOUT_BUDGET), None)
+        timeout_guard = next(
+            (w for w in active_woven if w.kind == WovenAspectKind.TIMEOUT_BUDGET), None
+        )
         if timeout_guard is not None:
             try:
-                timeout_seconds = float(timeout_guard.config.get("timeout_seconds", timeout_seconds))
+                timeout_seconds = float(
+                    timeout_guard.config.get("timeout_seconds", timeout_seconds)
+                )
             except (TypeError, ValueError) as exc:
                 raise ExecutionError(
                     f"node {node.id} has an invalid timeout_budget config: {timeout_guard.config.get('timeout_seconds')!r}"
@@ -1258,7 +1333,11 @@ class PlanExecutor:
                 f"node {node.id} ({node.service_id}) uses unsupported data_format '{data_format.value}'"
             )
 
-        attempts = self.settings.http_max_attempts if (node.aspects.idempotency or has_idempotency_guard) else 1
+        attempts = (
+            self.settings.http_max_attempts
+            if (node.aspects.idempotency or has_idempotency_guard)
+            else 1
+        )
         response: httpx.Response | None = None
         last_transport_error: Exception | None = None
         for attempt in range(1, attempts + 1):
@@ -1303,8 +1382,7 @@ class PlanExecutor:
             return {}
         looks_xml = text.lstrip().startswith("<")
         if "xml" in content_type or (looks_xml and "json" not in content_type):
-            decoded = decode_xml_payload(response.content)
-            return decoded
+            return decode_xml_payload(response.content)
         try:
             data = response.json()
         except ValueError as exc:

@@ -7,11 +7,9 @@ inputs without introducing a dedicated graph or service database.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-
 from servio.aspects.models import (
     CapabilityModel,
     CompatibilityAspect,
@@ -20,6 +18,9 @@ from servio.aspects.models import (
     OperationalAspect,
 )
 from servio.core.contracts import EvidenceKind, EvidenceRecord
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class MCPDescriptor(BaseModel):
@@ -141,7 +142,9 @@ def import_rest_descriptor(document: Mapping[str, Any], *, source: str) -> Capab
         ),
         compatibility=CompatibilityAspect(
             api_version=descriptor.openapi_version,
-            protocol=descriptor.base_url.split(":", 1)[0] if ":" in descriptor.base_url else "https",
+            protocol=descriptor.base_url.split(":", 1)[0]
+            if ":" in descriptor.base_url
+            else "https",
             supported_schemas=["json-schema"],
             evidence=evidence,
         ),

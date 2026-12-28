@@ -8,19 +8,23 @@ policy and one execution path.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
 
 from servio.composition.executor import PlanExecutor
 from servio.composition.graph_builder import CompositionEngine
-from servio.composition.schema_matcher import SchemaMatcher
-from servio.core.config import Settings
-from servio.core.models import (
-    AspectConstraints,
-    CompositionPlan,
-    ExecutionResult,
-    ScoredCandidate,
-    SubTask,
-)
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from servio.composition.schema_matcher import SchemaMatcher
+    from servio.core.config import Settings
+    from servio.core.models import (
+        AspectConstraints,
+        CompositionPlan,
+        ExecutionResult,
+        ScoredCandidate,
+        SubTask,
+    )
 
 
 class ComposerAgent:

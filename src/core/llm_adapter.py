@@ -20,13 +20,10 @@ import logging
 import math
 import re
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
-
-from servio.core.config import Settings
 from servio.core.exceptions import (
     EmbeddingError,
     LLMProviderError,
@@ -35,6 +32,11 @@ from servio.core.exceptions import (
     ProviderError,
     ProviderUnavailableError,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from servio.core.config import Settings
 
 logger = logging.getLogger("servio.llm")
 
@@ -122,9 +124,12 @@ class HashingEmbeddingProvider(EmbeddingProvider):
 
     def _features(self, text: str) -> list[tuple[str, float]]:
         tokens = _WORD_RE.findall(text.lower())
-        features: list[tuple[str, float]] = [(f"w:{token}", self._UNIGRAM_WEIGHT) for token in tokens]
+        features: list[tuple[str, float]] = [
+            (f"w:{token}", self._UNIGRAM_WEIGHT) for token in tokens
+        ]
         features.extend(
-            (f"b:{left}_{right}", self._BIGRAM_WEIGHT) for left, right in zip(tokens, tokens[1:], strict=False)
+            (f"b:{left}_{right}", self._BIGRAM_WEIGHT)
+            for left, right in zip(tokens, tokens[1:], strict=False)
         )
         for token in tokens:
             if len(token) >= 4:
@@ -146,7 +151,9 @@ class HashingEmbeddingProvider(EmbeddingProvider):
         return [self._embed(str(text)) for text in texts]
 
 
-def _validate_embedding_payload(payload: Any, expected_count: int, *, provider: str) -> list[list[float]]:
+def _validate_embedding_payload(
+    payload: Any, expected_count: int, *, provider: str
+) -> list[list[float]]:
     """Validate an embedding response body and return ``list[list[float]]``."""
 
     if not isinstance(payload, dict) or not isinstance(payload.get("embeddings"), list):
@@ -158,9 +165,15 @@ def _validate_embedding_payload(payload: Any, expected_count: int, *, provider: 
         )
     vectors: list[list[float]] = []
     for position, raw in enumerate(raw_embeddings):
-        if not isinstance(raw, list) or not raw or not all(isinstance(value, (int, float)) for value in raw):
+        if (
+            not isinstance(raw, list)
+            or not raw
+            or not all(isinstance(value, (int, float)) for value in raw)
+        ):
             raise EmbeddingError(f"{provider} returned a malformed embedding at index {position}")
-        vectors.append(_zero_safe_normalize([float(value) for value in raw], seed=f"{provider}:{position}"))
+        vectors.append(
+            _zero_safe_normalize([float(value) for value in raw], seed=f"{provider}:{position}")
+        )
     return vectors
 
 
@@ -195,7 +208,9 @@ class OllamaEmbeddingProvider(EmbeddingProvider):
         try:
             response = self._client.post(url, json={"model": self._model, "input": text_list})
         except httpx.HTTPError as exc:
-            raise EmbeddingError(f"Ollama embedding request to {url} failed: {type(exc).__name__}: {exc}") from exc
+            raise EmbeddingError(
+                f"Ollama embedding request to {url} failed: {type(exc).__name__}: {exc}"
+            ) from exc
         if response.status_code >= 400:
             raise EmbeddingError(
                 f"Ollama embedding request to {url} returned HTTP {response.status_code}: {response.text[:300]}"
@@ -203,8 +218,12 @@ class OllamaEmbeddingProvider(EmbeddingProvider):
         try:
             payload = response.json()
         except ValueError as exc:
-            raise EmbeddingError(f"Ollama embedding endpoint {url} returned non-JSON content") from exc
-        vectors = _validate_embedding_payload(payload, len(text_list), provider=f"Ollama ({self._model})")
+            raise EmbeddingError(
+                f"Ollama embedding endpoint {url} returned non-JSON content"
+            ) from exc
+        vectors = _validate_embedding_payload(
+            payload, len(text_list), provider=f"Ollama ({self._model})"
+        )
         self._dimension = len(vectors[0])
         return vectors
 
@@ -215,7 +234,15 @@ class OllamaEmbeddingProvider(EmbeddingProvider):
 class OpenAICompatibleEmbeddingProvider(EmbeddingProvider):
     """Explicit opt-in embedding provider for OpenAI-compatible ``/embeddings`` endpoints."""
 
-    def __init__(self, *, base_url: str, api_key: str, model: str, expected_dimension: int, timeout: float = 30.0) -> None:
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        api_key: str,
+        model: str,
+        expected_dimension: int,
+        timeout: float = 30.0,
+    ) -> None:
         if not base_url or not api_key or not model:
             raise ProviderConfigurationError(
                 "OpenAI-compatible embeddings require base_url, api_key and model to be configured explicitly"
@@ -248,7 +275,9 @@ class OpenAICompatibleEmbeddingProvider(EmbeddingProvider):
         try:
             response = self._client.post(url, json={"model": self._model, "input": text_list})
         except httpx.HTTPError as exc:
-            raise EmbeddingError(f"OpenAI-compatible embedding request to {url} failed: {type(exc).__name__}: {exc}") from exc
+            raise EmbeddingError(
+                f"OpenAI-compatible embedding request to {url} failed: {type(exc).__name__}: {exc}"
+            ) from exc
         if response.status_code >= 400:
             raise EmbeddingError(
                 f"OpenAI-compatible embedding request to {url} returned HTTP {response.status_code}: {response.text[:300]}"
@@ -256,10 +285,14 @@ class OpenAICompatibleEmbeddingProvider(EmbeddingProvider):
         try:
             payload = response.json()
         except ValueError as exc:
-            raise EmbeddingError(f"OpenAI-compatible embedding endpoint {url} returned non-JSON content") from exc
+            raise EmbeddingError(
+                f"OpenAI-compatible embedding endpoint {url} returned non-JSON content"
+            ) from exc
         if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
             raise EmbeddingError("OpenAI-compatible embedding response is missing the 'data' list")
-        ordered = sorted(payload["data"], key=lambda item: item.get("index", 0) if isinstance(item, dict) else 0)
+        ordered = sorted(
+            payload["data"], key=lambda item: item.get("index", 0) if isinstance(item, dict) else 0
+        )
         vectors = _validate_embedding_payload(
             {"embeddings": [item.get("embedding") for item in ordered if isinstance(item, dict)]},
             len(text_list),
@@ -310,7 +343,9 @@ class SentenceTransformerEmbeddingProvider(EmbeddingProvider):
         try:
             raw = self._model.encode(text_list, normalize_embeddings=True)
         except Exception as exc:  # pragma: no cover - depends on local model runtime
-            raise EmbeddingError(f"sentence-transformers encoding failed: {type(exc).__name__}: {exc}") from exc
+            raise EmbeddingError(
+                f"sentence-transformers encoding failed: {type(exc).__name__}: {exc}"
+            ) from exc
         return [[float(value) for value in vector] for vector in raw.tolist()]
 
 
@@ -386,7 +421,10 @@ class OllamaLLMProvider(LLMProvider):
         # Only an untagged model name may resolve to its implicit ':latest' tag.
         if ":" not in self._model and f"{self._model}:latest" in available:
             return True, f"Ollama model '{self._model}:latest' is ready."
-        return False, f"Ollama model '{self._model}' is not pulled (available: {available[:8] or 'none'})"
+        return (
+            False,
+            f"Ollama model '{self._model}' is not pulled (available: {available[:8] or 'none'})",
+        )
 
     def generate(
         self,
@@ -412,7 +450,9 @@ class OllamaLLMProvider(LLMProvider):
         try:
             response = self._client.post(url, json=payload)
         except httpx.HTTPError as exc:
-            raise LLMProviderError(f"Ollama chat request to {url} failed: {type(exc).__name__}: {exc}") from exc
+            raise LLMProviderError(
+                f"Ollama chat request to {url} failed: {type(exc).__name__}: {exc}"
+            ) from exc
         if response.status_code >= 400:
             raise LLMProviderError(
                 f"Ollama chat request to {url} returned HTTP {response.status_code}: {response.text[:300]}"
@@ -459,7 +499,11 @@ class OpenAICompatibleLLMProvider(LLMProvider):
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
-        payload: dict[str, Any] = {"model": self._model, "messages": messages, "temperature": temperature}
+        payload: dict[str, Any] = {
+            "model": self._model,
+            "messages": messages,
+            "temperature": temperature,
+        }
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
         url = f"{self._base_url}/chat/completions"
@@ -476,11 +520,15 @@ class OpenAICompatibleLLMProvider(LLMProvider):
         try:
             data = response.json()
         except ValueError as exc:
-            raise LLMProviderError(f"OpenAI-compatible chat endpoint {url} returned non-JSON content") from exc
+            raise LLMProviderError(
+                f"OpenAI-compatible chat endpoint {url} returned non-JSON content"
+            ) from exc
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise LLMProviderError("OpenAI-compatible chat response is missing 'choices[0].message.content'") from exc
+            raise LLMProviderError(
+                "OpenAI-compatible chat response is missing 'choices[0].message.content'"
+            ) from exc
         if not isinstance(content, str):
             raise LLMProviderError("OpenAI-compatible chat response content is not a string")
         return content
@@ -504,7 +552,9 @@ def extract_json_object(text: str) -> dict[str, Any]:
     try:
         parsed = json.loads(candidate)
     except json.JSONDecodeError as exc:
-        raise LLMResponseError(f"LLM response was not valid JSON ({exc.msg} at position {exc.pos})") from exc
+        raise LLMResponseError(
+            f"LLM response was not valid JSON ({exc.msg} at position {exc.pos})"
+        ) from exc
     if not isinstance(parsed, dict):
         raise LLMResponseError("LLM response JSON must be an object at the top level")
     return parsed
@@ -592,7 +642,9 @@ def resolve_embedding_provider(settings: Settings) -> ResolvedEmbeddingProvider:
     if requested == "openai_compatible":
         provider = OpenAICompatibleEmbeddingProvider(
             base_url=settings.openai_compatible_base_url or "",
-            api_key=settings.openai_compatible_api_key.get_secret_value() if settings.openai_compatible_api_key else "",
+            api_key=settings.openai_compatible_api_key.get_secret_value()
+            if settings.openai_compatible_api_key
+            else "",
             model=settings.openai_compatible_embedding_model or "",
             expected_dimension=settings.openai_compatible_embedding_dimension,
             timeout=settings.ollama_timeout_seconds,
@@ -613,14 +665,19 @@ def resolve_embedding_provider(settings: Settings) -> ResolvedEmbeddingProvider:
             if not settings.allow_deterministic_fallback:
                 raise ProviderUnavailableError(
                     f"Ollama embedding endpoint is unavailable and deterministic fallback is disabled: {exc.message}",
-                    details={"base_url": settings.ollama_base_url, "model": settings.ollama_embedding_model},
+                    details={
+                        "base_url": settings.ollama_base_url,
+                        "model": settings.ollama_embedding_model,
+                    },
                 ) from exc
             detail = (
                 f"Ollama embeddings unavailable ({exc.message}); fell back to deterministic {hashing.name}. "
                 "Start Ollama and pull the model, or set SERVIO_EMBEDDING_PROVIDER=hashing to make this explicit."
             )
             logger.warning("embedding provider fallback: %s", detail)
-            return ResolvedEmbeddingProvider(provider=hashing, requested=requested, fallback_used=True, detail=detail)
+            return ResolvedEmbeddingProvider(
+                provider=hashing, requested=requested, fallback_used=True, detail=detail
+            )
         return ResolvedEmbeddingProvider(
             provider=provider,
             requested=requested,
@@ -637,11 +694,11 @@ def resolve_embedding_provider(settings: Settings) -> ResolvedEmbeddingProvider:
                 raise ProviderUnavailableError(
                     f"sentence-transformers embeddings are unavailable and deterministic fallback is disabled: {exc.message}"
                 ) from exc
-            detail = (
-                f"sentence-transformers unavailable ({exc.message}); fell back to deterministic {hashing.name}."
-            )
+            detail = f"sentence-transformers unavailable ({exc.message}); fell back to deterministic {hashing.name}."
             logger.warning("embedding provider fallback: %s", detail)
-            return ResolvedEmbeddingProvider(provider=hashing, requested=requested, fallback_used=True, detail=detail)
+            return ResolvedEmbeddingProvider(
+                provider=hashing, requested=requested, fallback_used=True, detail=detail
+            )
         return ResolvedEmbeddingProvider(
             provider=provider,
             requested=requested,
@@ -657,7 +714,9 @@ def resolve_embedding_provider(settings: Settings) -> ResolvedEmbeddingProvider:
     except ProviderError as exc:
         detail = f"auto mode: Ollama embeddings unavailable ({exc.message}); using deterministic {hashing.name}."
         logger.warning("embedding provider fallback: %s", detail)
-        return ResolvedEmbeddingProvider(provider=hashing, requested=requested, fallback_used=True, detail=detail)
+        return ResolvedEmbeddingProvider(
+            provider=hashing, requested=requested, fallback_used=True, detail=detail
+        )
     return ResolvedEmbeddingProvider(
         provider=provider,
         requested=requested,
@@ -687,7 +746,9 @@ def resolve_llm_provider(settings: Settings) -> ResolvedLLMProvider:
     if requested == "openai_compatible":
         provider: LLMProvider = OpenAICompatibleLLMProvider(
             base_url=settings.openai_compatible_base_url or "",
-            api_key=settings.openai_compatible_api_key.get_secret_value() if settings.openai_compatible_api_key else "",
+            api_key=settings.openai_compatible_api_key.get_secret_value()
+            if settings.openai_compatible_api_key
+            else "",
             model=settings.openai_compatible_llm_model or "",
             timeout=settings.ollama_timeout_seconds,
         )
@@ -706,7 +767,9 @@ def resolve_llm_provider(settings: Settings) -> ResolvedLLMProvider:
     )
     available, detail = provider.availability()
     if available:
-        return ResolvedLLMProvider(provider=provider, requested=requested, fallback_used=False, detail=detail)
+        return ResolvedLLMProvider(
+            provider=provider, requested=requested, fallback_used=False, detail=detail
+        )
     if not settings.allow_deterministic_fallback:
         raise ProviderUnavailableError(
             f"Ollama LLM is unavailable and deterministic fallback is disabled: {detail}",
@@ -717,4 +780,6 @@ def resolve_llm_provider(settings: Settings) -> ResolvedLLMProvider:
         "Start Ollama and pull the model, or set SERVIO_LLM_PROVIDER=deterministic to make this explicit."
     )
     logger.warning("llm provider fallback: %s", fallback_detail)
-    return ResolvedLLMProvider(provider=None, requested=requested, fallback_used=True, detail=fallback_detail)
+    return ResolvedLLMProvider(
+        provider=None, requested=requested, fallback_used=True, detail=fallback_detail
+    )

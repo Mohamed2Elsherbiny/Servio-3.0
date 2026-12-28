@@ -3,21 +3,19 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
-
-from servio.composition.schema_matcher import flatten_schema_fields
 from servio.aspects.models import (
     CapabilityModel,
     CompatibilityAspect,
     FunctionalAspect,
     GovernanceAspect,
     OperationalAspect,
+    build_documented_evidence,
 )
-from servio.aspects.models import build_documented_evidence
+from servio.composition.schema_matcher import flatten_schema_fields
 from servio.core.config import Settings
 from servio.core.models import (
     AspectSpec,
@@ -34,6 +32,9 @@ from servio.core.models import (
 )
 from servio.retrieval.aspect_parser import load_aspect_spec
 from servio.retrieval.vector_store import build_service_search_text
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -98,7 +99,8 @@ def make_record() -> Callable[..., ServiceRecord]:
             compliance=list(compliance),
         )
         endpoint = EndpointSpec(
-            operation_id=operation_id or f"run{''.join(part.title() for part in service_id.split('-'))}",
+            operation_id=operation_id
+            or f"run{''.join(part.title() for part in service_id.split('-'))}",
             method=method,
             path=path,
             summary=summary or description or service_id,
@@ -145,7 +147,9 @@ def sample_records(repo_root: Path) -> list[ServiceRecord]:
             endpoints: list[EndpointSpec] = []
             for path, methods in api["paths"].items():
                 for method, operation in methods.items():
-                    request_content_type, request_media = next(iter(operation["requestBody"]["content"].items()))
+                    request_content_type, request_media = next(
+                        iter(operation["requestBody"]["content"].items())
+                    )
                     response_content_type, response_media = next(
                         iter(operation["responses"]["200"]["content"].items())
                     )
@@ -164,10 +168,12 @@ def sample_records(repo_root: Path) -> list[ServiceRecord]:
                             input_schema=input_schema,
                             output_schema=output_schema,
                             input_fields=flatten_schema_fields(
-                                input_schema, context=f"{entry['service_id']}/{operation['operationId']} request"
+                                input_schema,
+                                context=f"{entry['service_id']}/{operation['operationId']} request",
                             ),
                             output_fields=flatten_schema_fields(
-                                output_schema, context=f"{entry['service_id']}/{operation['operationId']} response"
+                                output_schema,
+                                context=f"{entry['service_id']}/{operation['operationId']} response",
                             ),
                         )
                     )
@@ -200,8 +206,12 @@ def sample_records(repo_root: Path) -> list[ServiceRecord]:
                         functional=FunctionalAspect(
                             capabilities=[endpoint.operation_id for endpoint in endpoints],
                             domains=record.tags,
-                            input_formats=sorted({endpoint.request_content_type for endpoint in endpoints}),
-                            output_formats=sorted({endpoint.response_content_type for endpoint in endpoints}),
+                            input_formats=sorted(
+                                {endpoint.request_content_type for endpoint in endpoints}
+                            ),
+                            output_formats=sorted(
+                                {endpoint.response_content_type for endpoint in endpoints}
+                            ),
                             evidence=evidence,
                         ),
                         operational=OperationalAspect(
@@ -267,7 +277,9 @@ def make_candidate() -> Callable[..., ScoredCandidate]:
 def make_plan_node() -> Callable[..., PlanNode]:
     """Build a PlanNode from a ServiceRecord's first endpoint (optionally overriding aspects)."""
 
-    def _make(record: ServiceRecord, node_id: str, *, aspects: AspectSpec | None = None) -> PlanNode:
+    def _make(
+        record: ServiceRecord, node_id: str, *, aspects: AspectSpec | None = None
+    ) -> PlanNode:
         endpoint = record.endpoints[0]
         return PlanNode(
             id=node_id,

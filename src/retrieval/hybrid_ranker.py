@@ -9,8 +9,15 @@ composer and MCP clients can explain why a service was selected.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
 
+from servio.aspects.models import capability_constraint_failures
+from servio.core.contracts import (
+    EvidenceKind,
+    EvidenceRecord,
+    ProvenanceRecord,
+    RejectionRecord,
+)
 from servio.core.models import (
     AspectConstraints,
     FusionWeights,
@@ -18,16 +25,13 @@ from servio.core.models import (
     ScoredCandidate,
     ServiceRecord,
 )
-from servio.core.contracts import (
-    EvidenceKind,
-    EvidenceRecord,
-    ProvenanceRecord,
-    RejectionRecord,
-)
-from servio.aspects.models import capability_constraint_failures
-from servio.retrieval.ranking import RankingPolicyName, ranking_policy
 from servio.retrieval.aspect_parser import evaluate_constraints
-from servio.retrieval.wordnet_scorer import WordNetScorer
+from servio.retrieval.ranking import RankingPolicyName, ranking_policy
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from servio.retrieval.wordnet_scorer import WordNetScorer
 
 
 def clamp_unit(value: float) -> float:
@@ -212,7 +216,8 @@ class HybridRanker:
                 reason="; ".join(candidate.score.hard_failures)
                 if candidate.score.hard_failures
                 else "candidate violated one or more hard constraints",
-                provenance=candidate.provenance or ProvenanceRecord(
+                provenance=candidate.provenance
+                or ProvenanceRecord(
                     evidence=[],
                     policy_id="servio-p2-aspect-hybrid",
                     policy_version="2.0.0",
@@ -223,6 +228,7 @@ class HybridRanker:
         ]
         ranked = ranking_policy(policy).rank(feasible)
         return ranked[:top_k], rejected
+
 
 def _fallback_text(record: ServiceRecord) -> str:
     # Local import avoids a module-level cycle between vector_store and hybrid_ranker.

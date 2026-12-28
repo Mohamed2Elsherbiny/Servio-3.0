@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Literal, Mapping
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict
-
-from servio.core.models import CompositionPlan, PlanNode
 from servio.core.exceptions import HumanApprovalRequiredError, PolicyProhibitedError
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from servio.core.models import CompositionPlan, PlanNode
 
 ActionPolicy = Literal[
     "automatic",
@@ -67,11 +69,7 @@ def evaluate_node_policy(
         )
     if classification in {"approval_required", "human_escalation"}:
         gate = next(
-            (
-                candidate
-                for candidate in plan.approval_gates
-                if candidate.target_node_id == node.id
-            ),
+            (candidate for candidate in plan.approval_gates if candidate.target_node_id == node.id),
             None,
         )
         approved = gate is not None and (

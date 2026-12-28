@@ -26,9 +26,8 @@ Unversioned paths (e.g. ``/discover``) are redirected to ``/v1/discover`` with a
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import uvicorn
 from fastapi import FastAPI, Request
@@ -37,8 +36,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader, OAuth2PasswordBearer
-
 from servio.api.rate_limit import RateLimitMiddleware
+from servio.composition.canonical import (
+    composition_plan_to_graph,
+    platform_graph_to_plan,
+)
 from servio.core.config import Settings, get_settings
 from servio.core.exceptions import ServioError
 from servio.core.models import (
@@ -51,18 +53,16 @@ from servio.core.models import (
     HealthStatus,
 )
 from servio.discovery.intent import IntentExtractionResult
-from servio.platform.models import BusinessIntent
-from servio.platform.models import PlatformGraph
+from servio.mcp.orchestrator_agent import OrchestratorAgent
+from servio.platform.models import BusinessIntent, PlatformGraph
 from servio.platform.studio import (
     DeveloperManifest,
     graph_comparison,
     graph_to_developer_manifest,
 )
-from servio.composition.canonical import (
-    composition_plan_to_graph,
-    platform_graph_to_plan,
-)
-from servio.mcp.orchestrator_agent import OrchestratorAgent
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
 
 logger = logging.getLogger("servio.api")
 
@@ -96,8 +96,12 @@ def _api_prefix(settings: Settings) -> str:
 
 
 # Security scheme definitions for OpenAPI documentation
-API_KEY_HEADER = APIKeyHeader(name="X-API-Key", auto_error=False, description="API key for authenticating requests")
-OAUTH2_PASSWORD_BEARER = OAuth2PasswordBearer(tokenUrl="/v1/token", description="OAuth2 bearer token for authenticating requests")
+API_KEY_HEADER = APIKeyHeader(
+    name="X-API-Key", auto_error=False, description="API key for authenticating requests"
+)
+OAUTH2_PASSWORD_BEARER = OAuth2PasswordBearer(
+    tokenUrl="/v1/token", description="OAuth2 bearer token for authenticating requests"
+)
 
 
 def _custom_openapi(app: FastAPI) -> dict[str, Any]:

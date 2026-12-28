@@ -16,7 +16,7 @@ machine-readable ``config`` consumed by :mod:`servio.composition.executor`.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from servio.core.exceptions import AspectConflictError
 from servio.core.models import (
@@ -29,6 +29,9 @@ from servio.core.models import (
     WovenAspect,
     WovenAspectKind,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 _TIER_DEFAULT_P95_MS: dict[str, int] = {"low": 600, "medium": 2000, "high": 5000}
 
@@ -164,7 +167,9 @@ class AspectWeaver:
                 if guard_key in node_guard_keys:
                     continue
                 node_guard_keys.add(guard_key)
-                config = self._node_guard_config(kind, mismatch, source=source, target=target, edge_id=edge_id)
+                config = self._node_guard_config(
+                    kind, mismatch, source=source, target=target, edge_id=edge_id
+                )
                 woven.append(
                     WovenAspect(
                         id=self._next_id(),

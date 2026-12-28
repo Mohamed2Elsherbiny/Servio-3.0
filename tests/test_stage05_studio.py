@@ -1,6 +1,5 @@
 import httpx
 import pytest
-
 from servio.api.main import create_app
 from servio.composition.canonical import (
     composition_plan_to_graph,
@@ -8,17 +7,17 @@ from servio.composition.canonical import (
     rewire_graph_edge,
     swap_graph_service,
 )
-from servio.platform.studio import (
-    developer_manifest_to_graph,
-    developer_manifest_to_plan,
-    graph_comparison,
-    graph_to_developer_manifest,
-)
 from servio.core.models import (
     CompositionPlan,
     ExecutionLevel,
     FieldMapping,
     PlanEdge,
+)
+from servio.platform.studio import (
+    developer_manifest_to_graph,
+    developer_manifest_to_plan,
+    graph_comparison,
+    graph_to_developer_manifest,
 )
 
 

@@ -7,10 +7,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from servio.composition.canonical import (
-    composition_plan_to_graph,
-    platform_graph_to_plan,
-)
 from servio.core.models import CompositionPlan
 from servio.platform.models import PlatformGraph
 
@@ -48,21 +44,9 @@ def graph_comparison(graph: PlatformGraph) -> StudioComparison:
                 "vertex_id": vertex.id,
                 "service_id": sir.service_id if sir is not None else None,
                 "label": vertex.label,
-                "cost": (
-                    sir.economic.cost_per_request
-                    if sir is not None
-                    else None
-                ),
-                "latency_ms": (
-                    sir.operational.p95_latency_ms
-                    if sir is not None
-                    else None
-                ),
-                "privacy": (
-                    sir.governance.privacy_mode
-                    if sir is not None
-                    else None
-                ),
+                "cost": (sir.economic.cost_per_request if sir is not None else None),
+                "latency_ms": (sir.operational.p95_latency_ms if sir is not None else None),
+                "privacy": (sir.governance.privacy_mode if sir is not None else None),
                 "limitations": [],
             }
         )
@@ -74,6 +58,8 @@ def graph_comparison(graph: PlatformGraph) -> StudioComparison:
 
 
 def graph_to_developer_manifest(graph: PlatformGraph) -> DeveloperManifest:
+    from servio.composition.canonical import platform_graph_to_plan
+
     plan = platform_graph_to_plan(graph)
     return DeveloperManifest(
         graph_id=graph.graph_id,
@@ -93,14 +79,8 @@ def graph_to_developer_manifest(graph: PlatformGraph) -> DeveloperManifest:
             }
             for node in plan.nodes
         ],
-        edges=[
-            edge.model_dump(mode="json")
-            for edge in plan.edges
-        ],
-        approval_gates=[
-            gate.model_dump(mode="json")
-            for gate in plan.approval_gates
-        ],
+        edges=[edge.model_dump(mode="json") for edge in plan.edges],
+        approval_gates=[gate.model_dump(mode="json") for gate in plan.approval_gates],
         exports={
             "composition_plan": json.dumps(
                 plan.model_dump(mode="json"),
@@ -125,4 +105,6 @@ def developer_manifest_to_graph(manifest: DeveloperManifest) -> PlatformGraph:
 
 
 def plan_to_developer_manifest(plan: CompositionPlan) -> DeveloperManifest:
+    from servio.composition.canonical import composition_plan_to_graph
+
     return graph_to_developer_manifest(composition_plan_to_graph(plan))

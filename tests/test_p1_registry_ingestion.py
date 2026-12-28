@@ -1,8 +1,7 @@
-from pathlib import Path
 import json
+from pathlib import Path
 
 import pytest
-
 from servio.adapters.descriptors import import_mcp_descriptor, import_rest_descriptor
 from servio.core.contracts import EvidenceKind, EvidenceRecord
 from servio.core.exceptions import AspectSpecMismatchError
@@ -30,8 +29,14 @@ def test_p1_sample_registry_records_have_unified_capabilities(settings):
 def test_p1_all_sample_records_validate_capability_aspects(settings, sample_records):
     for record in sample_records:
         assert record.capability is not None
-        assert record.capability.operational.p95_latency_ms is None or record.capability.operational.p95_latency_ms >= 0
-        assert record.capability.operational.throughput_rpm is None or record.capability.operational.throughput_rpm > 0
+        assert (
+            record.capability.operational.p95_latency_ms is None
+            or record.capability.operational.p95_latency_ms >= 0
+        )
+        assert (
+            record.capability.operational.throughput_rpm is None
+            or record.capability.operational.throughput_rpm > 0
+        )
         assert record.capability.functional.input_formats
         assert record.capability.functional.output_formats
 

@@ -2,11 +2,10 @@ import json
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
 from jsonschema import Draft202012Validator
-
-from servio.core.contracts import EvidenceKind, EvidenceRecord
+from pydantic import ValidationError
 from servio.adapters.contracts import DescriptorKind, NormalizedDescriptor
+from servio.core.contracts import EvidenceKind, EvidenceRecord
 from servio.platform.models import (
     BusinessIntent,
     ContextualDimension,
@@ -36,7 +35,9 @@ def _minimal_sir(service_id: str = "classifier") -> ServiceIntelligence:
     return ServiceIntelligence(
         service_id=service_id,
         service_version="1.0.0",
-        semantic=SemanticDimension(summary="Classify support requests", capabilities=["classify"], evidence=[evidence]),
+        semantic=SemanticDimension(
+            summary="Classify support requests", capabilities=["classify"], evidence=[evidence]
+        ),
         functional=FunctionalDimension(operations=["classify"], evidence=[evidence]),
         technical=TechnicalDimension(protocol="https", formats=["json"], evidence=[evidence]),
         operational=OperationalDimension(p95_latency_ms=250, evidence=[evidence]),
@@ -134,7 +135,9 @@ def test_stage01_exported_json_schemas_validate_core_documents(repo_root: Path):
         Draft202012Validator.check_schema(document)
 
 
-@pytest.mark.parametrize("kind", [DescriptorKind.REST, DescriptorKind.MCP, DescriptorKind.XML, DescriptorKind.AGENT])
+@pytest.mark.parametrize(
+    "kind", [DescriptorKind.REST, DescriptorKind.MCP, DescriptorKind.XML, DescriptorKind.AGENT]
+)
 def test_stage01_adapter_contract_accepts_every_supported_descriptor_kind(kind: DescriptorKind):
     normalized = NormalizedDescriptor(
         kind=kind,

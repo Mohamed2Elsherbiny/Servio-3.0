@@ -136,7 +136,9 @@ class AspectAgent:
     # ------------------------------------------------------------------
     # Evaluation wrappers
     # ------------------------------------------------------------------
-    def evaluate_service(self, constraints: AspectConstraints, aspects: AspectSpec) -> ConstraintEvaluation:
+    def evaluate_service(
+        self, constraints: AspectConstraints, aspects: AspectSpec
+    ) -> ConstraintEvaluation:
         """Evaluate global constraints against one service's aspects."""
 
         return evaluate_constraints(constraints, aspects)

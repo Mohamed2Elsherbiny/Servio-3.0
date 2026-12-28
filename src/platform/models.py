@@ -6,7 +6,7 @@ JSON Schema exports are the cross-language exchange representation.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -15,7 +15,7 @@ from servio.core.contracts import EvidenceRecord, ProvenanceRecord
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class SemanticDimension(BaseModel):
@@ -79,7 +79,9 @@ class GovernanceDimension(BaseModel):
     privacy_mode: str | None = None
     data_residency: list[str] = Field(default_factory=list)
     compliance: list[str] = Field(default_factory=list)
-    action_policy: Literal["automatic", "approval_required", "policy_prohibited", "human_escalation", "retry_fallback"] = "automatic"
+    action_policy: Literal[
+        "automatic", "approval_required", "policy_prohibited", "human_escalation", "retry_fallback"
+    ] = "automatic"
     evidence: list[EvidenceRecord] = Field(default_factory=list)
 
 
@@ -136,7 +138,16 @@ class IntentConstraint(BaseModel):
 
     key: str = Field(min_length=1)
     value: Any
-    type: Literal["privacy", "residency", "security", "compatibility", "authorization", "cost", "latency", "other"]
+    type: Literal[
+        "privacy",
+        "residency",
+        "security",
+        "compatibility",
+        "authorization",
+        "cost",
+        "latency",
+        "other",
+    ]
     hard: bool = True
     rationale: str = ""
 
@@ -153,7 +164,9 @@ class BusinessIntent(BaseModel):
     constraints: list[IntentConstraint] = Field(default_factory=list)
     inputs: dict[str, Any] = Field(default_factory=dict)
     expected_outputs: list[str] = Field(default_factory=list)
-    clarification_status: Literal["complete", "needs_clarification", "approved"] = "needs_clarification"
+    clarification_status: Literal["complete", "needs_clarification", "approved"] = (
+        "needs_clarification"
+    )
     clarification_questions: list[str] = Field(default_factory=list)
     approval_required: bool = False
     provenance: ProvenanceRecord | None = None
@@ -175,12 +188,14 @@ class PlatformEdge(BaseModel):
     id: str = Field(min_length=1)
     source: str = Field(min_length=1)
     target: str = Field(min_length=1)
-    kind: Literal["depends_on", "produces", "consumes", "governed_by", "implements", "fallback", "approval"]
+    kind: Literal[
+        "depends_on", "produces", "consumes", "governed_by", "implements", "fallback", "approval"
+    ]
     mappings: list[dict[str, Any]] = Field(default_factory=list)
     data: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def _no_self_edge(self) -> "PlatformEdge":
+    def _no_self_edge(self) -> PlatformEdge:
         if self.source == self.target:
             raise ValueError("platform graph edges cannot be self-loops")
         return self
@@ -202,7 +217,7 @@ class PlatformGraph(BaseModel):
     updated_at: datetime = Field(default_factory=utc_now)
 
     @model_validator(mode="after")
-    def _validate_graph(self) -> "PlatformGraph":
+    def _validate_graph(self) -> PlatformGraph:
         vertex_ids = [vertex.id for vertex in self.vertices]
         if len(set(vertex_ids)) != len(vertex_ids):
             raise ValueError("platform graph vertex ids must be unique")
@@ -212,7 +227,7 @@ class PlatformGraph(BaseModel):
                 raise ValueError(f"edge '{edge.id}' references an unknown vertex")
 
         adjacency: dict[str, list[str]] = {vertex_id: [] for vertex_id in vertex_ids}
-        indegree = {vertex_id: 0 for vertex_id in vertex_ids}
+        indegree = dict.fromkeys(vertex_ids, 0)
         for edge in self.edges:
             adjacency[edge.source].append(edge.target)
             indegree[edge.target] += 1

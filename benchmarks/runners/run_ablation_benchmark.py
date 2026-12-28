@@ -11,12 +11,11 @@ import json
 from pathlib import Path
 from typing import Any
 
+from run_adaptive_routing_benchmark import run_policy
+from run_retrieval_benchmark import cosine, lexical_score, recall_at_k, reciprocal_rank
 from servio.composition.schema_matcher import type_compatible
 from servio.core.contracts import EvidenceKind, EvidenceRecord, ProvenanceRecord, SelectionRecord
 from servio.core.llm_adapter import HashingEmbeddingProvider
-
-from run_adaptive_routing_benchmark import run_policy
-from run_retrieval_benchmark import cosine, lexical_score, reciprocal_rank, recall_at_k
 
 DOCUMENTS = {
     "invoice-ocr": "Extract text from uploaded invoice documents using OCR",

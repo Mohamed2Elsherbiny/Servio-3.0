@@ -24,15 +24,13 @@ from __future__ import annotations
 import json
 import logging
 import os
-from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse, PlainTextResponse
 from jsonschema import Draft202012Validator
-
 from servio.composition.executor import (
     decode_xml_payload,
     encode_xml_payload,
@@ -43,6 +41,9 @@ from servio.core.exceptions import ExecutionError, ServioError
 from servio.core.models import EndpointSpec, PlanNode, ServiceRecord
 from servio.mcp.sub_agents.registry_agent import parse_openapi_document
 from servio.retrieval.aspect_parser import parse_aspect_xml
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 logger = logging.getLogger("servio.mock_registry")
 
@@ -74,7 +75,9 @@ def _resolve_specs_dir() -> Path:
     return Path("specs")
 
 
-def _load_registry_records(registry_id: str, specs_dir: Path) -> tuple[dict[str, Any], list[ServiceRecord]]:
+def _load_registry_records(
+    registry_id: str, specs_dir: Path
+) -> tuple[dict[str, Any], list[ServiceRecord]]:
     """Read the catalog and parse every service spec strictly (loud typed failures)."""
 
     registry_dir = (specs_dir / "sample_services" / registry_id).resolve()
@@ -212,7 +215,9 @@ def _validation_errors(schema: Mapping[str, Any], payload: Mapping[str, Any]) ->
     return errors
 
 
-def _error_response(status_code: int, code: str, message: str, *, details: dict[str, Any] | None = None) -> JSONResponse:
+def _error_response(
+    status_code: int, code: str, message: str, *, details: dict[str, Any] | None = None
+) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
         content={"error": code, "message": message, "details": details or {}},
@@ -241,10 +246,14 @@ def _make_operation_handler(record: ServiceRecord, endpoint: EndpointSpec, node:
                 try:
                     decoded = json.loads(body.decode("utf-8"))
                 except (UnicodeDecodeError, ValueError) as exc:
-                    return _error_response(400, "invalid_json", f"request body is not valid JSON: {exc}")
+                    return _error_response(
+                        400, "invalid_json", f"request body is not valid JSON: {exc}"
+                    )
 
         try:
-            payload = _prepare_payload(decoded, records_fields=endpoint.input_fields, is_xml=is_xml_request)
+            payload = _prepare_payload(
+                decoded, records_fields=endpoint.input_fields, is_xml=is_xml_request
+            )
         except (TypeError, ValueError) as exc:
             return _error_response(422, "invalid_request", str(exc))
 
@@ -259,7 +268,9 @@ def _make_operation_handler(record: ServiceRecord, endpoint: EndpointSpec, node:
 
         response_payload = generate_mock_payload(node, payload)
         output_errors = _validation_errors(endpoint.output_schema, response_payload)
-        if output_errors:  # pragma: no cover - deterministic mock generator should stay schema-valid
+        if (
+            output_errors
+        ):  # pragma: no cover - deterministic mock generator should stay schema-valid
             return _error_response(
                 500,
                 "mock_output_invalid",
@@ -272,7 +283,10 @@ def _make_operation_handler(record: ServiceRecord, endpoint: EndpointSpec, node:
                 content=encode_xml_payload(response_payload, root_tag="response"),
                 media_type=endpoint.response_content_type or "application/xml",
             )
-        return JSONResponse(content=response_payload, media_type=endpoint.response_content_type or "application/json")
+        return JSONResponse(
+            content=response_payload,
+            media_type=endpoint.response_content_type or "application/json",
+        )
 
     handler.__name__ = f"{record.service_id.replace('-', '_')}_{endpoint.operation_id}"
     handler.__doc__ = f"Simulated implementation of {record.service_id}.{endpoint.operation_id}: {endpoint.summary}"
@@ -297,9 +311,15 @@ def create_app(
             values (e.g. ``http://registry-finance:8101`` inside Docker Compose).
     """
 
-    resolved_registry = registry_id or os.environ.get("SERVIO_REGISTRY_ID", "finance").strip() or "finance"
+    resolved_registry = (
+        registry_id or os.environ.get("SERVIO_REGISTRY_ID", "finance").strip() or "finance"
+    )
     resolved_specs = Path(specs_dir) if specs_dir is not None else _resolve_specs_dir()
-    resolved_public = (public_url if public_url is not None else os.environ.get("SERVIO_PUBLIC_URL", "")).strip().rstrip("/")
+    resolved_public = (
+        (public_url if public_url is not None else os.environ.get("SERVIO_PUBLIC_URL", ""))
+        .strip()
+        .rstrip("/")
+    )
 
     catalog, records = _load_registry_records(resolved_registry, resolved_specs)
     registry_dir = (resolved_specs / "sample_services" / resolved_registry).resolve()
@@ -313,7 +333,9 @@ def create_app(
             if isinstance(servers, list) and servers and isinstance(servers[0], dict):
                 servers[0]["url"] = f"{resolved_public}/services/{service_id}"
         openapi_documents[service_id] = document
-        aspects_documents[service_id] = (registry_dir / entry["aspects"]).read_text(encoding="utf-8")
+        aspects_documents[service_id] = (registry_dir / entry["aspects"]).read_text(
+            encoding="utf-8"
+        )
 
     app = FastAPI(
         title=f"Servio Mock Registry - {catalog.get('display_name', resolved_registry)}",
@@ -351,7 +373,9 @@ def create_app(
 
         document = openapi_documents.get(service_id)
         if document is None:
-            return _error_response(404, "not_found", f"service '{service_id}' is not in registry '{resolved_registry}'")
+            return _error_response(
+                404, "not_found", f"service '{service_id}' is not in registry '{resolved_registry}'"
+            )
         return JSONResponse(content=document)
 
     @app.get("/{service_id}/aspects.xml", tags=["specs"])
@@ -360,7 +384,9 @@ def create_app(
 
         document = aspects_documents.get(service_id)
         if document is None:
-            return _error_response(404, "not_found", f"service '{service_id}' is not in registry '{resolved_registry}'")
+            return _error_response(
+                404, "not_found", f"service '{service_id}' is not in registry '{resolved_registry}'"
+            )
         return PlainTextResponse(content=document, media_type="application/xml")
 
     for record in records:

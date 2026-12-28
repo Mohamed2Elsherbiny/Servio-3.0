@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import re
 import uuid
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-
-from servio.core.models import IntentPlan
 from servio.platform.models import (
     BusinessIntent,
     IntentConstraint,
     IntentObjective,
 )
+
+if TYPE_CHECKING:
+    from servio.core.models import IntentPlan
 
 
 class ClarificationAnswer(BaseModel):
@@ -30,7 +31,7 @@ class IntentExtractionResult(BaseModel):
     unresolved: list[str] = Field(default_factory=list)
     approval_status: Literal["pending", "approved", "rejected"] = "pending"
 
-    def approved(self) -> "IntentExtractionResult":
+    def approved(self) -> IntentExtractionResult:
         intent = self.intent.model_copy(deep=True)
         intent.clarification_status = "approved"
         intent.approval_required = True
@@ -42,7 +43,10 @@ _ACTION_RE = re.compile(
     r"extract|validate|summarize|summarise|send|dispatch|archive|store|process|search)\b",
     re.IGNORECASE,
 )
-_RESIDENCY_RE = re.compile(r"\b(?:data\s+)?(?:must\s+)?remain\s+(?:in|within)\s+([A-Z]{2}|[A-Za-z][A-Za-z -]+)\b", re.IGNORECASE)
+_RESIDENCY_RE = re.compile(
+    r"\b(?:data\s+)?(?:must\s+)?remain\s+(?:in|within)\s+([A-Z]{2}|[A-Za-z][A-Za-z -]+)\b",
+    re.IGNORECASE,
+)
 _EU_RE = re.compile(r"\b(?:EU|Europe|European Union)\b", re.IGNORECASE)
 _LOCAL_RE = re.compile(
     r"\b(?:local(?:ly)?|on[- ]prem(?:ises)?|self[- ]hosted)(?:\s+(?:only|processing))?\b",
@@ -52,7 +56,9 @@ _EXTERNAL_RE = re.compile(r"\b(?:cloud|external|third[- ]party)\b", re.IGNORECAS
 _GDPR_RE = re.compile(r"\bgdpr\b", re.IGNORECASE)
 
 
-def extract_business_intent(query: str, intent_plan: IntentPlan | None = None) -> IntentExtractionResult:
+def extract_business_intent(
+    query: str, intent_plan: IntentPlan | None = None
+) -> IntentExtractionResult:
     """Convert a natural-language query to an auditable BIM draft."""
 
     text = (query or "").strip()
@@ -71,7 +77,10 @@ def extract_business_intent(query: str, intent_plan: IntentPlan | None = None) -
                 )
             )
     else:
-        clauses = [part.strip(" ,.;") for part in re.split(r"\b(?:then|and)\b|[,;]", text, flags=re.IGNORECASE)]
+        clauses = [
+            part.strip(" ,.;")
+            for part in re.split(r"\b(?:then|and)\b|[,;]", text, flags=re.IGNORECASE)
+        ]
         actions = [clause for clause in clauses if _ACTION_RE.search(clause)]
         if not actions:
             actions = [text]
@@ -150,7 +159,9 @@ def extract_business_intent(query: str, intent_plan: IntentPlan | None = None) -
 
     unresolved: list[str] = []
     if len(text.split()) < 4:
-        unresolved.append("What business outcome and expected response should this platform produce?")
+        unresolved.append(
+            "What business outcome and expected response should this platform produce?"
+        )
     if not objectives:
         unresolved.append("Which capabilities must be included?")
     if _LOCAL_RE.search(text) and _EXTERNAL_RE.search(text):

@@ -2,6 +2,7 @@
 
 from servio.platform.models import (
     BusinessIntent,
+    ContextualDimension,
     EconomicDimension,
     FunctionalDimension,
     GovernanceDimension,
@@ -15,9 +16,7 @@ from servio.platform.models import (
     SemanticDimension,
     ServiceIntelligence,
     TechnicalDimension,
-    ContextualDimension,
 )
-
 from servio.platform.studio import (
     DeveloperManifest,
     StudioComparison,

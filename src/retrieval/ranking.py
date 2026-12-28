@@ -6,10 +6,12 @@ the feasible set; hard constraints are enforced before ranking.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
-from servio.core.models import ScoredCandidate
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from servio.core.models import ScoredCandidate
 
 RankingPolicyName = Literal["weighted", "pareto"]
 
@@ -64,7 +66,9 @@ class ParetoRankingPolicy:
                     ):
                         dominated.add(index)
                         break
-            front = [candidate for index, candidate in enumerate(remaining) if index not in dominated]
+            front = [
+                candidate for index, candidate in enumerate(remaining) if index not in dominated
+            ]
             front.sort(
                 key=lambda candidate: (
                     -candidate.score.final_score,

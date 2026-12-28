@@ -5,12 +5,11 @@ from __future__ import annotations
 import asyncio
 import json
 import shutil
-from pathlib import Path
+from typing import TYPE_CHECKING
+
 import httpx
 import pytest
 from mcp import Client
-
-from servio.core.config import Settings
 from servio.core.exceptions import (
     AspectSpecMismatchError,
     LLMProviderError,
@@ -33,6 +32,11 @@ from servio.mcp.orchestrator_server import (
 from servio.mcp.sub_agents.aspect_agent import AspectAgent
 from servio.mcp.sub_agents.registry_agent import load_registry
 from servio.retrieval.aspect_parser import clear_schema_cache
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from servio.core.config import Settings
 
 DEMO_QUERY = "Extract text from an uploaded invoice, validate tax ID, and send a summary alert"
 
@@ -60,8 +64,15 @@ async def test_load_registry_from_disk_parses_openapi_and_aspects(settings: Sett
     assert ocr.search_text
     endpoint = ocr.endpoints[0]
     assert endpoint.operation_id == "extractInvoiceText"
-    assert [field.path for field in endpoint.input_fields] == ["content_base64", "mime_type", "language"]
-    assert any(field.path == "extracted_fields.tax_id" and field.required for field in endpoint.output_fields)
+    assert [field.path for field in endpoint.input_fields] == [
+        "content_base64",
+        "mime_type",
+        "language",
+    ]
+    assert any(
+        field.path == "extracted_fields.tax_id" and field.required
+        for field in endpoint.output_fields
+    )
 
     legacy = by_id["legacy-erp-bridge"]
     assert legacy.aspects.data_format == DataFormat.XML
@@ -69,7 +80,9 @@ async def test_load_registry_from_disk_parses_openapi_and_aspects(settings: Sett
     assert legacy.endpoints[0].request_content_type == "application/xml"
 
 
-async def test_parallel_registry_loads_share_thread_safe_aspect_schema_cache(settings: Settings) -> None:
+async def test_parallel_registry_loads_share_thread_safe_aspect_schema_cache(
+    settings: Settings,
+) -> None:
     clear_schema_cache()
     finance, engagement = await asyncio.gather(
         load_registry("finance", settings),
@@ -80,7 +93,9 @@ async def test_parallel_registry_loads_share_thread_safe_aspect_schema_cache(set
     assert engagement.services
 
 
-async def test_load_registry_from_http_uses_configured_base_url(settings: Settings, repo_root: Path) -> None:
+async def test_load_registry_from_http_uses_configured_base_url(
+    settings: Settings, repo_root: Path
+) -> None:
     finance_dir = repo_root / "specs" / "sample_services" / "finance"
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -103,7 +118,9 @@ async def test_load_registry_from_http_uses_configured_base_url(settings: Settin
 
 
 async def test_load_registry_from_http_reports_status_errors(settings: Settings) -> None:
-    http_settings = settings.model_copy(update={"registry_urls": {"finance": "http://registry.test/finance"}})
+    http_settings = settings.model_copy(
+        update={"registry_urls": {"finance": "http://registry.test/finance"}}
+    )
 
     def failing(request: httpx.Request) -> httpx.Response:
         return httpx.Response(503, text="unavailable")
@@ -116,7 +133,9 @@ async def test_load_registry_from_http_reports_status_errors(settings: Settings)
 
 
 async def test_load_registry_from_http_reports_invalid_catalog_json(settings: Settings) -> None:
-    http_settings = settings.model_copy(update={"registry_urls": {"finance": "http://registry.test/finance"}})
+    http_settings = settings.model_copy(
+        update={"registry_urls": {"finance": "http://registry.test/finance"}}
+    )
 
     def bad_json(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text="{not json")
@@ -126,7 +145,9 @@ async def test_load_registry_from_http_reports_invalid_catalog_json(settings: Se
             await load_registry("finance", http_settings, client=client)
 
 
-async def test_load_registry_missing_directory_fails_loudly(settings: Settings, tmp_path: Path) -> None:
+async def test_load_registry_missing_directory_fails_loudly(
+    settings: Settings, tmp_path: Path
+) -> None:
     missing_settings = settings.model_copy(update={"specs_dir": tmp_path})
     with pytest.raises(RegistryLoadError) as excinfo:
         await load_registry("finance", missing_settings)
@@ -175,7 +196,9 @@ async def test_load_registry_rejects_aspect_service_id_mismatch(
     registry_dir = _copy_finance(tmp_path, repo_root)
     aspects_path = registry_dir / "invoice-ocr" / "aspects.xml"
     aspects_path.write_text(
-        aspects_path.read_text(encoding="utf-8").replace('serviceId="invoice-ocr"', 'serviceId="other-service"'),
+        aspects_path.read_text(encoding="utf-8").replace(
+            'serviceId="invoice-ocr"', 'serviceId="other-service"'
+        ),
         encoding="utf-8",
     )
     bad_settings = settings.model_copy(update={"specs_dir": tmp_path, "registry_ids": ["finance"]})
@@ -203,16 +226,18 @@ async def test_load_registry_rejects_recursive_refs_and_unsupported_keywords(
             }
         }
     }
-    recursive["paths"]["/v1/documents/extract-text"]["post"]["requestBody"]["content"]["application/json"]["schema"] = {
-        "$ref": "#/components/schemas/Loop"
-    }
+    recursive["paths"]["/v1/documents/extract-text"]["post"]["requestBody"]["content"][
+        "application/json"
+    ]["schema"] = {"$ref": "#/components/schemas/Loop"}
     openapi_path.write_text(json.dumps(recursive), encoding="utf-8")
     with pytest.raises(SchemaUnsupportedError, match="recursive"):
         await load_registry("finance", bad_settings)
 
     # Unsupported JSON Schema keyword -> SchemaUnsupportedError
     unsupported = json.loads(json.dumps(original))
-    unsupported["paths"]["/v1/documents/extract-text"]["post"]["requestBody"]["content"]["application/json"]["schema"] = {
+    unsupported["paths"]["/v1/documents/extract-text"]["post"]["requestBody"]["content"][
+        "application/json"
+    ]["schema"] = {
         "type": "object",
         "properties": {
             "payload": {"oneOf": [{"type": "string"}, {"type": "integer"}]},
@@ -297,12 +322,17 @@ def test_deterministic_planner_decomposes_demo_query_in_order() -> None:
 
 
 def test_deterministic_planner_handles_compound_prose_and_lists() -> None:
-    subtasks = deterministic_subtasks("Archive the invoice then notify the recipient over email, SMS or Slack")
+    subtasks = deterministic_subtasks(
+        "Archive the invoice then notify the recipient over email, SMS or Slack"
+    )
     assert [s.action for s in subtasks] == ["archive", "notify"]
     assert subtasks[1].description == "notify the recipient over email SMS or Slack"
 
     semicolon = deterministic_subtasks("Send alert via SMS or email; archive the document")
-    assert [s.description for s in semicolon] == ["Send alert via SMS or email", "archive the document"]
+    assert [s.description for s in semicolon] == [
+        "Send alert via SMS or email",
+        "archive the document",
+    ]
 
     single = deterministic_subtasks("Validate tax ID")
     assert len(single) == 1 and single[0].action == "validate"
@@ -331,7 +361,9 @@ class _FakeLLM(LLMProvider):
         return self.response
 
 
-def _agent_with_llm(settings: Settings, fake: _FakeLLM, *, requested: str = "ollama") -> OrchestratorAgent:
+def _agent_with_llm(
+    settings: Settings, fake: _FakeLLM, *, requested: str = "ollama"
+) -> OrchestratorAgent:
     agent = OrchestratorAgent(settings)
     agent.llm_resolution = ResolvedLLMProvider(provider=fake, requested=requested)
     return agent
@@ -351,7 +383,10 @@ async def test_llm_planner_parses_subtasks_and_merges_constraints(settings: Sett
     plan = await agent.plan_intent("HIPAA compliant: extract invoice text then validate tax id")
     assert fake.calls == 1
     assert plan.planner_mode == "fake-llm"
-    assert [s.description for s in plan.subtasks] == ["Extract invoice text", "Validate the vendor tax id"]
+    assert [s.description for s in plan.subtasks] == [
+        "Extract invoice text",
+        "Validate the vendor tax id",
+    ]
     assert [s.id for s in plan.subtasks] == ["st-1", "st-2"]
     assert plan.notes == []
     assert plan.constraints.required_compliance == ["gdpr", "hipaa"]
@@ -392,7 +427,9 @@ async def test_llm_planner_propagates_provider_errors(settings: Settings) -> Non
         await agent.plan_intent(DEMO_QUERY)
 
     fallback_settings = strict_settings.model_copy(update={"allow_deterministic_fallback": True})
-    fallback_agent = _agent_with_llm(fallback_settings, _FakeLLM(LLMProviderError("ollama is down")))
+    fallback_agent = _agent_with_llm(
+        fallback_settings, _FakeLLM(LLMProviderError("ollama is down"))
+    )
     plan = await fallback_agent.plan_intent(DEMO_QUERY)
     assert plan.planner_mode == "deterministic"
     assert "ollama is down" in plan.notes[0]
@@ -507,7 +544,11 @@ async def test_orchestrator_constraints_filter_services_and_shape_plan(settings:
         )
         assert discovery.constraints.required_compliance == ["gdpr"]
         for entry in discovery.results:
-            legacy_ids = {candidate.service_id for candidate in entry.candidates if candidate.service_id.startswith("legacy-")}
+            legacy_ids = {
+                candidate.service_id
+                for candidate in entry.candidates
+                if candidate.service_id.startswith("legacy-")
+            }
             assert legacy_ids == set()
             for candidate in entry.candidates:
                 assert "gdpr" in candidate.service.aspects.compliance
@@ -534,7 +575,9 @@ async def test_orchestrator_constraints_filter_services_and_shape_plan(settings:
         await agent.close()
 
 
-async def test_orchestrator_startup_failure_is_loud_and_retryable(settings: Settings, tmp_path: Path) -> None:
+async def test_orchestrator_startup_failure_is_loud_and_retryable(
+    settings: Settings, tmp_path: Path
+) -> None:
     bad_settings = settings.model_copy(
         update={"specs_dir": tmp_path, "registry_ids": ["finance"], "registry_urls": {}}
     )
@@ -554,9 +597,17 @@ async def test_orchestrator_startup_failure_is_loud_and_retryable(settings: Sett
 async def test_orchestrator_llm_happy_path_marks_planner_mode(settings: Settings) -> None:
     payload = {
         "subtasks": [
-            {"description": "Extract text from an invoice", "action": "extract", "object": "invoice text"},
+            {
+                "description": "Extract text from an invoice",
+                "action": "extract",
+                "object": "invoice text",
+            },
             {"description": "Validate tax ID", "action": "validate", "object": "tax ID"},
-            {"description": "Summarize the extracted invoice text", "action": "summarize", "object": "invoice text"},
+            {
+                "description": "Summarize the extracted invoice text",
+                "action": "summarize",
+                "object": "invoice text",
+            },
             {"description": "Send a summary alert", "action": "send", "object": "summary alert"},
         ]
     }
@@ -614,14 +665,24 @@ async def test_mcp_server_exposes_tools_and_runs_workflow(settings: Settings) ->
                 "engagement",
             ]
 
-            discovered = await client.call_tool("discover_services", {"query": DEMO_QUERY, "top_k": 2})
+            discovered = await client.call_tool(
+                "discover_services", {"query": DEMO_QUERY, "top_k": 2}
+            )
             assert discovered.is_error is False
             discovery = discovered.structured_content
             assert len(discovery["results"]) == 4
-            assert discovery["results"][0]["candidates"][0]["service"]["service_id"] == "invoice-ocr"
+            assert (
+                discovery["results"][0]["candidates"][0]["service"]["service_id"] == "invoice-ocr"
+            )
             assert discovery["results"][0]["candidates"][0]["service"]["registry"] == "finance"
             first_score = discovery["results"][0]["candidates"][0]["score"]
-            assert {"vector_score", "wordnet_score", "aspect_score", "final_score", "justification"} <= set(first_score)
+            assert {
+                "vector_score",
+                "wordnet_score",
+                "aspect_score",
+                "final_score",
+                "justification",
+            } <= set(first_score)
 
             composed = await client.call_tool("compose_services", {"query": DEMO_QUERY})
             assert composed.is_error is False
@@ -657,8 +718,7 @@ async def test_mcp_server_exposes_tools_and_runs_workflow(settings: Settings) ->
             assert payload["execution"]["status"] == "completed"
             assert payload["plan"]["constraints"]["require_idempotency"] is True
             assert any(
-                woven["kind"] == "idempotency_guard"
-                for woven in payload["plan"]["woven_aspects"]
+                woven["kind"] == "idempotency_guard" for woven in payload["plan"]["woven_aspects"]
             )
     finally:
         await agent.close()
@@ -678,7 +738,9 @@ async def test_mcp_server_surfaces_typed_errors_to_clients(settings: Settings) -
             assert "invalid_request" in text
             assert "InvalidRequestError" in text
 
-            bad_top_k = await client.call_tool("discover_services", {"query": DEMO_QUERY, "top_k": 0})
+            bad_top_k = await client.call_tool(
+                "discover_services", {"query": DEMO_QUERY, "top_k": 0}
+            )
             assert bad_top_k.is_error is True
             text = " ".join(getattr(block, "text", "") for block in bad_top_k.content)
             assert "invalid_request" in text

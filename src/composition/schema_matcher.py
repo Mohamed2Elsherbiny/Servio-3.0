@@ -18,20 +18,22 @@ from __future__ import annotations
 
 import copy
 import re
-from collections.abc import Sequence, Set
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
-
 from servio.core.exceptions import (
     SchemaUnsupportedError,
     SchemaValidationError,
     UnsupportedTransformError,
 )
 from servio.core.models import FieldMapping, FieldSpec, JsonType
-from servio.retrieval.wordnet_scorer import WordNetScorer
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence, Set
+
+    from servio.retrieval.wordnet_scorer import WordNetScorer
 
 MappingRule = Literal["exact_name", "name_token_overlap", "lexical_synonym", "type_fallback"]
 MappingTransform = Literal["identity", "rename", "cast", "cast_and_rename", "semantic_fallback"]
@@ -70,7 +72,9 @@ def validate_json_schema(schema: Any, *, context: str = "schema") -> None:
     """Validate that *schema* is a legal JSON Schema Draft 2020-12 document."""
 
     if not isinstance(schema, dict):
-        raise SchemaValidationError(f"{context} must be a JSON object (got {type(schema).__name__})")
+        raise SchemaValidationError(
+            f"{context} must be a JSON object (got {type(schema).__name__})"
+        )
     try:
         Draft202012Validator.check_schema(schema)
     except SchemaError as exc:
@@ -100,7 +104,9 @@ def _resolve_local_ref(ref: str, root: dict[str, Any]) -> dict[str, Any]:
     return node
 
 
-def _resolve_ref_chain(schema: dict[str, Any], root: dict[str, Any], seen: Set[str]) -> tuple[dict[str, Any], set[str]]:
+def _resolve_ref_chain(
+    schema: dict[str, Any], root: dict[str, Any], seen: Set[str]
+) -> tuple[dict[str, Any], set[str]]:
     """Resolve a chain of local ``$ref`` pointers with cycle detection.
 
     Returns the resolved schema and the set of refs traversed so far (used to detect
@@ -114,14 +120,18 @@ def _resolve_ref_chain(schema: dict[str, Any], root: dict[str, Any], seen: Set[s
         if not isinstance(ref, str):
             raise SchemaUnsupportedError("$ref must be a string")
         if ref in local_seen:
-            raise SchemaUnsupportedError(f"recursive $ref {ref!r} is not supported by the deterministic schema matcher")
+            raise SchemaUnsupportedError(
+                f"recursive $ref {ref!r} is not supported by the deterministic schema matcher"
+            )
         if len(local_seen) >= _MAX_REF_DEPTH:
             raise SchemaUnsupportedError(f"$ref chain exceeds depth {_MAX_REF_DEPTH} near {ref!r}")
         local_seen.add(ref)
         resolved = dict(_resolve_local_ref(ref, root))
         siblings = {key: value for key, value in current.items() if key != "$ref"}
         unsupported_siblings = [
-            key for key in siblings if key not in {"description", "title", "default", "examples", "$comment"}
+            key
+            for key in siblings
+            if key not in {"description", "title", "default", "examples", "$comment"}
         ]
         if unsupported_siblings:
             raise SchemaUnsupportedError(
@@ -155,7 +165,11 @@ def flatten_schema_fields(schema: dict[str, Any], *, context: str = "schema") ->
 
     validate_json_schema(schema, context=context)
     root, root_seen = _resolve_ref_chain(schema, schema, set())
-    if root.get("type") != "object" or not isinstance(root.get("properties"), dict) or not root["properties"]:
+    if (
+        root.get("type") != "object"
+        or not isinstance(root.get("properties"), dict)
+        or not root["properties"]
+    ):
         raise SchemaUnsupportedError(
             f"{context}: root schema must be an object with declared properties "
             f"(got type={root.get('type')!r})"
@@ -163,7 +177,13 @@ def flatten_schema_fields(schema: dict[str, Any], *, context: str = "schema") ->
 
     fields: list[FieldSpec] = []
 
-    def _emit(node: dict[str, Any], path_parts: list[str], required: bool, declared_type: str, items_type: str | None) -> None:
+    def _emit(
+        node: dict[str, Any],
+        path_parts: list[str],
+        required: bool,
+        declared_type: str,
+        items_type: str | None,
+    ) -> None:
         path = ".".join(path_parts)
         enum_raw = node.get("enum")
         enum_values = list(enum_raw) if isinstance(enum_raw, list) else None
@@ -186,7 +206,9 @@ def flatten_schema_fields(schema: dict[str, Any], *, context: str = "schema") ->
             )
         )
 
-    def _walk(node: dict[str, Any], path_parts: list[str], required: bool, seen_refs: Set[str]) -> None:
+    def _walk(
+        node: dict[str, Any], path_parts: list[str], required: bool, seen_refs: Set[str]
+    ) -> None:
         resolved, seen_after = _resolve_ref_chain(node, root, seen_refs)
         path = ".".join(path_parts)
         _raise_for_unsupported_keywords(resolved, path)
@@ -194,7 +216,9 @@ def flatten_schema_fields(schema: dict[str, Any], *, context: str = "schema") ->
         if declared_type is None and "properties" in resolved:
             declared_type = "object"
         if declared_type is None:
-            raise SchemaUnsupportedError(f"{context}: field '{path}' does not declare a JSON Schema 'type'")
+            raise SchemaUnsupportedError(
+                f"{context}: field '{path}' does not declare a JSON Schema 'type'"
+            )
         if isinstance(declared_type, list) or declared_type not in _JSON_TYPES:
             raise SchemaUnsupportedError(
                 f"{context}: field '{path}' has unsupported type {declared_type!r} "
@@ -209,7 +233,12 @@ def flatten_schema_fields(schema: dict[str, Any], *, context: str = "schema") ->
                         raise SchemaUnsupportedError(
                             f"{context}: property '{path}.{prop_name}' must be a JSON Schema object"
                         )
-                    _walk(prop_schema, [*path_parts, prop_name], required and prop_name in required_names, set(seen_after))
+                    _walk(
+                        prop_schema,
+                        [*path_parts, prop_name],
+                        required and prop_name in required_names,
+                        set(seen_after),
+                    )
                 return
             _emit(resolved, path_parts, required, "object", None)
             return
@@ -226,7 +255,9 @@ def flatten_schema_fields(schema: dict[str, Any], *, context: str = "schema") ->
                     )
                 items_type = raw_items_type
             elif items is not None:
-                raise SchemaUnsupportedError(f"{context}: array '{path}' must declare 'items' as a schema object")
+                raise SchemaUnsupportedError(
+                    f"{context}: array '{path}' must declare 'items' as a schema object"
+                )
             _emit(resolved, path_parts, required, "array", items_type)
             return
         _emit(resolved, path_parts, required, declared_type, None)
@@ -234,7 +265,9 @@ def flatten_schema_fields(schema: dict[str, Any], *, context: str = "schema") ->
     required_fields = set(root.get("required") or [])
     for prop_name, prop_schema in root["properties"].items():
         if not isinstance(prop_schema, dict):
-            raise SchemaUnsupportedError(f"{context}: property '{prop_name}' must be a JSON Schema object")
+            raise SchemaUnsupportedError(
+                f"{context}: property '{prop_name}' must be a JSON Schema object"
+            )
         _walk(prop_schema, [prop_name], prop_name in required_fields, set(root_seen))
     return fields
 
@@ -298,8 +331,12 @@ def cast_value(value: Any, source_type: JsonType, target_type: JsonType) -> Any:
             return "true" if value else "false"
         if isinstance(value, (int, float)):
             return str(value)
-        raise UnsupportedTransformError(f"cannot cast runtime value of type {type(value).__name__} to string")
-    raise UnsupportedTransformError(f"no runtime cast is implemented for {source_type} -> {target_type}")
+        raise UnsupportedTransformError(
+            f"cannot cast runtime value of type {type(value).__name__} to string"
+        )
+    raise UnsupportedTransformError(
+        f"no runtime cast is implemented for {source_type} -> {target_type}"
+    )
 
 
 def read_path(payload: dict[str, Any], path: str) -> Any:
@@ -335,7 +372,9 @@ def write_path(payload: dict[str, Any], path: str, value: Any) -> None:
         if part not in current:
             current[part] = {}
         elif not isinstance(current[part], dict):
-            raise ValueError(f"cannot write nested path '{path}': segment '{part}' is not an object")
+            raise ValueError(
+                f"cannot write nested path '{path}': segment '{part}' is not an object"
+            )
         current = current[part]
     current[parts[-1]] = value
 
@@ -427,7 +466,9 @@ class SchemaMatcher:
             if best is not None:
                 rule, confidence = best
                 sort_key = (0, -confidence, _RULE_PRIORITY[rule], index)
-                ranked.append((sort_key, FieldMatchCandidate(source=source, rule=rule, confidence=confidence)))
+                ranked.append(
+                    (sort_key, FieldMatchCandidate(source=source, rule=rule, confidence=confidence))
+                )
             elif include_type_fallback:
                 same_type_rank = 0 if source.type == target.type else 1
                 sort_key = (1, same_type_rank, _RULE_PRIORITY["type_fallback"], index)
@@ -435,7 +476,9 @@ class SchemaMatcher:
                     (
                         sort_key,
                         FieldMatchCandidate(
-                            source=source, rule="type_fallback", confidence=self.type_fallback_confidence
+                            source=source,
+                            rule="type_fallback",
+                            confidence=self.type_fallback_confidence,
                         ),
                     )
                 )
@@ -502,13 +545,15 @@ class SchemaMatcher:
         fallback_used_sources: set[str] = set()
         ordered_targets = sorted(target_fields, key=lambda spec: (not spec.required,))
         for target in ordered_targets:
-            candidates = self.match_candidates(
-                target, source_fields, include_type_fallback=False
-            )
+            candidates = self.match_candidates(target, source_fields, include_type_fallback=False)
             if not target.required:
-                candidates = [c for c in candidates if c.confidence >= self.optional_confidence_floor]
+                candidates = [
+                    c for c in candidates if c.confidence >= self.optional_confidence_floor
+                ]
             if candidates:
-                result.mappings.append(self.make_mapping(source_node_id, target_node_id, candidates[0], target))
+                result.mappings.append(
+                    self.make_mapping(source_node_id, target_node_id, candidates[0], target)
+                )
                 continue
             if not target.required or not allow_type_fallback:
                 if target.required:
@@ -517,7 +562,10 @@ class SchemaMatcher:
             fallback_candidates = [
                 candidate
                 for candidate in self.match_candidates(
-                    target, source_fields, include_type_fallback=True, exclude_paths=fallback_used_sources
+                    target,
+                    source_fields,
+                    include_type_fallback=True,
+                    exclude_paths=fallback_used_sources,
                 )
                 if candidate.rule == "type_fallback"
             ]
@@ -526,5 +574,7 @@ class SchemaMatcher:
                 continue
             chosen = fallback_candidates[0]
             fallback_used_sources.add(chosen.source.path)
-            result.mappings.append(self.make_mapping(source_node_id, target_node_id, chosen, target))
+            result.mappings.append(
+                self.make_mapping(source_node_id, target_node_id, chosen, target)
+            )
         return result

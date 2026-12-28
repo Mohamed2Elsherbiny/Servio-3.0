@@ -6,8 +6,8 @@ from typing import Any
 
 from servio.core.contracts import EvidenceKind, EvidenceRecord, ProvenanceRecord
 from servio.core.models import (
-    AspectConstraints,
     ApprovalGate,
+    AspectConstraints,
     CompositionPlan,
     ExecutionLevel,
     PlanEdge,
@@ -15,6 +15,7 @@ from servio.core.models import (
     WovenAspect,
 )
 from servio.platform.models import (
+    BusinessIntent,
     ContextualDimension,
     EconomicDimension,
     FunctionalDimension,
@@ -28,7 +29,6 @@ from servio.platform.models import (
     ServiceIntelligence,
     TechnicalDimension,
 )
-from servio.platform.models import BusinessIntent
 
 
 def _sir_for_node(node: PlanNode) -> ServiceIntelligence:
@@ -75,9 +75,7 @@ def _sir_for_node(node: PlanNode) -> ServiceIntelligence:
         ),
         economic=EconomicDimension(
             cost_per_request=(
-                capability.operational.cost_per_request
-                if capability is not None
-                else None
+                capability.operational.cost_per_request if capability is not None else None
             ),
             evidence=evidence,
         ),
@@ -116,9 +114,7 @@ def composition_plan_to_graph(plan: CompositionPlan) -> PlatformGraph:
                 "execution_order": [
                     level.model_dump(mode="json") for level in plan.execution_order
                 ],
-                "woven_aspects": [
-                    woven.model_dump(mode="json") for woven in plan.woven_aspects
-                ],
+                "woven_aspects": [woven.model_dump(mode="json") for woven in plan.woven_aspects],
                 "unmet_constraints": [
                     unmet.model_dump(mode="json") for unmet in plan.unmet_constraints
                 ],
@@ -126,12 +122,8 @@ def composition_plan_to_graph(plan: CompositionPlan) -> PlatformGraph:
                 "constraints": plan.constraints.model_dump(mode="json"),
                 "planner_mode": plan.planner_mode,
                 "warnings": plan.warnings,
-                "rejections": [
-                    rejected.model_dump(mode="json") for rejected in plan.rejections
-                ],
-                "approval_gates": [
-                    gate.model_dump(mode="json") for gate in plan.approval_gates
-                ],
+                "rejections": [rejected.model_dump(mode="json") for rejected in plan.rejections],
+                "approval_gates": [gate.model_dump(mode="json") for gate in plan.approval_gates],
             },
         )
     ]
@@ -160,10 +152,7 @@ def composition_plan_to_graph(plan: CompositionPlan) -> PlatformGraph:
                 source=plan_edge.source_node_id,
                 target=plan_edge.target_node_id,
                 kind="produces",
-                mappings=[
-                    mapping.model_dump(mode="json")
-                    for mapping in plan_edge.mappings
-                ],
+                mappings=[mapping.model_dump(mode="json") for mapping in plan_edge.mappings],
                 data={"plan_edge": plan_edge.model_dump(mode="json")},
             )
         )
@@ -231,7 +220,8 @@ def platform_graph_to_plan(graph: PlatformGraph) -> CompositionPlan:
             WovenAspect.model_validate(woven)
             for woven in intent_vertex.data.get("woven_aspects", [])
         ]
-        from servio.core.models import UnmetConstraint, RejectedAttempt
+        from servio.core.models import RejectedAttempt, UnmetConstraint
+
         unmet_constraints = [
             UnmetConstraint.model_validate(item)
             for item in intent_vertex.data.get("unmet_constraints", [])
@@ -246,9 +236,7 @@ def platform_graph_to_plan(graph: PlatformGraph) -> CompositionPlan:
         ]
         confidence_score = float(intent_vertex.data.get("confidence_score", 1.0))
         if intent_vertex.data.get("constraints"):
-            constraints = AspectConstraints.model_validate(
-                intent_vertex.data["constraints"]
-            )
+            constraints = AspectConstraints.model_validate(intent_vertex.data["constraints"])
         planner_mode = str(intent_vertex.data.get("planner_mode", "deterministic"))
         warnings = list(intent_vertex.data.get("warnings", []))
 
@@ -429,25 +417,24 @@ def add_approval_gate(
     edges = [
         edge
         for edge in graph.edges
-        if not (
-            edge.source == after_vertex_id
-            and edge.target == before_vertex_id
-        )
+        if not (edge.source == after_vertex_id and edge.target == before_vertex_id)
     ]
-    edges.extend([
-        PlatformEdge(
-            id=f"{after_vertex_id}:{gate_id}",
-            source=after_vertex_id,
-            target=gate_id,
-            kind="approval",
-        ),
-        PlatformEdge(
-            id=f"{gate_id}:{before_vertex_id}",
-            source=gate_id,
-            target=before_vertex_id,
-            kind="approval",
-        ),
-    ])
+    edges.extend(
+        [
+            PlatformEdge(
+                id=f"{after_vertex_id}:{gate_id}",
+                source=after_vertex_id,
+                target=gate_id,
+                kind="approval",
+            ),
+            PlatformEdge(
+                id=f"{gate_id}:{before_vertex_id}",
+                source=gate_id,
+                target=before_vertex_id,
+                kind="approval",
+            ),
+        ]
+    )
     return PlatformGraph.model_validate(
         graph.model_copy(update={"vertices": vertices, "edges": edges}).model_dump(mode="json")
     )
@@ -460,13 +447,9 @@ def missing_capabilities(graph: PlatformGraph) -> list[str]:
     for vertex in graph.vertices:
         if vertex.sir is not None:
             represented.update(
-                capability.lower()
-                for capability in vertex.sir.semantic.capabilities
+                capability.lower() for capability in vertex.sir.semantic.capabilities
             )
-            represented.update(
-                operation.lower()
-                for operation in vertex.sir.functional.operations
-            )
+            represented.update(operation.lower() for operation in vertex.sir.functional.operations)
     missing: list[str] = []
     for objective in graph.intent.objectives:
         words = objective.description.lower().split()

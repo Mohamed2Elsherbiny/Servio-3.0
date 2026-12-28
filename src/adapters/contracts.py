@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from enum import Enum
-from typing import Any, Protocol
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from servio.platform.models import ServiceIntelligence
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
-class DescriptorKind(str, Enum):
+
+class DescriptorKind(StrEnum):
     REST = "rest"
     MCP = "mcp"
     XML = "xml"

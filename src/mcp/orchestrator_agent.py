@@ -26,12 +26,10 @@ import json
 import logging
 import re
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import ValidationError
-
 from servio.composition.schema_matcher import SchemaMatcher
-from servio.core.config import Settings
 from servio.core.exceptions import (
     LLMProviderError,
     LLMResponseError,
@@ -54,9 +52,11 @@ from servio.core.models import (
     HealthStatus,
     IntentPlan,
     RegistryInfo,
-    SubtaskCandidates,
     SubTask,
+    SubtaskCandidates,
 )
+from servio.discovery.intent import IntentExtractionResult, extract_business_intent
+from servio.discovery.tradeoffs import explain_alternatives
 from servio.mcp.sub_agents.aspect_agent import AspectAgent
 from servio.mcp.sub_agents.composer_agent import ComposerAgent
 from servio.mcp.sub_agents.registry_agent import RegistryAgent
@@ -65,8 +65,9 @@ from servio.retrieval.vector_store import (
     QdrantVectorStore,
 )
 from servio.retrieval.wordnet_scorer import WordNetScorer
-from servio.discovery.intent import IntentExtractionResult, extract_business_intent
-from servio.discovery.tradeoffs import explain_alternatives
+
+if TYPE_CHECKING:
+    from servio.core.config import Settings
 
 logger = logging.getLogger("servio.orchestrator")
 
@@ -123,18 +124,24 @@ _ACTION_VERBS: tuple[str, ...] = (
     "write",
     "read",
 )
-_VERB_ALTERNATION = "|".join(re.escape(verb) for verb in sorted(_ACTION_VERBS, key=len, reverse=True))
+_VERB_ALTERNATION = "|".join(
+    re.escape(verb) for verb in sorted(_ACTION_VERBS, key=len, reverse=True)
+)
 _CLAUSE_SPLIT_RE = re.compile(
-    r"(?:;|,|\s+\bthen\b\s+|\s+\bfinally\b\s+|\s+\band\s+(?=(?:"
-    + _VERB_ALTERNATION
-    + r")\b))",
+    r"(?:;|,|\s+\bthen\b\s+|\s+\bfinally\b\s+|\s+\band\s+(?=(?:" + _VERB_ALTERNATION + r")\b))",
     re.IGNORECASE,
 )
-_LEADING_FILLER_RE = re.compile(r"^(?:and|then|also|finally|please|first|next|after\s+that)\b[\s,]*", re.IGNORECASE)
+_LEADING_FILLER_RE = re.compile(
+    r"^(?:and|then|also|finally|please|first|next|after\s+that)\b[\s,]*", re.IGNORECASE
+)
 _STRIP_PUNCT_RE = re.compile(r"^[\s\-–—:;,.]+|[\s\-–—:;,.?!]+$")
-_SUMMARY_HINT_RE = re.compile(r"\b(summary|summarize|summarise|summarized|condense|condensed|brief)\b", re.IGNORECASE)
+_SUMMARY_HINT_RE = re.compile(
+    r"\b(summary|summarize|summarise|summarized|condense|condensed|brief)\b", re.IGNORECASE
+)
 _SEND_LEAD_RE = re.compile(r"^(send|dispatch|notify|deliver|email|sms|text)\b", re.IGNORECASE)
-_ALERT_HINT_RE = re.compile(r"\b(alert|notification|notify|message|email|sms|slack|webhook|dispatch)\b", re.IGNORECASE)
+_ALERT_HINT_RE = re.compile(
+    r"\b(alert|notification|notify|message|email|sms|slack|webhook|dispatch)\b", re.IGNORECASE
+)
 
 
 def _normalize_clause(clause: str) -> str:
@@ -194,7 +201,11 @@ def deterministic_subtasks(query: str) -> list[SubTask]:
         clauses = [query.strip() or "process request"]
     descriptions: list[str] = []
     for clause in clauses:
-        if _SEND_LEAD_RE.match(clause) and _SUMMARY_HINT_RE.search(clause) and _ALERT_HINT_RE.search(clause):
+        if (
+            _SEND_LEAD_RE.match(clause)
+            and _SUMMARY_HINT_RE.search(clause)
+            and _ALERT_HINT_RE.search(clause)
+        ):
             descriptions.append("summarize the extracted text into a concise summary brief")
             descriptions.append(clause)
         else:
@@ -327,7 +338,11 @@ class OrchestratorAgent:
     def _require_ready(self) -> None:
         if not self._initialized or self.registry_agent is None or self.composer_agent is None:
             raise RegistryLoadError("orchestrator runtime is not initialized; call startup() first")
-        if self.llm_resolution is None or self.embedding_resolution is None or self.vector_store is None:
+        if (
+            self.llm_resolution is None
+            or self.embedding_resolution is None
+            or self.vector_store is None
+        ):
             raise RegistryLoadError("orchestrator runtime is partially initialized")
 
     # ------------------------------------------------------------------
@@ -351,7 +366,9 @@ class OrchestratorAgent:
         }
         return json.dumps(payload, indent=2)
 
-    def _plan_with_llm(self, query: str, provider: LLMProvider) -> tuple[list[SubTask], AspectConstraints | None]:
+    def _plan_with_llm(
+        self, query: str, provider: LLMProvider
+    ) -> tuple[list[SubTask], AspectConstraints | None]:
         """Call *provider* and validate its JSON plan; raises on any LLM/format error."""
 
         raw = provider.generate(
@@ -362,7 +379,9 @@ class OrchestratorAgent:
         if not isinstance(raw_subtasks, list) or not raw_subtasks:
             raise LLMResponseError("LLM planner response must include a non-empty 'subtasks' list")
         if len(raw_subtasks) > 12:
-            raise LLMResponseError(f"LLM planner returned {len(raw_subtasks)} sub-tasks (maximum is 12)")
+            raise LLMResponseError(
+                f"LLM planner returned {len(raw_subtasks)} sub-tasks (maximum is 12)"
+            )
         subtasks: list[SubTask] = []
         for index, item in enumerate(raw_subtasks):
             if isinstance(item, str):
@@ -372,7 +391,9 @@ class OrchestratorAgent:
             elif isinstance(item, Mapping):
                 raw_description = item.get("description")
                 if not isinstance(raw_description, str) or not raw_description.strip():
-                    raise LLMResponseError(f"LLM sub-task at index {index} is missing a non-empty description")
+                    raise LLMResponseError(
+                        f"LLM sub-task at index {index} is missing a non-empty description"
+                    )
                 description = raw_description.strip()
                 raw_action = item.get("action", "")
                 action = raw_action.strip().lower() if isinstance(raw_action, str) else ""
@@ -388,7 +409,13 @@ class OrchestratorAgent:
             if not obj:
                 obj = " ".join(description.split()[1:])
             subtasks.append(
-                SubTask(id=f"st-{index + 1}", description=description, action=action, obj=obj, order=index)
+                SubTask(
+                    id=f"st-{index + 1}",
+                    description=description,
+                    action=action,
+                    obj=obj,
+                    order=index,
+                )
             )
 
         constraints_out: AspectConstraints | None = None
@@ -434,7 +461,13 @@ class OrchestratorAgent:
                     self._plan_with_llm, query, resolution.provider
                 )
                 planner_mode = resolution.mode
-            except (LLMProviderError, LLMResponseError, ValidationError, ValueError, TypeError) as exc:
+            except (
+                LLMProviderError,
+                LLMResponseError,
+                ValidationError,
+                ValueError,
+                TypeError,
+            ) as exc:
                 can_fallback = (
                     self.settings.llm_provider != "openai_compatible"
                     and self.settings.allow_deterministic_fallback
@@ -533,9 +566,7 @@ class OrchestratorAgent:
         self._require_ready()
         assert self.composer_agent is not None
         discovery = await self.discover(query, top_k=top_k, constraints=constraints)
-        candidate_map = {
-            entry.subtask.id: entry.candidates for entry in discovery.results
-        }
+        candidate_map = {entry.subtask.id: entry.candidates for entry in discovery.results}
         return self.composer_agent.compose(
             query=query,
             subtasks=discovery.subtasks,

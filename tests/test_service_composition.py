@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 import pytest
 from jsonschema import Draft202012Validator
 from pydantic import SecretStr
-
+from servio.aspects.models import (
+    CapabilityModel,
+    CompatibilityAspect,
+    FunctionalAspect,
+    GovernanceAspect,
+    OperationalAspect,
+)
 from servio.composition.executor import (
     PlanExecutor,
     decode_xml_payload,
@@ -24,14 +30,6 @@ from servio.composition.schema_matcher import (
     name_token_overlap,
     type_compatible,
 )
-from servio.aspects.models import (
-    CapabilityModel,
-    CompatibilityAspect,
-    FunctionalAspect,
-    GovernanceAspect,
-    OperationalAspect,
-)
-from servio.core.config import Settings
 from servio.core.contracts import RuntimeFeedbackRecord
 from servio.core.exceptions import (
     CompositionError,
@@ -60,11 +58,14 @@ from servio.core.models import (
     ServiceRecord,
     SubTask,
     WovenAspectKind,
+    new_id,
+    utc_now,
 )
-from servio.core.models import new_id
-from servio.core.models import utc_now
 from servio.retrieval.hybrid_ranker import HybridRanker
 from servio.retrieval.wordnet_scorer import WordNetScorer
+
+if TYPE_CHECKING:
+    from servio.core.config import Settings
 
 DEMO_QUERY = "Extract text from an uploaded invoice, validate tax ID, and send a summary alert"
 
@@ -95,7 +96,13 @@ def _demo_subtasks() -> list[SubTask]:
         "send a summary alert notification",
     ]
     return [
-        SubTask(id=f"st-{index + 1}", description=text, action=text.split()[0], obj=" ".join(text.split()[1:]), order=index)
+        SubTask(
+            id=f"st-{index + 1}",
+            description=text,
+            action=text.split()[0],
+            obj=" ".join(text.split()[1:]),
+            order=index,
+        )
         for index, text in enumerate(descriptions)
     ]
 
@@ -103,12 +110,23 @@ def _demo_subtasks() -> list[SubTask]:
 def _demo_candidates(records_by_id, make_candidate) -> dict[str, list]:
     spec = {
         "st-1": [("invoice-ocr", 0.72), ("invoice-archiver", 0.55), ("text-summarizer", 0.54)],
-        "st-2": [("tax-id-validator", 0.70), ("text-summarizer", 0.56), ("legacy-erp-bridge", 0.47)],
+        "st-2": [
+            ("tax-id-validator", 0.70),
+            ("text-summarizer", 0.56),
+            ("legacy-erp-bridge", 0.47),
+        ],
         "st-3": [("invoice-ocr", 0.67), ("text-summarizer", 0.61), ("invoice-archiver", 0.60)],
-        "st-4": [("alert-dispatcher", 0.69), ("text-summarizer", 0.57), ("contact-directory", 0.54)],
+        "st-4": [
+            ("alert-dispatcher", 0.69),
+            ("text-summarizer", 0.57),
+            ("contact-directory", 0.54),
+        ],
     }
     return {
-        subtask_id: [make_candidate(records_by_id[service_id], score, subtask_id=subtask_id) for service_id, score in items]
+        subtask_id: [
+            make_candidate(records_by_id[service_id], score, subtask_id=subtask_id)
+            for service_id, score in items
+        ]
         for subtask_id, items in spec.items()
     }
 
@@ -117,7 +135,9 @@ def _demo_candidates(records_by_id, make_candidate) -> dict[str, list]:
 def demo_plan(engine: CompositionEngine, records_by_id, make_candidate) -> CompositionPlan:
     subtasks = _demo_subtasks()
     candidates = _demo_candidates(records_by_id, make_candidate)
-    return engine.compose(query=DEMO_QUERY, subtasks=subtasks, candidates=candidates, constraints=AspectConstraints())
+    return engine.compose(
+        query=DEMO_QUERY, subtasks=subtasks, candidates=candidates, constraints=AspectConstraints()
+    )
 
 
 def _single_node_plan(node: PlanNode) -> CompositionPlan:
@@ -202,7 +222,15 @@ def test_flatten_schema_fields_handles_nesting_required_and_defaults() -> None:
     }
     fields = flatten_schema_fields(schema)
     by_path = {field.path: field for field in fields}
-    assert list(by_path) == ["id", "meta.tag", "meta.count", "optional_obj.x", "tags", "free", "kind"]
+    assert list(by_path) == [
+        "id",
+        "meta.tag",
+        "meta.count",
+        "optional_obj.x",
+        "tags",
+        "free",
+        "kind",
+    ]
     assert by_path["id"].type == "string" and by_path["id"].required is True
     # tag is required inside a required parent -> required; count is not required.
     assert by_path["meta.tag"].required is True
@@ -243,7 +271,10 @@ def test_flatten_resolves_local_refs_and_rejects_bad_schemas() -> None:
         flatten_schema_fields({"type": "object"})  # no declared properties
     with pytest.raises(SchemaUnsupportedError) as excinfo:
         flatten_schema_fields(
-            {"type": "object", "properties": {"x": {"oneOf": [{"type": "string"}, {"type": "integer"}]}}}
+            {
+                "type": "object",
+                "properties": {"x": {"oneOf": [{"type": "string"}, {"type": "integer"}]}},
+            }
         )
     assert "oneOf" in str(excinfo.value)
     with pytest.raises(SchemaUnsupportedError):
@@ -290,7 +321,9 @@ def test_name_overlap_type_compatibility_and_casting() -> None:
         cast_value("text", "string", "boolean")
 
 
-def test_schema_matcher_maps_fields_with_rules_and_type_fallback(matcher: SchemaMatcher, records_by_id) -> None:
+def test_schema_matcher_maps_fields_with_rules_and_type_fallback(
+    matcher: SchemaMatcher, records_by_id
+) -> None:
     ocr = records_by_id["invoice-ocr"].endpoints[0]
     tax = records_by_id["tax-id-validator"].endpoints[0]
     summarizer = records_by_id["text-summarizer"].endpoints[0]
@@ -317,7 +350,10 @@ def test_schema_matcher_maps_fields_with_rules_and_type_fallback(matcher: Schema
 
     # Required `text` maps from OCR exactly; max_words has no source and is only defaulted.
     result = matcher.build_mappings(
-        source_node_id="n1", target_node_id="n3", source_fields=ocr.output_fields, target_fields=summarizer.input_fields
+        source_node_id="n1",
+        target_node_id="n3",
+        source_fields=ocr.output_fields,
+        target_fields=summarizer.input_fields,
     )
     assert [(m.target_path, m.source_path, m.rule) for m in result.mappings] == [
         ("text", "text", "exact_name"),
@@ -329,11 +365,18 @@ def test_schema_matcher_maps_fields_with_rules_and_type_fallback(matcher: Schema
     source_fields = [FieldSpec(path="blob", name="blob", type="string", required=True)]
     target_fields = [FieldSpec(path="message", name="message", type="string", required=True)]
     fallback = matcher.build_mappings(
-        source_node_id="n1", target_node_id="n2", source_fields=source_fields, target_fields=target_fields
+        source_node_id="n1",
+        target_node_id="n2",
+        source_fields=source_fields,
+        target_fields=target_fields,
     )
     assert len(fallback.mappings) == 1
     mapping = fallback.mappings[0]
-    assert (mapping.rule, mapping.transform, mapping.confidence) == ("type_fallback", "semantic_fallback", 0.5)
+    assert (mapping.rule, mapping.transform, mapping.confidence) == (
+        "type_fallback",
+        "semantic_fallback",
+        0.5,
+    )
     assert fallback.unresolved_required == []
     strict = matcher.build_mappings(
         source_node_id="n1",
@@ -349,8 +392,12 @@ def test_schema_matcher_maps_fields_with_rules_and_type_fallback(matcher: Schema
     cast_result = matcher.build_mappings(
         source_node_id="n1",
         target_node_id="n2",
-        source_fields=[FieldSpec(path="word_count", name="word_count", type="integer", required=True)],
-        target_fields=[FieldSpec(path="word_count", name="word_count", type="string", required=True)],
+        source_fields=[
+            FieldSpec(path="word_count", name="word_count", type="integer", required=True)
+        ],
+        target_fields=[
+            FieldSpec(path="word_count", name="word_count", type="string", required=True)
+        ],
     )
     assert cast_result.mappings[0].transform == "cast"
     assert cast_result.mappings[0].rule == "exact_name"
@@ -442,7 +489,12 @@ def test_demo_plan_has_expected_dag_mappings_and_woven_aspects(demo_plan: Compos
         "text-summarizer",
         "alert-dispatcher",
     ]
-    assert [node.registry for node in plan.nodes] == ["finance", "finance", "engagement", "engagement"]
+    assert [node.registry for node in plan.nodes] == [
+        "finance",
+        "finance",
+        "engagement",
+        "engagement",
+    ]
     assert [node.operation_id for node in plan.nodes] == [
         "extractInvoiceText",
         "verifyTaxId",
@@ -492,7 +544,9 @@ def test_demo_plan_has_expected_dag_mappings_and_woven_aspects(demo_plan: Compos
             for m in edges[edge_id].mappings
         ]
 
-    assert mapping_tuples("e1") == [("extracted_fields.tax_id", "tax_id", "rename", "exact_name", 1.0)]
+    assert mapping_tuples("e1") == [
+        ("extracted_fields.tax_id", "tax_id", "rename", "exact_name", 1.0)
+    ]
     assert mapping_tuples("e2") == [("text", "text", "identity", "exact_name", 1.0)]
     assert mapping_tuples("e3") == [
         ("tax_id", "tax_id", "identity", "exact_name", 1.0),
@@ -501,7 +555,9 @@ def test_demo_plan_has_expected_dag_mappings_and_woven_aspects(demo_plan: Compos
     assert mapping_tuples("e4") == [("summary", "message", "rename", "lexical_synonym", 0.72)]
 
     # Aspect mismatch codes per edge (deterministic order from evaluate_transition).
-    edge_codes = {edge_id: [m.code.value for m in edge.mismatches] for edge_id, edge in edges.items()}
+    edge_codes = {
+        edge_id: [m.code.value for m in edge.mismatches] for edge_id, edge in edges.items()
+    }
     assert edge_codes["e1"] == ["AUTHENTICATION_MISMATCH", "IDEMPOTENCY_GAP"]
     assert edge_codes["e2"] == [
         "AUTHENTICATION_MISMATCH",
@@ -513,7 +569,9 @@ def test_demo_plan_has_expected_dag_mappings_and_woven_aspects(demo_plan: Compos
 
     woven = {woven.id: woven for woven in plan.woven_aspects}
     assert list(woven) == ["w1", "w2", "w3", "w4", "w5", "w6"]
-    assert [(w.kind, w.attach_to, w.source_node_id, w.target_node_id) for w in plan.woven_aspects] == [
+    assert [
+        (w.kind, w.attach_to, w.source_node_id, w.target_node_id) for w in plan.woven_aspects
+    ] == [
         (WovenAspectKind.AUTH_BRIDGE, "edge", "n1", "n2"),
         (WovenAspectKind.IDEMPOTENCY_GUARD, "node", None, "n2"),
         (WovenAspectKind.AUTH_BRIDGE, "edge", "n1", "n3"),
@@ -522,7 +580,9 @@ def test_demo_plan_has_expected_dag_mappings_and_woven_aspects(demo_plan: Compos
         (WovenAspectKind.IDEMPOTENCY_GUARD, "node", None, "n4"),
     ]
     assert woven["w1"].config["strategy"] == "inject_api_key"
-    assert woven["w1"].config["from_auth"] == "oauth2" and woven["w1"].config["to_auth"] == "api_key"
+    assert (
+        woven["w1"].config["from_auth"] == "oauth2" and woven["w1"].config["to_auth"] == "api_key"
+    )
     assert woven["w2"].config["key_header"] == "Idempotency-Key"
     assert woven["w4"].config["requests_per_minute"] == 60 and woven["w4"].config["burst"] == 10
     assert woven["w5"].config["timeout_seconds"] == 5.0
@@ -557,8 +617,20 @@ def test_compliance_conflict_is_rejected_and_falls_back_to_alternative(
     engine: CompositionEngine, records_by_id, make_candidate
 ) -> None:
     subtasks = [
-        SubTask(id="st-1", description="extract text from an uploaded invoice", action="extract", obj="text", order=0),
-        SubTask(id="st-2", description="send an SMS alert message", action="send", obj="SMS alert", order=1),
+        SubTask(
+            id="st-1",
+            description="extract text from an uploaded invoice",
+            action="extract",
+            obj="text",
+            order=0,
+        ),
+        SubTask(
+            id="st-2",
+            description="send an SMS alert message",
+            action="send",
+            obj="SMS alert",
+            order=1,
+        ),
     ]
     candidates = {
         "st-1": [
@@ -570,7 +642,9 @@ def test_compliance_conflict_is_rejected_and_falls_back_to_alternative(
             make_candidate(records_by_id["alert-dispatcher"], 0.60, subtask_id="st-2"),
         ],
     }
-    plan = engine.compose(query="extract invoice then send SMS alert", subtasks=subtasks, candidates=candidates)
+    plan = engine.compose(
+        query="extract invoice then send SMS alert", subtasks=subtasks, candidates=candidates
+    )
 
     # Highest-scoring combination (OCR + legacy-sms) violates GDPR compliance; fallback picks alert-dispatcher.
     assert [node.service_id for node in plan.nodes] == ["invoice-ocr", "alert-dispatcher"]
@@ -604,12 +678,19 @@ def test_compliance_conflict_is_rejected_and_falls_back_to_alternative(
     assert edge.woven_aspect_ids == ["w1"]
     bindings = [(b.target_path, b.kind) for b in plan.node("n2").bindings]
     assert bindings == [("recipient", "external"), ("channel", "constant"), ("subject", "constant")]
-    assert [(level.level, level.node_ids) for level in plan.execution_order] == [(0, ["n1"]), (1, ["n2"])]
+    assert [(level.level, level.node_ids) for level in plan.execution_order] == [
+        (0, ["n1"]),
+        (1, ["n2"]),
+    ]
 
 
-def test_infeasible_combinations_raise_typed_errors(engine: CompositionEngine, records_by_id, make_candidate) -> None:
+def test_infeasible_combinations_raise_typed_errors(
+    engine: CompositionEngine, records_by_id, make_candidate
+) -> None:
     alert = records_by_id["alert-dispatcher"]
-    subtask = SubTask(id="st-1", description="send an alert notification", action="send", obj="alert", order=0)
+    subtask = SubTask(
+        id="st-1", description="send an alert notification", action="send", obj="alert", order=0
+    )
 
     # alert-dispatcher requires `message`, which is not an external binding field and has no source.
     with pytest.raises(NoFeasiblePlanError) as excinfo:
@@ -659,7 +740,9 @@ def test_composer_hard_and_soft_constraints_and_search_bound(
 ) -> None:
     engine = CompositionEngine(settings=settings, matcher=matcher)
     ocr = records_by_id["invoice-ocr"]
-    subtask = SubTask(id="st-1", description="extract text from an invoice", action="extract", obj="text", order=0)
+    subtask = SubTask(
+        id="st-1", description="extract text from an invoice", action="extract", obj="text", order=0
+    )
 
     # Hard constraint violated by the only candidate: evaluate_constraints is re-checked by the composer.
     with pytest.raises(NoFeasiblePlanError) as excinfo:
@@ -678,25 +761,40 @@ def test_composer_hard_and_soft_constraints_and_search_bound(
         query="extract invoice",
         subtasks=[subtask],
         candidates={"st-1": [make_candidate(ocr, 0.9, subtask_id="st-1")]},
-        constraints=AspectConstraints(preferred_data_format=DataFormat.XML, require_idempotency=True),
+        constraints=AspectConstraints(
+            preferred_data_format=DataFormat.XML, require_idempotency=True
+        ),
     )
     assert [(w.kind, w.target_node_id) for w in plan.woven_aspects] == [
         (WovenAspectKind.IDEMPOTENCY_GUARD, "n1")
     ]
     assert len(plan.unmet_constraints) == 1
     unmet = plan.unmet_constraints[0]
-    assert (unmet.constraint, unmet.severity, unmet.node_id) == ("preferred_data_format", "soft", "n1")
+    assert (unmet.constraint, unmet.severity, unmet.node_id) == (
+        "preferred_data_format",
+        "soft",
+        "n1",
+    )
     assert any("mitigated by a woven idempotency guard" in warning for warning in plan.warnings)
 
     # Search bound: 2x2 combinations where the best one is rejected and max=1 -> CompositionSearchError.
     bounded_settings = settings.model_copy(update={"max_composition_combinations": 1})
     bounded_engine = CompositionEngine(settings=bounded_settings, matcher=matcher)
     subtasks = [
-        SubTask(id="st-1", description="extract invoice text", action="extract", obj="invoice text", order=0),
+        SubTask(
+            id="st-1",
+            description="extract invoice text",
+            action="extract",
+            obj="invoice text",
+            order=0,
+        ),
         SubTask(id="st-2", description="send SMS alert", action="send", obj="SMS alert", order=1),
     ]
     candidates = {
-        "st-1": [make_candidate(records_by_id["invoice-ocr"], 0.7), make_candidate(records_by_id["invoice-archiver"], 0.5)],
+        "st-1": [
+            make_candidate(records_by_id["invoice-ocr"], 0.7),
+            make_candidate(records_by_id["invoice-archiver"], 0.5),
+        ],
         "st-2": [
             make_candidate(records_by_id["legacy-sms-gateway"], 0.8),
             make_candidate(records_by_id["alert-dispatcher"], 0.5),
@@ -726,7 +824,9 @@ def test_composer_hard_and_soft_constraints_and_search_bound(
 # ---------------------------------------------------------------------------
 # Executor: dry-run
 # ---------------------------------------------------------------------------
-async def test_dry_run_executes_demo_plan_with_deterministic_trace(demo_plan: CompositionPlan, settings: Settings) -> None:
+async def test_dry_run_executes_demo_plan_with_deterministic_trace(
+    demo_plan: CompositionPlan, settings: Settings
+) -> None:
     executor = PlanExecutor(settings)
     result = await executor.execute(demo_plan, inputs={}, dry_run=True)
     assert result.status == "completed"
@@ -736,7 +836,9 @@ async def test_dry_run_executes_demo_plan_with_deterministic_trace(demo_plan: Co
     assert result.execution_id.startswith("exec_")
     assert [trace.node_id for trace in result.node_traces] == ["n1", "n2", "n3", "n4"]
     assert [trace.level for trace in result.node_traces] == [0, 1, 2, 3]
-    assert all(trace.status == "succeeded" and trace.dry_run is True for trace in result.node_traces)
+    assert all(
+        trace.status == "succeeded" and trace.dry_run is True for trace in result.node_traces
+    )
     assert all(trace.duration_ms >= 0.0 for trace in result.node_traces)
 
     traces = {trace.node_id: trace for trace in result.node_traces}
@@ -802,7 +904,8 @@ async def test_dry_run_executes_demo_plan_with_deterministic_trace(demo_plan: Co
     # Determinism: a second run produces identical payloads and trace structure.
     second = await executor.execute(demo_plan, inputs={}, dry_run=True)
     signature = lambda res: [  # noqa: E731
-        (t.node_id, t.status, t.request_url, t.request_payload, t.response_payload, t.adaptations) for t in res.node_traces
+        (t.node_id, t.status, t.request_url, t.request_payload, t.response_payload, t.adaptations)
+        for t in res.node_traces
     ]
     assert signature(second) == signature(result)
     assert second.execution_id != result.execution_id
@@ -810,7 +913,11 @@ async def test_dry_run_executes_demo_plan_with_deterministic_trace(demo_plan: Co
     # Caller inputs override external bindings (but not constants).
     overridden = await executor.execute(
         demo_plan,
-        inputs={"content_base64": "BASE64DATA", "recipient": "ops@example.test", "mime_type": "image/png"},
+        inputs={
+            "content_base64": "BASE64DATA",
+            "recipient": "ops@example.test",
+            "mime_type": "image/png",
+        },
         dry_run=True,
     )
     by_id = {trace.node_id: trace for trace in overridden.node_traces}
@@ -820,7 +927,9 @@ async def test_dry_run_executes_demo_plan_with_deterministic_trace(demo_plan: Co
     assert by_id["n4"].request_payload["message"] == by_id["n3"].response_payload["summary"]
 
 
-async def test_mock_payloads_validate_for_all_sample_services(sample_records, make_plan_node) -> None:
+async def test_mock_payloads_validate_for_all_sample_services(
+    sample_records, make_plan_node
+) -> None:
     seen = set()
     for record in sample_records:
         node = make_plan_node(record, "n1")
@@ -836,17 +945,23 @@ async def test_mock_payloads_validate_for_all_sample_services(sample_records, ma
 # ---------------------------------------------------------------------------
 # Executor: real-mode validation, retries, HTTP behaviour
 # ---------------------------------------------------------------------------
-async def test_real_mode_requires_credentials_and_inputs(demo_plan: CompositionPlan, settings: Settings) -> None:
+async def test_real_mode_requires_credentials_and_inputs(
+    demo_plan: CompositionPlan, settings: Settings
+) -> None:
     executor = PlanExecutor(settings)  # no credentials configured
     with pytest.raises(MissingCredentialError) as excinfo:
-        await executor.execute(demo_plan, inputs={"content_base64": "x", "recipient": "r@example.test"}, dry_run=False)
+        await executor.execute(
+            demo_plan, inputs={"content_base64": "x", "recipient": "r@example.test"}, dry_run=False
+        )
     assert excinfo.value.code == "missing_credential"
     missing = excinfo.value.details["missing_credentials"]
     assert any("SERVIO_AUTH_API_KEY" in item for item in missing)
     assert any("SERVIO_AUTH_OAUTH2_TOKEN" in item for item in missing)
     assert len(missing) == 4  # n1 oauth2 + n2/n3/n4 api_key
 
-    real_executor = PlanExecutor(_real_settings(settings), transport=httpx.MockTransport(lambda request: httpx.Response(500)))
+    real_executor = PlanExecutor(
+        _real_settings(settings), transport=httpx.MockTransport(lambda request: httpx.Response(500))
+    )
     with pytest.raises(ExecutionInputError) as excinfo:
         await real_executor.execute(demo_plan, inputs={}, dry_run=False)
     assert excinfo.value.code == "execution_input_error"
@@ -875,7 +990,11 @@ async def test_real_mode_executes_demo_plan_with_headers_and_adapters(
                     "text": "Invoice 42 total 1250",
                     "language": "en",
                     "confidence": 0.99,
-                    "extracted_fields": {"tax_id": "DE123", "invoice_number": "INV-1", "total_amount": 1250.0},
+                    "extracted_fields": {
+                        "tax_id": "DE123",
+                        "invoice_number": "INV-1",
+                        "total_amount": 1250.0,
+                    },
                 },
             )
         if path.endswith("/v1/tax-ids/verify"):
@@ -890,7 +1009,9 @@ async def test_real_mode_executes_demo_plan_with_headers_and_adapters(
                 },
             )
         if path.endswith("/v1/briefs/condense"):
-            return httpx.Response(200, json={"summary": "Invoice 42 from Acme GmbH; tax valid.", "word_count": 7})
+            return httpx.Response(
+                200, json={"summary": "Invoice 42 from Acme GmbH; tax valid.", "word_count": 7}
+            )
         if path.endswith("/v1/notifications/dispatch"):
             return httpx.Response(
                 200,
@@ -913,7 +1034,9 @@ async def test_real_mode_executes_demo_plan_with_headers_and_adapters(
     assert result.status == "completed"
     assert result.dry_run is False
     assert result.error is None
-    assert all(trace.status == "succeeded" and trace.http_status == 200 for trace in result.node_traces)
+    assert all(
+        trace.status == "succeeded" and trace.http_status == 200 for trace in result.node_traces
+    )
     assert [request.url.path for request in seen] == [
         "/services/invoice-ocr/v1/documents/extract-text",
         "/services/tax-id-validator/v1/tax-ids/verify",
@@ -964,7 +1087,13 @@ async def test_real_mode_failure_marks_downstream_skipped(
     engine: CompositionEngine, records_by_id, make_candidate, settings: Settings
 ) -> None:
     subtasks = [
-        SubTask(id="st-1", description="extract text from an uploaded invoice", action="extract", obj="text", order=0),
+        SubTask(
+            id="st-1",
+            description="extract text from an uploaded invoice",
+            action="extract",
+            obj="text",
+            order=0,
+        ),
         SubTask(id="st-2", description="validate tax ID", action="validate", obj="tax ID", order=1),
     ]
     candidates = {
@@ -980,7 +1109,9 @@ async def test_real_mode_failure_marks_downstream_skipped(
         calls.append(request.url.path)
         return httpx.Response(503, text="upstream unavailable")
 
-    executor = PlanExecutor(_real_settings(settings), transport=httpx.MockTransport(failing_handler))
+    executor = PlanExecutor(
+        _real_settings(settings), transport=httpx.MockTransport(failing_handler)
+    )
     result = await executor.execute(plan, inputs={"content_base64": "BASE64DATA"}, dry_run=False)
     # OCR is non-idempotent and has no woven guard, so it is attempted only once.
     assert len(calls) == 1
@@ -999,7 +1130,9 @@ async def test_real_mode_failure_marks_downstream_skipped(
 async def test_real_mode_retries_only_idempotent_or_guarded_nodes(
     engine: CompositionEngine, records_by_id, make_candidate, settings: Settings
 ) -> None:
-    subtask = SubTask(id="st-1", description="validate tax ID", action="validate", obj="tax ID", order=0)
+    subtask = SubTask(
+        id="st-1", description="validate tax ID", action="validate", obj="tax ID", order=0
+    )
     tax_plan = engine.compose(
         query="validate tax id",
         subtasks=[subtask],
@@ -1030,7 +1163,9 @@ async def test_real_mode_retries_only_idempotent_or_guarded_nodes(
             },
         )
 
-    executor = PlanExecutor(_real_settings(settings), transport=httpx.MockTransport(flaky_tax_handler))
+    executor = PlanExecutor(
+        _real_settings(settings), transport=httpx.MockTransport(flaky_tax_handler)
+    )
     result = await executor.execute(tax_plan, inputs={"tax_id": "DE123"}, dry_run=False)
     assert result.status == "completed"
     assert attempts["count"] == 2  # idempotent target retried after 503
@@ -1038,7 +1173,9 @@ async def test_real_mode_retries_only_idempotent_or_guarded_nodes(
     assert result.final_outputs["n1"]["valid"] is True
 
     # Non-idempotent summarizer (no guard) is not retried and failing schema validation is loud.
-    summarize_subtask = SubTask(id="st-1", description="summarize text", action="summarize", obj="text", order=0)
+    summarize_subtask = SubTask(
+        id="st-1", description="summarize text", action="summarize", obj="text", order=0
+    )
     summary_plan = engine.compose(
         query="summarize text",
         subtasks=[summarize_subtask],
@@ -1050,8 +1187,12 @@ async def test_real_mode_retries_only_idempotent_or_guarded_nodes(
         summary_calls["count"] += 1
         return httpx.Response(503, text="down")
 
-    executor = PlanExecutor(_real_settings(settings), transport=httpx.MockTransport(bad_summary_handler))
-    result = await executor.execute(summary_plan, inputs={"text": "some invoice text"}, dry_run=False)
+    executor = PlanExecutor(
+        _real_settings(settings), transport=httpx.MockTransport(bad_summary_handler)
+    )
+    result = await executor.execute(
+        summary_plan, inputs={"text": "some invoice text"}, dry_run=False
+    )
     assert summary_calls["count"] == 1  # non-idempotent, no guard -> retries disabled
     assert result.status == "failed"
 
@@ -1061,8 +1202,12 @@ async def test_real_mode_retries_only_idempotent_or_guarded_nodes(
         schema_calls["count"] += 1
         return httpx.Response(200, json={"summary": "ok"})  # misses required word_count
 
-    executor = PlanExecutor(_real_settings(settings), transport=httpx.MockTransport(wrong_schema_handler))
-    result = await executor.execute(summary_plan, inputs={"text": "some invoice text"}, dry_run=False)
+    executor = PlanExecutor(
+        _real_settings(settings), transport=httpx.MockTransport(wrong_schema_handler)
+    )
+    result = await executor.execute(
+        summary_plan, inputs={"text": "some invoice text"}, dry_run=False
+    )
     assert schema_calls["count"] == 1
     assert result.status == "failed"
     assert "violates its output schema" in (result.node_traces[0].error or "")
@@ -1071,7 +1216,9 @@ async def test_real_mode_retries_only_idempotent_or_guarded_nodes(
 async def test_real_mode_xml_legacy_service_roundtrip(
     engine: CompositionEngine, records_by_id, make_candidate, settings: Settings
 ) -> None:
-    subtask = SubTask(id="st-1", description="send an SMS alert message", action="send", obj="SMS alert", order=0)
+    subtask = SubTask(
+        id="st-1", description="send an SMS alert message", action="send", obj="SMS alert", order=0
+    )
     plan = engine.compose(
         query="send an SMS alert",
         subtasks=[subtask],
@@ -1092,7 +1239,8 @@ async def test_real_mode_xml_legacy_service_roundtrip(
         return httpx.Response(
             200,
             content=encode_xml_payload(
-                {"message_id": "msg-1", "status": "queued", "sent_at": "2026-01-01T00:00:00Z"}, root_tag="response"
+                {"message_id": "msg-1", "status": "queued", "sent_at": "2026-01-01T00:00:00Z"},
+                root_tag="response",
             ),
             headers={"content-type": "application/xml"},
         )
@@ -1116,10 +1264,15 @@ async def test_real_mode_xml_legacy_service_roundtrip(
         "status": "queued",
         "sent_at": "2026-01-01T00:00:00Z",
     }
-    assert result.node_traces[0].request_url == "http://localhost:8102/services/legacy-sms-gateway/gateway/sms/send"
+    assert (
+        result.node_traces[0].request_url
+        == "http://localhost:8102/services/legacy-sms-gateway/gateway/sms/send"
+    )
 
 
-async def test_plan_validation_and_unsupported_wire_format(demo_plan: CompositionPlan, settings: Settings, make_record, make_plan_node) -> None:
+async def test_plan_validation_and_unsupported_wire_format(
+    demo_plan: CompositionPlan, settings: Settings, make_record, make_plan_node
+) -> None:
     executor = PlanExecutor(settings)
     broken_levels = demo_plan.model_copy(deep=True)
     broken_levels.execution_order = [
@@ -1248,7 +1401,9 @@ async def test_p3_governed_extract_translate_summarize_store_workflow(
     ]
     subtasks = [
         SubTask(id=f"st-{index + 1}", description=name, action=name, obj="document", order=index)
-        for index, name in enumerate(("extract document", "translate text", "summarize text", "store summary"))
+        for index, name in enumerate(
+            ("extract document", "translate text", "summarize text", "store summary")
+        )
     ]
     candidates = {
         subtask.id: [make_candidate(services[index], 0.9, subtask_id=subtask.id)]
@@ -1267,7 +1422,12 @@ async def test_p3_governed_extract_translate_summarize_store_workflow(
         candidates=candidates,
         constraints=constraints,
     )
-    assert [node.service_id for node in plan.nodes] == ["extract", "translate", "summarize", "store"]
+    assert [node.service_id for node in plan.nodes] == [
+        "extract",
+        "translate",
+        "summarize",
+        "store",
+    ]
     assert [(edge.source_node_id, edge.target_node_id) for edge in plan.edges] == [
         ("n1", "n2"),
         ("n2", "n3"),
@@ -1285,17 +1445,25 @@ async def test_p3_governed_extract_translate_summarize_store_workflow(
     assert [trace.node_id for trace in execution.node_traces] == ["n1", "n2", "n3", "n4"]
 
     unauthorized = plan.model_copy(
-        update={"constraints": constraints.model_copy(update={"required_permissions": ["admin:execute"]})}
+        update={
+            "constraints": constraints.model_copy(
+                update={"required_permissions": ["admin:execute"]}
+            )
+        }
     )
     with pytest.raises(PlanValidationError) as excinfo:
-        await PlanExecutor(settings).execute(unauthorized, inputs={"content_base64": "fixture"}, dry_run=True)
+        await PlanExecutor(settings).execute(
+            unauthorized, inputs={"content_base64": "fixture"}, dry_run=True
+        )
     assert excinfo.value.details["code"] == "hard_constraint_conflict"
 
     over_budget = plan.model_copy(
         update={"constraints": constraints.model_copy(update={"max_total_cost": 0.03})}
     )
     with pytest.raises(PlanValidationError) as excinfo:
-        await PlanExecutor(settings).execute(over_budget, inputs={"content_base64": "fixture"}, dry_run=True)
+        await PlanExecutor(settings).execute(
+            over_budget, inputs={"content_base64": "fixture"}, dry_run=True
+        )
     assert excinfo.value.details["code"] == "budget_exceeded"
 
 
@@ -1303,7 +1471,9 @@ def test_p3_composition_fails_closed_for_unknown_permissions_and_cost(
     settings: Settings, matcher: SchemaMatcher, records_by_id, make_candidate
 ) -> None:
     engine = CompositionEngine(settings=settings, matcher=matcher)
-    task = SubTask(id="st-1", description="extract invoice text", action="extract", obj="text", order=0)
+    task = SubTask(
+        id="st-1", description="extract invoice text", action="extract", obj="text", order=0
+    )
     with pytest.raises(NoFeasiblePlanError) as excinfo:
         engine.compose(
             query="extract invoice",
@@ -1369,7 +1539,9 @@ async def test_p4_checkpoint_resume_replays_completed_nodes(
 async def test_p4_circuit_breaker_opens_after_configured_transient_failure(
     settings: Settings, make_record, make_plan_node
 ) -> None:
-    node = make_plan_node(make_record(service_id="breaker-service", auth="none", idempotency=True), "n1")
+    node = make_plan_node(
+        make_record(service_id="breaker-service", auth="none", idempotency=True), "n1"
+    )
     plan = _single_node_plan(node)
     calls = {"count": 0}
 
@@ -1397,7 +1569,9 @@ async def test_p4_idempotent_fallback_recovers_from_service_downtime(
 ) -> None:
     primary = _fallback_ready_record(make_record, "primary", "http://primary.example.test")
     fallback = _fallback_ready_record(make_record, "fallback", "http://fallback.example.test")
-    task = SubTask(id="st-1", description="process request", action="process", obj="request", order=0)
+    task = SubTask(
+        id="st-1", description="process request", action="process", obj="request", order=0
+    )
     engine = CompositionEngine(settings=settings, matcher=matcher)
     plan = engine.compose(
         query="process request",
@@ -1442,9 +1616,15 @@ async def test_p4_idempotent_fallback_recovers_from_service_downtime(
 async def test_p5_adaptive_routing_reorders_only_safe_fallbacks(
     settings: Settings, matcher: SchemaMatcher, make_record, make_candidate
 ) -> None:
-    primary = _fallback_ready_record(make_record, "adaptive-primary", "http://adaptive-primary.example.test")
-    fallback = _fallback_ready_record(make_record, "adaptive-fallback", "http://adaptive-fallback.example.test")
-    task = SubTask(id="st-1", description="process request", action="process", obj="request", order=0)
+    primary = _fallback_ready_record(
+        make_record, "adaptive-primary", "http://adaptive-primary.example.test"
+    )
+    fallback = _fallback_ready_record(
+        make_record, "adaptive-fallback", "http://adaptive-fallback.example.test"
+    )
+    task = SubTask(
+        id="st-1", description="process request", action="process", obj="request", order=0
+    )
     plan = CompositionEngine(settings=settings, matcher=matcher).compose(
         query="process request",
         subtasks=[task],
@@ -1467,7 +1647,9 @@ async def test_p5_adaptive_routing_reorders_only_safe_fallbacks(
         transport=httpx.MockTransport(handler),
     )
     adaptive_executor.ingest_runtime_feedback(
-        RuntimeFeedbackRecord(service_id="adaptive-primary", success=False, latency_ms=1000, status_code=503)
+        RuntimeFeedbackRecord(
+            service_id="adaptive-primary", success=False, latency_ms=1000, status_code=503
+        )
     )
     adaptive_executor.ingest_runtime_feedback(
         RuntimeFeedbackRecord(service_id="adaptive-fallback", success=True, latency_ms=10)
@@ -1484,7 +1666,9 @@ async def test_p5_adaptive_routing_reorders_only_safe_fallbacks(
         transport=httpx.MockTransport(handler),
     )
     static_executor.ingest_runtime_feedback(
-        RuntimeFeedbackRecord(service_id="adaptive-primary", success=False, latency_ms=1000, status_code=503)
+        RuntimeFeedbackRecord(
+            service_id="adaptive-primary", success=False, latency_ms=1000, status_code=503
+        )
     )
     static_executor.ingest_runtime_feedback(
         RuntimeFeedbackRecord(service_id="adaptive-fallback", success=True, latency_ms=10)
@@ -1499,9 +1683,15 @@ async def test_p5_adaptive_routing_reorders_only_safe_fallbacks(
 async def test_p4_authentication_failure_does_not_trigger_fallback(
     settings: Settings, matcher: SchemaMatcher, make_record, make_candidate
 ) -> None:
-    primary = _fallback_ready_record(make_record, "auth-primary", "http://auth-primary.example.test")
-    fallback = _fallback_ready_record(make_record, "auth-fallback", "http://auth-fallback.example.test")
-    task = SubTask(id="st-1", description="process request", action="process", obj="request", order=0)
+    primary = _fallback_ready_record(
+        make_record, "auth-primary", "http://auth-primary.example.test"
+    )
+    fallback = _fallback_ready_record(
+        make_record, "auth-fallback", "http://auth-fallback.example.test"
+    )
+    task = SubTask(
+        id="st-1", description="process request", action="process", obj="request", order=0
+    )
     plan = CompositionEngine(settings=settings, matcher=matcher).compose(
         query="process request",
         subtasks=[task],
@@ -1531,7 +1721,9 @@ async def test_p4_authentication_failure_does_not_trigger_fallback(
 async def test_p4_latency_spike_retries_idempotent_node_with_bound(
     settings: Settings, make_record, make_plan_node
 ) -> None:
-    node = make_plan_node(make_record(service_id="slow-service", auth="none", idempotency=True), "n1")
+    node = make_plan_node(
+        make_record(service_id="slow-service", auth="none", idempotency=True), "n1"
+    )
     plan = _single_node_plan(node)
     calls = {"count": 0}
 

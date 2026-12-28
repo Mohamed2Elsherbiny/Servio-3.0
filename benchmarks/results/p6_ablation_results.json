@@ -10,7 +10,8 @@
     "embedding": "hashing-v1:128",
     "weights": {
       "dense_hash_vector": 0.55,
-      "lexical": 0.25,
+      "lexical": 0.2,
+      "bm25": 0.05,
       "aspects": 0.2
     }
   },
@@ -22,8 +23,8 @@
       "warmup_runs": 3,
       "shift_runs": 10,
       "successful_shift_runs": 10,
-      "mean_shift_latency_ms": 31.257,
-      "first_recovery_latency_ms": 30.522,
+      "mean_shift_latency_ms": 31.553,
+      "first_recovery_latency_ms": 26.852,
       "primary_calls_after_shift": 10,
       "fallback_calls_after_shift": 10,
       "fallback_routes_after_shift": [
@@ -48,8 +49,8 @@
       "warmup_runs": 3,
       "shift_runs": 10,
       "successful_shift_runs": 10,
-      "mean_shift_latency_ms": 11.7,
-      "first_recovery_latency_ms": 30.605,
+      "mean_shift_latency_ms": 7.83,
+      "first_recovery_latency_ms": 26.687,
       "primary_calls_after_shift": 1,
       "fallback_calls_after_shift": 10,
       "fallback_routes_after_shift": [
@@ -74,8 +75,8 @@
       "warmup_runs": 3,
       "shift_runs": 10,
       "successful_shift_runs": 10,
-      "mean_shift_latency_ms": 30.82,
-      "first_recovery_latency_ms": 30.665,
+      "mean_shift_latency_ms": 33.011,
+      "first_recovery_latency_ms": 26.166,
       "primary_calls_after_shift": 10,
       "fallback_calls_after_shift": 10,
       "fallback_routes_after_shift": [
@@ -154,11 +155,11 @@
     {
       "factor_removed": "runtime feedback",
       "baseline": {
-        "mean_shift_latency_ms": 11.7,
+        "mean_shift_latency_ms": 7.83,
         "primary_calls_after_shift": 1
       },
       "ablated": {
-        "mean_shift_latency_ms": 30.82,
+        "mean_shift_latency_ms": 33.011,
         "primary_calls_after_shift": 10
       },
       "interpretation": "Adaptive policy remains enabled but does not ingest or consult runtime observations."
@@ -166,14 +167,30 @@
     {
       "factor_removed": "adaptive routing",
       "baseline": {
-        "mean_shift_latency_ms": 11.7,
+        "mean_shift_latency_ms": 7.83,
         "primary_calls_after_shift": 1
       },
       "ablated": {
-        "mean_shift_latency_ms": 31.257,
+        "mean_shift_latency_ms": 31.553,
         "primary_calls_after_shift": 10
       },
       "interpretation": "Feedback is still collected, but route ordering stays primary-first."
+    },
+    {
+      "factor_removed": "governance gates",
+      "baseline": {
+        "blocked_nodes_with_gates": 3.0,
+        "execution_rate_with_gates": 0.4,
+        "execution_rate_without_gates": 1.0,
+        "governance_enabled": true
+      },
+      "ablated": {
+        "blocked_nodes_with_gates": 3.0,
+        "execution_rate_with_gates": 0.4,
+        "execution_rate_without_gates": 1.0,
+        "governance_enabled": false
+      },
+      "interpretation": "With governance gates, approval-required and policy-prohibited nodes block execution; without gates, all nodes execute regardless of policy (no human-approval or prohibition enforcement)."
     }
   ],
   "limitations": [

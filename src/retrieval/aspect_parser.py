@@ -22,7 +22,6 @@ from typing import Any
 
 from lxml import etree
 from pydantic import ValidationError
-
 from servio.core.exceptions import (
     AspectParseError,
     AspectSpecMismatchError,
@@ -115,7 +114,9 @@ def _require_child(root: etree._Element, local_name: str) -> etree._Element:
 def _require_attr(element: etree._Element, name: str, *, context: str) -> str:
     value = element.get(name)
     if value is None or not value.strip():
-        raise AspectValidationError(f"Aspect XML element <{context}> is missing required attribute '{name}'")
+        raise AspectValidationError(
+            f"Aspect XML element <{context}> is missing required attribute '{name}'"
+        )
     return value.strip()
 
 
@@ -125,16 +126,22 @@ def _parse_bool(raw: str, *, context: str) -> bool:
         return True
     if normalized in _FALSE_VALUES:
         return False
-    raise AspectValidationError(f"Aspect XML attribute {context} must be an xs:boolean (got {raw!r})")
+    raise AspectValidationError(
+        f"Aspect XML attribute {context} must be an xs:boolean (got {raw!r})"
+    )
 
 
 def _parse_positive_int(raw: str, *, context: str) -> int:
     try:
         value = int(raw)
     except ValueError as exc:
-        raise AspectValidationError(f"Aspect XML attribute {context} must be an integer (got {raw!r})") from exc
+        raise AspectValidationError(
+            f"Aspect XML attribute {context} must be an integer (got {raw!r})"
+        ) from exc
     if value <= 0:
-        raise AspectValidationError(f"Aspect XML attribute {context} must be positive (got {value})")
+        raise AspectValidationError(
+            f"Aspect XML attribute {context} must be positive (got {value})"
+        )
     return value
 
 
@@ -142,9 +149,13 @@ def _parse_non_negative_int(raw: str, *, context: str) -> int:
     try:
         value = int(raw)
     except ValueError as exc:
-        raise AspectValidationError(f"Aspect XML attribute {context} must be an integer (got {raw!r})") from exc
+        raise AspectValidationError(
+            f"Aspect XML attribute {context} must be an integer (got {raw!r})"
+        ) from exc
     if value < 0:
-        raise AspectValidationError(f"Aspect XML attribute {context} must be non-negative (got {value})")
+        raise AspectValidationError(
+            f"Aspect XML attribute {context} must be non-negative (got {value})"
+        )
     return value
 
 
@@ -213,9 +224,13 @@ def parse_aspect_xml(
     compliance_el = root.find(_tag("compliance"))
 
     try:
-        authentication = AuthenticationType(_require_attr(auth_el, "type", context="authentication"))
+        authentication = AuthenticationType(
+            _require_attr(auth_el, "type", context="authentication")
+        )
     except ValueError as exc:
-        raise AspectValidationError(f"Unsupported authentication type in aspect XML: {exc}") from exc
+        raise AspectValidationError(
+            f"Unsupported authentication type in aspect XML: {exc}"
+        ) from exc
     try:
         data_format = DataFormat(_require_attr(format_el, "primary", context="dataFormat"))
     except ValueError as exc:
@@ -225,7 +240,10 @@ def parse_aspect_xml(
     except ValueError as exc:
         raise AspectValidationError(f"Unsupported latency tier in aspect XML: {exc}") from exc
 
-    idempotency = _parse_bool(_require_attr(idem_el, "enabled", context="idempotency/@enabled"), context="idempotency/@enabled")
+    idempotency = _parse_bool(
+        _require_attr(idem_el, "enabled", context="idempotency/@enabled"),
+        context="idempotency/@enabled",
+    )
     key_header = (idem_el.get("keyHeader") or "Idempotency-Key").strip()
     if not key_header:
         raise AspectValidationError("Aspect XML attribute idempotency/@keyHeader must not be blank")
@@ -234,14 +252,24 @@ def parse_aspect_xml(
         context="rateLimit/@requestsPerMinute",
     )
     burst_raw = rate_el.get("burst")
-    burst = _parse_positive_int(burst_raw, context="rateLimit/@burst") if burst_raw is not None else None
+    burst = (
+        _parse_positive_int(burst_raw, context="rateLimit/@burst")
+        if burst_raw is not None
+        else None
+    )
     p95_raw = latency_el.get("p95Ms")
-    p95_ms = _parse_non_negative_int(p95_raw, context="latencyTier/@p95Ms") if p95_raw is not None else None
+    p95_ms = (
+        _parse_non_negative_int(p95_raw, context="latencyTier/@p95Ms")
+        if p95_raw is not None
+        else None
+    )
 
     compliance: list[str] = []
     if compliance_el is not None:
         for standard_el in compliance_el.findall(_tag("standard")):
-            compliance.append(_require_attr(standard_el, "name", context="compliance/standard").lower())
+            compliance.append(
+                _require_attr(standard_el, "name", context="compliance/standard").lower()
+            )
 
     try:
         return AspectSpec(
@@ -283,7 +311,9 @@ def load_aspect_spec(
 # ---------------------------------------------------------------------------
 # Compatibility matrix (Service A -> Service B)
 # ---------------------------------------------------------------------------
-def _auth_bridge_strategy(source: AuthenticationType, target: AuthenticationType) -> tuple[str, str]:
+def _auth_bridge_strategy(
+    source: AuthenticationType, target: AuthenticationType
+) -> tuple[str, str]:
     """Return ``(strategy, description)`` for an authentication transition."""
 
     if target == AuthenticationType.NONE:
@@ -467,19 +497,27 @@ def evaluate_transition(source: AspectSpec, target: AspectSpec) -> list[AspectMi
 def hard_conflicts(mismatches: list[AspectMismatch]) -> list[AspectMismatch]:
     """Return only the unresolvable (hard conflict) mismatches."""
 
-    return [mismatch for mismatch in mismatches if mismatch.severity == MismatchSeverity.HARD_CONFLICT]
+    return [
+        mismatch for mismatch in mismatches if mismatch.severity == MismatchSeverity.HARD_CONFLICT
+    ]
 
 
 def adapter_requirements(mismatches: list[AspectMismatch]) -> list[AspectMismatch]:
     """Return only mismatches that require a woven adapter."""
 
-    return [mismatch for mismatch in mismatches if mismatch.severity == MismatchSeverity.ADAPTER_REQUIRED]
+    return [
+        mismatch
+        for mismatch in mismatches
+        if mismatch.severity == MismatchSeverity.ADAPTER_REQUIRED
+    ]
 
 
 # ---------------------------------------------------------------------------
 # Global constraint evaluation
 # ---------------------------------------------------------------------------
-def evaluate_constraints(constraints: AspectConstraints, aspects: AspectSpec) -> ConstraintEvaluation:
+def evaluate_constraints(
+    constraints: AspectConstraints, aspects: AspectSpec
+) -> ConstraintEvaluation:
     """Score *aspects* against the user's global cross-cutting *constraints*.
 
     Every active constraint carries equal weight. Hard constraints (compliance,
@@ -551,7 +589,9 @@ def evaluate_constraints(constraints: AspectConstraints, aspects: AspectSpec) ->
             satisfied.append("max_latency_tier")
 
     if active == 0:
-        return ConstraintEvaluation(score=1.0, eligible=True, satisfied=[], unmet=[], hard_failures=[])
+        return ConstraintEvaluation(
+            score=1.0, eligible=True, satisfied=[], unmet=[], hard_failures=[]
+        )
 
     eligible = not hard_failures
     if not eligible:

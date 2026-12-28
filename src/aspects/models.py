@@ -9,7 +9,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
-
 from servio.core.contracts import EvidenceKind, EvidenceRecord
 
 if TYPE_CHECKING:
@@ -85,10 +84,14 @@ def capability_constraint_failures(
     )
     if capability is None:
         if needs_capability:
-            return ["capability metadata is unavailable for permission, residency, or budget verification"]
+            return [
+                "capability metadata is unavailable for permission, residency, or budget verification"
+            ]
         return failures
 
-    missing_permissions = sorted(set(constraints.required_permissions) - set(capability.governance.permissions))
+    missing_permissions = sorted(
+        set(constraints.required_permissions) - set(capability.governance.permissions)
+    )
     if missing_permissions:
         failures.append("missing required permissions: " + ", ".join(missing_permissions))
 
@@ -114,9 +117,7 @@ def capability_constraint_failures(
         if cost is None:
             failures.append("service cost is unknown; budget cannot be verified")
         elif cost > budget_limit:
-            failures.append(
-                f"service cost {cost} exceeds budget {budget_limit}"
-            )
+            failures.append(f"service cost {cost} exceeds budget {budget_limit}")
     return failures
 
 

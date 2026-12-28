@@ -1,5 +1,4 @@
 import pytest
-
 from servio.composition.canonical import (
     add_approval_gate,
     composition_plan_to_graph,
@@ -138,14 +137,8 @@ def test_stage03_canonical_edits_swap_rewire_and_add_approval_gate(demo_plan):
         after_vertex_id="n3",
         before_vertex_id="n4",
     )
-    assert any(
-        vertex.id == "human-review" and vertex.kind == "gate"
-        for vertex in gated.vertices
-    )
-    assert any(
-        edge.source == "n3" and edge.target == "human-review"
-        for edge in gated.edges
-    )
+    assert any(vertex.id == "human-review" and vertex.kind == "gate" for vertex in gated.vertices)
+    assert any(edge.source == "n3" and edge.target == "human-review" for edge in gated.edges)
     gated_round_trip = platform_graph_to_plan(gated)
     assert gated_round_trip.approval_gates
     gate = gated_round_trip.approval_gates[0]

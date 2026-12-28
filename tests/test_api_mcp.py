@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 from pydantic import SecretStr
-
-from servio.composition.executor import PlanExecutor, decode_xml_payload, encode_xml_payload
-from servio.core.config import Settings
-from servio.mock_registries.app import create_app as create_registry_app
 from servio.api.main import create_app as create_api_app
+from servio.composition.executor import PlanExecutor, decode_xml_payload, encode_xml_payload
 from servio.mcp.orchestrator_agent import OrchestratorAgent
 from servio.mcp.sub_agents.registry_agent import load_registry
+from servio.mock_registries.app import create_app as create_registry_app
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from servio.core.config import Settings
 
 DEMO_QUERY = "Extract text from an uploaded invoice, validate tax ID, and send a summary alert"
 
@@ -28,7 +30,9 @@ class _PortDispatchTransport(httpx.AsyncBaseTransport):
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         transport = self._transports.get(request.url.port)
         if transport is None:
-            raise httpx.ConnectError(f"no mock registry listening on port {request.url.port}", request=request)
+            raise httpx.ConnectError(
+                f"no mock registry listening on port {request.url.port}", request=request
+            )
         return await transport.handle_async_request(request)
 
 
@@ -70,7 +74,10 @@ async def test_api_health_discover_compose_execute_roundtrip(settings: Settings)
             assert len(discovered["results"]) == 4
             first = discovered["results"][0]
             assert first["subtask"]["id"] == "st-1"
-            assert [c["service"]["service_id"] for c in first["candidates"]] == ["invoice-ocr", "text-summarizer"]
+            assert [c["service"]["service_id"] for c in first["candidates"]] == [
+                "invoice-ocr",
+                "text-summarizer",
+            ]
             breakdown = first["candidates"][0]["score"]
             assert breakdown["weights"] == {"alpha": 0.55, "beta": 0.25, "gamma": 0.2}
             assert 0.0 <= breakdown["vector_score"] <= 1.0
@@ -97,7 +104,15 @@ async def test_api_health_discover_compose_execute_roundtrip(settings: Settings)
             ]
             assert len(plan["edges"]) == 4
             assert plan["woven_aspects"]
-            assert {"plan_id", "nodes", "edges", "woven_aspects", "execution_order", "unmet_constraints", "confidence_score"} <= set(plan)
+            assert {
+                "plan_id",
+                "nodes",
+                "edges",
+                "woven_aspects",
+                "execution_order",
+                "unmet_constraints",
+                "confidence_score",
+            } <= set(plan)
 
             execute = await client.post(
                 "/v1/execute",
@@ -115,7 +130,12 @@ async def test_api_health_discover_compose_execute_roundtrip(settings: Settings)
             assert execution["status"] == "completed"
             assert execution["error"] is None
             assert execution["dry_run"] is True
-            assert [trace["node_id"] for trace in execution["node_traces"]] == ["n1", "n2", "n3", "n4"]
+            assert [trace["node_id"] for trace in execution["node_traces"]] == [
+                "n1",
+                "n2",
+                "n3",
+                "n4",
+            ]
             assert all(trace["status"] == "succeeded" for trace in execution["node_traces"])
             assert execution["node_traces"][3]["request_payload"]["recipient"] == "ops@example.com"
             assert set(execution["final_outputs"]) == {"n4"}
@@ -176,7 +196,16 @@ async def test_api_rejects_invalid_bodies_and_typed_failures(settings: Settings)
 
             both = await client.post(
                 "/v1/execute",
-                json={"query": DEMO_QUERY, "plan": {"plan_id": "p", "query": "q", "nodes": [], "execution_order": [], "confidence_score": 0.1}},
+                json={
+                    "query": DEMO_QUERY,
+                    "plan": {
+                        "plan_id": "p",
+                        "query": "q",
+                        "nodes": [],
+                        "execution_order": [],
+                        "confidence_score": 0.1,
+                    },
+                },
             )
             assert both.status_code == 422
             assert both.json()["error"] == "invalid_request"
@@ -189,14 +218,20 @@ async def test_api_rejects_invalid_bodies_and_typed_failures(settings: Settings)
             error = no_plan.json()
             assert error["error"] == "no_feasible_plan"
             assert error["error_type"] == "NoFeasiblePlanError"
-            assert error["details"]["subtasks_without_candidates"] or error["details"].get("rejections") is not None
+            assert (
+                error["details"]["subtasks_without_candidates"]
+                or error["details"].get("rejections") is not None
+            )
 
             # Real execution without credentials fails loudly with typed detail.
-            plan = (
-                await client.post("/v1/compose", json={"query": DEMO_QUERY, "top_k": 3})
-            ).json()
+            plan = (await client.post("/v1/compose", json={"query": DEMO_QUERY, "top_k": 3})).json()
             no_creds = await client.post(
-                "/v1/execute", json={"plan": plan, "dry_run": False, "inputs": {"content_base64": "aGVsbG8=", "recipient": "ops@example.com"}}
+                "/v1/execute",
+                json={
+                    "plan": plan,
+                    "dry_run": False,
+                    "inputs": {"content_base64": "aGVsbG8=", "recipient": "ops@example.com"},
+                },
             )
             assert no_creds.status_code == 422
             cred_error = no_creds.json()
@@ -229,7 +264,9 @@ async def test_api_execute_real_missing_inputs_is_typed(settings: Settings) -> N
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://servio.test") as client:
             plan = (await client.post("/v1/compose", json={"query": DEMO_QUERY})).json()
-            response = await client.post("/v1/execute", json={"plan": plan, "dry_run": False, "inputs": {}})
+            response = await client.post(
+                "/v1/execute", json={"plan": plan, "dry_run": False, "inputs": {}}
+            )
             assert response.status_code == 422
             payload = response.json()
             assert payload["error"] == "execution_input_error"
@@ -254,7 +291,12 @@ async def test_mock_registry_serves_catalog_specs_and_health(repo_root: Path) ->
         assert health == {
             "status": "ok",
             "registry_id": "finance",
-            "services": ["invoice-ocr", "tax-id-validator", "invoice-archiver", "legacy-erp-bridge"],
+            "services": [
+                "invoice-ocr",
+                "tax-id-validator",
+                "invoice-archiver",
+                "legacy-erp-bridge",
+            ],
         }
 
         catalog_response = await client.get("/registry.json")
@@ -281,7 +323,9 @@ async def test_mock_registry_serves_catalog_specs_and_health(repo_root: Path) ->
         assert missing.json()["error"] == "not_found"
 
 
-async def test_registry_loader_consumes_mock_registry_over_http(settings: Settings, repo_root: Path) -> None:
+async def test_registry_loader_consumes_mock_registry_over_http(
+    settings: Settings, repo_root: Path
+) -> None:
     finance_app = create_registry_app(
         "finance", specs_dir=repo_root / "specs", public_url="http://registry-finance:8101"
     )
@@ -436,7 +480,9 @@ async def test_mock_registry_simulates_json_and_xml_services(repo_root: Path) ->
         assert decoded_sms["message_id"].startswith("dryrun-message-id")
 
 
-async def test_real_execution_against_mock_registries_end_to_end(settings: Settings, repo_root: Path) -> None:
+async def test_real_execution_against_mock_registries_end_to_end(
+    settings: Settings, repo_root: Path
+) -> None:
     finance_app = create_registry_app("finance", specs_dir=repo_root / "specs")
     engagement_app = create_registry_app("engagement", specs_dir=repo_root / "specs")
     real_settings = settings.model_copy(
@@ -467,14 +513,19 @@ async def test_real_execution_against_mock_registries_end_to_end(settings: Setti
     )
     assert execution.status == "completed", execution.error
     assert [trace.node_id for trace in execution.node_traces] == ["n1", "n2", "n3", "n4"]
-    assert all(trace.status == "succeeded" and trace.http_status == 200 for trace in execution.node_traces)
+    assert all(
+        trace.status == "succeeded" and trace.http_status == 200 for trace in execution.node_traces
+    )
     assert all(trace.dry_run is False for trace in execution.node_traces)
-    assert execution.node_traces[0].response_payload["extracted_fields"]["tax_id"].startswith("TAX-")
+    assert (
+        execution.node_traces[0].response_payload["extracted_fields"]["tax_id"].startswith("TAX-")
+    )
     assert execution.node_traces[1].response_payload["valid"] is True
     assert execution.node_traces[2].request_payload["tax_valid"] is True
     assert execution.node_traces[3].request_payload["recipient"] == "ops@example.com"
-    assert execution.node_traces[3].request_payload["message"] == (
-        execution.node_traces[2].response_payload["summary"]
+    assert (
+        execution.node_traces[3].request_payload["message"]
+        == (execution.node_traces[2].response_payload["summary"])
     )
     assert execution.final_outputs["n4"]["alert_id"].startswith("dryrun-alert-id")
 

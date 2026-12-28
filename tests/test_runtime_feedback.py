@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import pytest
-
-from servio.core.contracts import RuntimeFeedbackRecord
-from servio.core.config import Settings
 from servio.composition.executor import PlanExecutor
+from servio.core.config import Settings
+from servio.core.contracts import RuntimeFeedbackRecord
 from servio.runtime.feedback import RuntimeFeedbackStore
 
 
