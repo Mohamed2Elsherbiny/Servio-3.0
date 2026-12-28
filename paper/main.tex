@@ -7,6 +7,9 @@
 \usepackage{geometry}
 \usepackage{url}
 \usepackage[htt]{hyphenat}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 \geometry{margin=1in}
 \emergencystretch=1.5em
 
@@ -497,6 +500,31 @@ Stage 02 intent discovery & 1.0 & 1.0 & 1.0 & 0.0 \\
 \end{tabular}
 \end{table}
 
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=0.6cm,
+    enlargelimits=0.15,
+    ylabel={Score},
+    xlabel={Configuration},
+    symbolic x coords={Lexical,Dense hash,Aspect hybrid,Intent discovery},
+    xtick=data,
+    ymin=0,
+    ymax=1.1,
+    ymajorgrids=true,
+    grid style=dashed
+]
+\addplot coordinates {(Lexical,1.0) (Dense hash,1.0) (Aspect hybrid,1.0) (Intent discovery,1.0)};
+\addplot coordinates {(Lexical,0.9) (Dense hash,0.9) (Aspect hybrid,0.9) (Intent discovery,1.0)};
+\legend{Recall@3,MRR}
+\end{axis}
+\end{tikzpicture}
+\caption{Internal deterministic retrieval results: Recall@3 and MRR across five matched synthetic queries (five matched queries per configuration).}
+\label{fig:retrieval}
+\end{figure}
+
 \subsection{Composition and governance fixtures}
 The P3 composition fixture generated a valid four-node, four-edge plan for an
 invoice extraction, tax-ID validation, and alert-summary query. It reported
@@ -523,6 +551,50 @@ Dense retrieval channel & 1.0 & 0.9 / 0.0 \\
 \end{tabular}
 \end{table}
 
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=0.6cm,
+    enlargelimits=0.15,
+    ylabel={Metric value},
+    xlabel={Configuration},
+    symbolic x coords={Baseline,No aspect,No dense},
+    xtick=data,
+    ymin=0,
+    ymax=1.1,
+    ymajorgrids=true,
+    grid style=dashed,
+    legend style={at={(0.5,-0.15)}, anchor=north, legend columns=2}
+]
+\addplot coordinates {(Baseline,1.0) (No aspect,1.0) (No dense,1.0)};
+\addplot coordinates {(Baseline,0.9) (No aspect,0.8) (No dense,0.9)};
+\legend{Recall@3,MRR}
+\end{axis}
+\end{tikzpicture}
+\quad
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=0.6cm,
+    enlargelimits=0.15,
+    ylabel={Violation rate},
+    xlabel={Configuration},
+    symbolic x coords={Baseline,No aspect,No dense},
+    xtick=data,
+    ymin=0,
+    ymax=0.3,
+    ymajorgrids=true,
+    grid style=dashed
+]
+\addplot coordinates {(Baseline,0.0) (No aspect,0.2) (No dense,0.0)};
+\end{axis}
+\end{tikzpicture}
+\caption{Internal P6 single-factor ablations: (left) Recall@3 and MRR across ablation factors; (right) hard-constraint violation rate. Five retrieval queries per configuration.}
+\label{fig:ablation}
+\end{figure}
+
 Governance fixtures verify that pending approvals block execution, explicit
 approval permits it, and policy-prohibited actions remain blocked. A Stage 04
 fixture reports a hard-policy violation rate of 0.0. This process-local evidence
@@ -547,6 +619,36 @@ establishing a stable ordering from timing alone. The output changed under rerun
 which is expected for process-local observations. These values are therefore
 reported only as single-run local measurements, and no statistical comparison or
 production latency claim is made.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=0.6cm,
+    enlargelimits=0.15,
+    ylabel={Mean shift latency (ms)},
+    xlabel={Routing policy},
+    symbolic x coords={Static+feedback,Adaptive+feedback,Adaptive no feedback},
+    xtick=data,
+    ymin=0,
+    ymax=35,
+    ymajorgrids=true,
+    grid style=dashed,
+    nodes near coords,
+    nodes near coords align={vertical},
+    every node near coord/.append style={
+        anchor=north west,
+        rotate=90,
+        font=\small
+    }
+]
+\addplot coordinates {(Static+feedback,26.061) (Adaptive+feedback,7.245) (Adaptive no feedback,25.675)};
+\end{axis}
+\end{tikzpicture}
+\caption{Adaptive routing mean shift latency across three policies (ten shift requests per policy, single process-local run). Feedback-enabled adaptive routing reduces mean shift latency by roughly 72\% compared to static primary-first routing.}
+\label{fig:adaptive}
+\end{figure}
 
 \subsection{External-evaluation scope}
 ToolBench/ToolLLM and API-Bank are not used in this draft because their data-license
