@@ -110,7 +110,7 @@ async def test_stage05_api_modes_share_the_canonical_graph(settings):
             base_url="http://servio.test",
         ) as client:
             conversation = await client.post(
-                "/studio/conversation",
+                "/v1/studio/conversation",
                 json={
                     "query": "Extract text from an invoice and send a summary alert",
                     "top_k": 2,
@@ -122,15 +122,15 @@ async def test_stage05_api_modes_share_the_canonical_graph(settings):
             assert graph["schema_version"] == "3.0"
             assert graph["intent"]["natural_language"]
 
-            round_trip = await client.post("/studio/graph", json=graph)
+            round_trip = await client.post("/v1/studio/graph", json=graph)
             assert round_trip.status_code == 200
             assert round_trip.json()["graph_id"] == graph["graph_id"]
 
-            comparison = await client.post("/studio/graph/compare", json=graph)
+            comparison = await client.post("/v1/studio/graph/compare", json=graph)
             assert comparison.status_code == 200
             assert comparison.json()["alternatives"]
 
-            exported = await client.post("/studio/graph/export", json=graph)
+            exported = await client.post("/v1/studio/graph/export", json=graph)
             assert exported.status_code == 200
             assert exported.json()["schema_version"] == "3.0"
             assert set(exported.json()["exports"]) == {

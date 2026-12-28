@@ -3,14 +3,14 @@
 ## Reproduction
 
 ```bash
-python benchmarks/run_adaptive_routing_benchmark.py
+python benchmarks/runners/run_adaptive_routing_benchmark.py
 ```
 
 The harness uses `httpx.MockTransport` with a three-request warm-up regime
 (primary succeeds in 3 ms, fallback in 8 ms), followed by ten requests where the
 primary returns HTTP 503 after 20 ms and the fallback succeeds after 3 ms.
 No model or paid provider is used. The generated measurements are in
-`benchmarks/p5_adaptive_routing_results.json`.
+`benchmarks/results/p5_adaptive_routing_results.json`.
 
 ## Measured result
 

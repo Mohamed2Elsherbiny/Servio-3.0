@@ -13,3 +13,6 @@ license: MIT
 description: "Evidence-governed discovery and composition of MCP-exposed services using hybrid retrieval, XSD-validated aspects, provenance, and DAG execution."
 readme: "README.md"
 keywords: ["multi-agent", "service discovery", "composition", "MCP", "hybrid retrieval", "WordNet", "aspect-oriented"]
+repository: "https://github.com/Mohamed2Elsherbiny/Servio-3.0"
+url: "https://github.com/Mohamed2Elsherbiny/Servio-3.0"
+doi: ""

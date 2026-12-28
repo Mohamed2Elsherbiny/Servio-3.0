@@ -1,4 +1,4 @@
-# Stage 04 Governed Execution Evaluation
+# P4 Governed Execution Evaluation
 
 Run the governance and fault-recovery coverage:
 
@@ -9,7 +9,7 @@ python -m pytest -o addopts='' -q \
   tests/test_runtime_feedback.py
 ```
 
-The Stage 04 fixture verifies:
+The P4 fixture verifies:
 
 - pending approval gates block execution fail-closed;
 - explicit approval permits execution;
@@ -18,5 +18,5 @@ The Stage 04 fixture verifies:
 - existing retries, fallbacks, checkpoints, and circuit breakers remain active.
 
 Process-local fault-injection results are recorded in
-`benchmarks/p4_fault_injection_results.json`. The fixture does not claim production
+`benchmarks/results/p4_fault_injection_results.json`. The fixture does not claim production
 incident rates or distributed approval durability.

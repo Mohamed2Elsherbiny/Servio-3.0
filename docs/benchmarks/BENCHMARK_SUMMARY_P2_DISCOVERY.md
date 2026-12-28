@@ -1,14 +1,14 @@
-# Stage 02 Discovery Evaluation
+# P2 Discovery Evaluation
 
 Run:
 
 ```bash
-python benchmarks/run_discovery_benchmark.py
+python benchmarks/runners/run_discovery_benchmark.py
 ```
 
 Output:
 
-- `benchmarks/stage02_discovery_results.json`
+- `benchmarks/results/stage02_discovery_results.json`
 
 The harness uses deterministic hashing embeddings, the Stage 01/02 BIM extractor,
 and synthetic local fixture queries. It reports Recall@K, MRR, nDCG, requirement

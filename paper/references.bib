@@ -1,9 +1,10 @@
 % references.bib - Servio 3.0 manuscript
-% Entries require final bibliographic cross-checking against the published sources
-% before submission.
+% Bibliographic metadata for added entries was cross-checked against Crossref,
+% OpenAlex, arXiv, ACL Anthology, and publisher/standards pages on 2026-12-27.
+% Re-check all entries against the published sources before submission.
 
 % -----------------------------------------------------------------------
-% 1. Semantic web service discovery
+% 1. Semantic web service discovery and composition
 % -----------------------------------------------------------------------
 
 @inproceedings{owls2004,
@@ -23,7 +24,7 @@
   volume    = {3387},
   pages     = {26--42},
   publisher = {Springer},
-  year      = {2004},
+  year      = {2005},
   doi       = {10.1007/978-3-540-30581-1_4},
   note      = {OWL-S W3C Member Submission also available at
                \url{https://www.w3.org/submissions/OWL-S/}}
@@ -39,6 +40,98 @@
   url         = {https://www.w3.org/TR/sawsdl/}
 }
 
+@article{mcilraith2001,
+  author  = {Sheila A. McIlraith and
+             Tran Cao Son and
+             Honglei Zeng},
+  title   = {Semantic {Web} Services},
+  journal = {{IEEE} Intelligent Systems},
+  volume  = {16},
+  number  = {2},
+  pages   = {46--53},
+  year    = {2001},
+  doi     = {10.1109/5254.920599},
+  note    = {Introduces DAML-S, the precursor to OWL-S}
+}
+
+@inproceedings{paolucci2002,
+  author    = {Massimo Paolucci and
+               Takahiro Kawamura and
+               Terry R. Payne and
+               Katia Sycara},
+  title     = {Semantic Matching of {Web} Services Capabilities},
+  booktitle = {Proceedings of the First International Semantic Web Conference
+               (ISWC 2002)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {2342},
+  pages     = {333--347},
+  publisher = {Springer},
+  year      = {2002},
+  doi       = {10.1007/3-540-48005-6_26}
+}
+
+@article{wsmo2005,
+  author  = {Dumitru Roman and
+             Uwe Keller and
+             Holger Lausen and
+             Jos de Bruijn and
+             Rub{\'e}n Lara and
+             Michael Stollberg and
+             Axel Polleres and
+             Cristina Feier and
+             Christoph Bussler and
+             Dieter Fensel},
+  title   = {Web Service Modeling Ontology},
+  journal = {Applied Ontology},
+  volume  = {1},
+  number  = {1},
+  pages   = {77--106},
+  year    = {2005},
+  doi     = {10.3233/APO-2005-000008}
+}
+
+@inproceedings{rao2005,
+  author    = {Jinghai Rao and Xiaomeng Su},
+  title     = {A Survey of Automated {Web} Service Composition Methods},
+  booktitle = {Proceedings of the First International Workshop on Semantic Web
+               Services and Web Process Composition (SWSWPC 2004)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {3387},
+  pages     = {43--54},
+  publisher = {Springer},
+  year      = {2005},
+  doi       = {10.1007/978-3-540-30581-1_5}
+}
+
+@article{sheng2014,
+  author  = {Quan Z. Sheng and
+             Xiaoqiang Qiao and
+             Athanasios V. Vasilakos and
+             Claudia Szabo and
+             Scott Bourne and
+             Xiaofei Xu},
+  title   = {Web services composition: {A} decade's overview},
+  journal = {Information Sciences},
+  volume  = {280},
+  pages   = {218--238},
+  year    = {2014},
+  doi     = {10.1016/j.ins.2014.04.054}
+}
+
+@inproceedings{pautasso2008,
+  author    = {Cesare Pautasso and
+               Olaf Zimmermann and
+               Frank Leymann},
+  title     = {{RESTful} {Web} Services vs. ``{Big}'' {Web} Services:
+               Making the Right Architectural Decision},
+  booktitle = {Proceedings of the 17th International World Wide Web
+               Conference (WWW)},
+  pages     = {805--814},
+  publisher = {ACM},
+  year      = {2008},
+  doi       = {10.1145/1367497.1367606}
+}
+
 @article{pautasso2009,
   author  = {Cesare Pautasso},
   title   = {{RESTful} {Web} Service Composition with {BPEL} for {REST}},
@@ -50,8 +143,19 @@
   doi     = {10.1016/j.datak.2009.02.016}
 }
 
+@techreport{bpel2007,
+  author      = {{OASIS Web Services Business Process Execution Language
+                 (WSBPEL) Technical Committee}},
+  title       = {{Web Services Business Process Execution Language Version 2.0}},
+  institution = {OASIS},
+  type        = {OASIS Standard},
+  year        = {2007},
+  month       = apr,
+  url         = {https://docs.oasis-open.org/wsbpel/2.0/OS/wsbpel-v2.0-OS.html}
+}
+
 % -----------------------------------------------------------------------
-% 2. LLM tool use and API retrieval
+% 2. LLM tool use and tool retrieval
 % -----------------------------------------------------------------------
 
 @inproceedings{toolllm2024,
@@ -66,6 +170,7 @@
                Xiangru Tang and
                Bill Qian and
                Sihan Zhao and
+               Lauren Hong and
                Runchu Tian and
                Ruobing Xie and
                Jie Zhou and
@@ -99,6 +204,7 @@
   pages     = {3102--3116},
   publisher = {Association for Computational Linguistics},
   year      = {2023},
+  doi       = {10.18653/v1/2023.emnlp-main.187},
   url       = {https://aclanthology.org/2023.emnlp-main.187}
 }
 
@@ -115,17 +221,488 @@
   url       = {https://arxiv.org/abs/2305.15334}
 }
 
+@article{toollearning2024,
+  author  = {Yujia Qin and
+             Shengding Hu and
+             Yankai Lin and
+             Weize Chen and
+             Ning Ding and
+             Ganqu Cui and others},
+  title   = {Tool Learning with Foundation Models},
+  journal = {ACM Computing Surveys},
+  volume  = {57},
+  number  = {4},
+  pages   = {1--40},
+  year    = {2024},
+  doi     = {10.1145/3704435},
+  note    = {Preprint: arXiv:2304.08354}
+}
+
+@article{restgpt2023,
+  author  = {Yifan Song and
+             Weimin Xiong and
+             Dawei Zhu and
+             Wenhao Wu and
+             Han Qian and
+             Mingbo Song and
+             Hailiang Huang and
+             Cheng Li and
+             Ke Wang and
+             Rong Yao and
+             Ye Tian and
+             Sujian Li},
+  title   = {{RestGPT}: Connecting Large Language Models with Real-World
+             {RESTful} {APIs}},
+  journal = {arXiv preprint arXiv:2306.06624},
+  year    = {2023},
+  eprint  = {2306.06624},
+  archivePrefix = {arXiv},
+  url     = {https://arxiv.org/abs/2306.06624}
+}
+
+@inproceedings{toolret2025,
+  author    = {Zhengliang Shi and
+               Yuhan Wang and
+               Lingyong Yan and
+               Pengjie Ren and
+               Shuaiqiang Wang and
+               Dawei Yin and
+               Zhaochun Ren},
+  title     = {Retrieval Models Aren't Tool-Savvy: Benchmarking Tool Retrieval
+               for Large Language Models},
+  booktitle = {Findings of the Association for Computational Linguistics:
+               ACL 2025},
+  pages     = {24497--24524},
+  publisher = {Association for Computational Linguistics},
+  year      = {2025},
+  doi       = {10.18653/v1/2025.findings-acl.1258},
+  url       = {https://aclanthology.org/2025.findings-acl.1258/}
+}
+
+@inproceedings{toolrerank2024,
+  author    = {Yuanhang Zheng and
+               Peng Li and
+               Wei Liu and
+               Yang Liu and
+               Jian Luan and
+               Bin Wang},
+  title     = {{ToolRerank}: Adaptive and Hierarchy-Aware Reranking for
+               Tool Retrieval},
+  booktitle = {Proceedings of the 2024 Joint International Conference on
+               Computational Linguistics, Language Resources and Evaluation
+               (LREC-COLING 2024)},
+  pages     = {16263--16273},
+  year      = {2024},
+  doi       = {10.63317/4tvzd3ndsygb},
+  url       = {https://arxiv.org/abs/2403.06551}
+}
+
+@inproceedings{reinvoke2024,
+  author    = {Yanfei Chen and
+               Jinsung Yoon and
+               Devendra Singh Sachan and
+               Qingze Wang and
+               Vincent Cohen-Addad and
+               Mohammadhossein Bateni and
+               Chen-Yu Lee and
+               Tomas Pfister},
+  title     = {{Re-Invoke}: Tool Invocation Rewriting for Zero-Shot Tool
+               Retrieval},
+  booktitle = {Findings of the Association for Computational Linguistics:
+               EMNLP 2024},
+  pages     = {4705--4726},
+  publisher = {Association for Computational Linguistics},
+  year      = {2024},
+  doi       = {10.18653/v1/2024.findings-emnlp.270},
+  url       = {https://aclanthology.org/2024.findings-emnlp.270/}
+}
+
+@inproceedings{bfcl2025,
+  author    = {Shishir G. Patil and
+               Huanzhi Mao and
+               Fanjia Yan and
+               Charlie Cheng-Jie Ji and
+               Vishnu Suresh and
+               Ion Stoica and
+               Joseph E. Gonzalez},
+  title     = {The {Berkeley} Function Calling Leaderboard ({BFCL}):
+               From Tool Use to Agentic Evaluation of Large Language Models},
+  booktitle = {Proceedings of the 42nd International Conference on Machine
+               Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {267},
+  pages     = {48371--48392},
+  year      = {2025},
+  url       = {https://proceedings.mlr.press/v267/patil25a.html}
+}
+
+@article{taubench2024,
+  author  = {Shunyu Yao and
+             Noah Shinn and
+             Pedram Razavi and
+             Karthik Narasimhan},
+  title   = {{$\tau$-bench}: A Benchmark for Tool-Agent-User Interaction in
+             Real-World Domains},
+  journal = {arXiv preprint arXiv:2406.12045},
+  year    = {2024},
+  eprint  = {2406.12045},
+  archivePrefix = {arXiv},
+  url     = {https://arxiv.org/abs/2406.12045}
+}
+
+@inproceedings{toolsandbox2025,
+  author    = {Jiarui Lu and
+               Thomas Holleis and
+               Yizhe Zhang and
+               Bernhard Aumayer and
+               Feng Nan and
+               Haoping Bai and
+               Shuang Ma and
+               Shen Ma and
+               Mengyu Li and
+               Guoli Yin and
+               Zirui Wang and
+               Ruoming Pang},
+  title     = {{ToolSandbox}: A Stateful, Conversational, Interactive Evaluation
+               Benchmark for {LLM} Tool Use Capabilities},
+  booktitle = {Findings of the Association for Computational Linguistics:
+               NAACL 2025},
+  pages     = {1160--1183},
+  publisher = {Association for Computational Linguistics},
+  year      = {2025},
+  doi       = {10.18653/v1/2025.findings-naacl.65},
+  url       = {https://aclanthology.org/2025.findings-naacl.65/}
+}
+
+@inproceedings{stabletoolbench2024,
+  author    = {Zhicheng Guo and
+               Sijie Cheng and
+               Hao Wang and
+               Shihao Liang and
+               Yujia Qin and
+               Peng Li and
+               Zhiyuan Liu and
+               Maosong Sun and
+               Yang Liu},
+  title     = {{StableToolBench}: Towards Stable Large-Scale Benchmarking on
+               Tool Learning of Large Language Models},
+  booktitle = {Findings of the Association for Computational Linguistics:
+               ACL 2024},
+  pages     = {11143--11156},
+  publisher = {Association for Computational Linguistics},
+  year      = {2024},
+  doi       = {10.18653/v1/2024.findings-acl.664},
+  url       = {https://aclanthology.org/2024.findings-acl.664/}
+}
+
+@inproceedings{taskbench2024,
+  author    = {Yongliang Shen and
+               Kaitao Song and
+               Xu Tan and
+               Wenqi Zhang and
+               Kan Ren and
+               Siyu Yuan and
+               Weiming Lu and
+               Dongsheng Li and
+               Yueting Zhuang},
+  title     = {{TaskBench}: Benchmarking Large Language Models for
+               Task Automation},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {37},
+  pages     = {4540--4574},
+  year      = {2024},
+  eprint    = {2311.18760},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2311.18760}
+}
+
 % -----------------------------------------------------------------------
-% 3. Workflow composition and orchestration
+% 3. MCP, agent interoperability, and agent frameworks
 % -----------------------------------------------------------------------
 
-@inproceedings{airflow2015,
-  author    = {Maxime Beauchemin},
-  title     = {Airflow: A Workflow Management Platform},
-  booktitle = {Proceedings of the 2015 ACM SIGMOD International Conference
-               on Management of Data (Demonstration Track)},
-  year      = {2015},
-  url       = {https://dl.acm.org/doi/10.1145/3209978.3210207}
+@techreport{mcp2025,
+  author      = {{Model Context Protocol}},
+  title       = {Model Context Protocol Specification, Revision 2025-11-25},
+  institution = {Model Context Protocol Project},
+  year        = {2025},
+  month       = nov,
+  url         = {https://modelcontextprotocol.io/specification/2025-11-25},
+  note        = {Open standard introduced by Anthropic in November 2024;
+                 specification and SDKs available at
+                 \url{https://modelcontextprotocol.io}}
+}
+
+@misc{a2a2025,
+  author = {{A2A Project}},
+  title  = {Agent2Agent ({A2A}) Protocol Specification},
+  year   = {2025},
+  url    = {https://a2a-protocol.org/latest/specification/},
+  note   = {Open protocol for communication and interoperability between
+            agentic applications; repository at
+            \url{https://github.com/a2aproject/A2A}}
+}
+
+@article{mcp_survey2026,
+  author  = {Xinyi Hou and
+             Yanjie Zhao and
+             Shenao Wang and
+             Haoyu Wang},
+  title   = {Model Context Protocol ({MCP}): Landscape, Security Threats, and
+             Future Research Directions},
+  journal = {ACM Transactions on Software Engineering and Methodology},
+  volume  = {35},
+  number  = {10},
+  pages   = {1--37},
+  year    = {2026},
+  doi     = {10.1145/3796519},
+  url     = {https://doi.org/10.1145/3796519},
+  note    = {Preprint: arXiv:2503.23278}
+}
+
+@article{mcp_interop2025,
+  author  = {Abul Ehtesham and
+             Aditi Singh and
+             Gaurav Kumar Gupta and
+             Saket Kumar},
+  title   = {A Survey of Agent Interoperability Protocols: {Model Context
+             Protocol (MCP)}, {Agent Communication Protocol (ACP)},
+             {Agent-to-Agent Protocol (A2A)}, and {Agent Network Protocol
+             (ANP)}},
+  journal = {arXiv preprint arXiv:2505.02279},
+  year    = {2025},
+  eprint  = {2505.02279},
+  archivePrefix = {arXiv},
+  url     = {https://arxiv.org/abs/2505.02279}
+}
+
+@article{mcp_security2025,
+  author  = {Herman Errico and
+             Jiquan Ngiam and
+             Shanita Sojan},
+  title   = {Securing the {Model Context Protocol} ({MCP}): Risks, Controls,
+             and Governance},
+  journal = {arXiv preprint arXiv:2511.20920},
+  year    = {2025},
+  eprint  = {2511.20920},
+  archivePrefix = {arXiv},
+  url     = {https://arxiv.org/abs/2511.20920}
+}
+
+@article{mcp_governance2026,
+  author  = {Richard Kang and
+             Yudho Diponegoro},
+  title   = {Governance Gaps in Agent Interoperability Protocols: What {MCP},
+             {A2A}, and {ACP} Cannot Express},
+  journal = {arXiv preprint arXiv:2606.31498},
+  year    = {2026},
+  eprint  = {2606.31498},
+  archivePrefix = {arXiv},
+  url     = {https://arxiv.org/abs/2606.31498}
+}
+
+@article{mcp_universe2025,
+  author  = {Ziyang Luo and
+             Zhiqi Shen and
+             Wenzhuo Yang and
+             Zirui Zhao and
+             Prathyusha Jwalapuram and
+             Amrita Saha and
+             Doyen Sahoo and
+             Silvio Savarese and
+             Caiming Xiong and
+             Junnan Li},
+  title   = {{MCP-Universe}: Benchmarking Large Language Models with Real-World
+             {Model Context Protocol} Servers},
+  journal = {arXiv preprint arXiv:2508.14704},
+  year    = {2025},
+  eprint  = {2508.14704},
+  archivePrefix = {arXiv},
+  url     = {https://arxiv.org/abs/2508.14704}
+}
+
+@inproceedings{mcp_bench2026,
+  author    = {Zhenting Wang and
+               Qi Chang and
+               Hemani Patel and
+               Shashank Biju and
+               Cheng-En Wu and
+               Quan Liu and
+               Aolin Ding and
+               Alireza Rezazadeh and
+               Ankit Shah and
+               Yujia Bao and
+               Eugene Siow},
+  title     = {{MCP-Bench}: Benchmarking Tool-Using {LLM} Agents with Complex
+               Real-World Tasks via {MCP} Servers},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2026},
+  eprint    = {2508.20453},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2508.20453}
+}
+
+@inproceedings{mcpeval2025,
+  author    = {Zhiwei Liu and
+               Jielin Qiu and
+               Shiyu Wang and
+               Jianguo Zhang and
+               Zuxin Liu and
+               Roshan Ram and
+               Haolin Chen and
+               Weiran Yao and
+               Shelby Heinecke and
+               Silvio Savarese and
+               Huan Wang and
+               Caiming Xiong},
+  title     = {{MCPEval}: Automatic {MCP}-based Deep Evaluation for {AI} Agent
+               Models},
+  booktitle = {Proceedings of the 2025 Conference on Empirical Methods in
+               Natural Language Processing: System Demonstrations},
+  pages     = {373--402},
+  publisher = {Association for Computational Linguistics},
+  year      = {2025},
+  doi       = {10.18653/v1/2025.emnlp-demos.27},
+  url       = {https://aclanthology.org/2025.emnlp-demos.27/}
+}
+
+@article{mcp_agentbench2026,
+  author  = {Zikang Guo and
+             Benfeng Xu and
+             Chiwei Zhu and
+             Wentao Hong and
+             Xiaorui Wang and
+             Zhendong Mao},
+  title   = {{MCP-AgentBench}: Evaluating Real-World Language Agent Performance
+             with {MCP}-Mediated Tools},
+  journal = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  volume  = {40},
+  number  = {37},
+  pages   = {30888--30896},
+  year    = {2026},
+  doi     = {10.1609/aaai.v40i37.40347},
+  url     = {https://doi.org/10.1609/aaai.v40i37.40347}
+}
+
+@inproceedings{react2023,
+  author    = {Shunyu Yao and
+               Jeffrey Zhao and
+               Dian Yu and
+               Nan Du and
+               Izhak Shafran and
+               Karthik Narasimhan and
+               Yuan Cao},
+  title     = {{ReAct}: Synergizing Reasoning and Acting in Language Models},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2023},
+  eprint    = {2210.03629},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2210.03629}
+}
+
+@article{autogen2023,
+  author  = {Qingyun Wu and
+             Gagan Bansal and
+             Jieyu Zhang and
+             Yiran Wu and
+             Beibin Li and
+             Erkang Zhu and
+             Li Jiang and
+             Xiaoyun Zhang and
+             Shaokun Zhang and
+             Jiale Liu and
+             Ahmed Hassan Awadallah and
+             Ryen W. White and
+             Doug Burger and
+             Chi Wang},
+  title   = {{AutoGen}: Enabling Next-Gen {LLM} Applications via Multi-Agent
+             Conversation},
+  journal = {arXiv preprint arXiv:2308.08155},
+  year    = {2023},
+  eprint  = {2308.08155},
+  archivePrefix = {arXiv},
+  url     = {https://arxiv.org/abs/2308.08155}
+}
+
+@inproceedings{multiagent_survey2024,
+  author    = {Taicheng Guo and
+               Xiuying Chen and
+               Yaqi Wang and
+               Ruidi Chang and
+               Shichao Pei and
+               Nitesh V. Chawla and
+               Olaf Wiest and
+               Xiangliang Zhang},
+  title     = {Large Language Model Based Multi-Agents: A Survey of Progress
+               and Challenges},
+  booktitle = {Proceedings of the Thirty-Third International Joint Conference
+               on Artificial Intelligence (IJCAI)},
+  pages     = {8048--8057},
+  year      = {2024},
+  doi       = {10.24963/ijcai.2024/890}
+}
+
+@article{wang_agents_survey2024,
+  author  = {Lei Wang and
+             Chen Ma and
+             Xueyang Feng and
+             Zeyu Zhang and
+             Hao Yang and
+             Jingsen Zhang and
+             Zhiyuan Chen and
+             Jiakai Tang and
+             Xu Chen and
+             Yankai Lin and
+             Wayne Xin Zhao and
+             Zhewei Wei and
+             Ji-Rong Wen},
+  title   = {A Survey on Large Language Model Based Autonomous Agents},
+  journal = {Frontiers of Computer Science},
+  volume  = {18},
+  number  = {6},
+  year    = {2024},
+  doi     = {10.1007/s11704-024-40231-1}
+}
+
+@inproceedings{routellm2025,
+  author    = {Isaac Ong and
+               Amjad Almahairi and
+               Vincent Wu and
+               Wei-Lin Chiang and
+               Tianhao Wu and
+               Joseph E. Gonzalez and
+               M. Waleed Kadous and
+               Ion Stoica},
+  title     = {{RouteLLM}: Learning to Route {LLMs} with Preference Data},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2025},
+  eprint    = {2406.18665},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2406.18665}
+}
+
+@article{frugalgpt2024,
+  author  = {Lingjiao Chen and
+             Matei Zaharia and
+             James Zou},
+  title   = {{FrugalGPT}: How to Use Large Language Models While Reducing Cost
+             and Improving Performance},
+  journal = {Transactions on Machine Learning Research},
+  year    = {2024},
+  eprint  = {2305.05176},
+  archivePrefix = {arXiv},
+  url     = {https://arxiv.org/abs/2305.05176}
+}
+
+% -----------------------------------------------------------------------
+% 4. Workflow orchestration and agent frameworks (software entries)
+% -----------------------------------------------------------------------
+
+@misc{airflow2015,
+  author = {{Apache Software Foundation}},
+  title  = {Apache Airflow},
+  year   = {2015},
+  url    = {https://github.com/apache/airflow},
+  note   = {Open-source workflow management platform; Apache-2.0 licence}
 }
 
 @misc{prefect2018,
@@ -152,20 +729,95 @@
   note    = {Open-source project first released November 2022 as GPT Index}
 }
 
-@techreport{mcp2024,
-  author      = {{Anthropic}},
-  title       = {Model Context Protocol},
-  institution = {Anthropic},
-  year        = {2024},
-  month       = nov,
-  url         = {https://modelcontextprotocol.io/specification/2025-11-25},
-  note        = {Open standard; specification and SDK available at
-                 \url{https://modelcontextprotocol.io}}
+% -----------------------------------------------------------------------
+% 5. Retrieval, ranking, and core libraries used by Servio
+% -----------------------------------------------------------------------
+
+@article{robertson2009,
+  author  = {Stephen Robertson and Hugo Zaragoza},
+  title   = {The Probabilistic Relevance Framework: {BM25} and Beyond},
+  journal = {Foundations and Trends in Information Retrieval},
+  volume  = {4},
+  number  = {1--2},
+  pages   = {1--174},
+  year    = {2009},
+  doi     = {10.1561/1500000019}
 }
 
-% -----------------------------------------------------------------------
-% 4. Core algorithms and libraries used by Servio
-% -----------------------------------------------------------------------
+@inproceedings{karpukhin2020,
+  author    = {Vladimir Karpukhin and
+               Barlas Oguz and
+               Sewon Min and
+               Patrick S. H. Lewis and
+               Ledell Wu and
+               Sergey Edunov and
+               Danqi Chen and
+               Wen-tau Yih},
+  title     = {Dense Passage Retrieval for Open-Domain Question Answering},
+  booktitle = {Proceedings of the 2020 Conference on Empirical Methods in
+               Natural Language Processing (EMNLP)},
+  pages     = {6769--6781},
+  publisher = {Association for Computational Linguistics},
+  year      = {2020},
+  doi       = {10.18653/v1/2020.emnlp-main.550}
+}
+
+@inproceedings{reimers2019,
+  author    = {Nils Reimers and Iryna Gurevych},
+  title     = {{Sentence-BERT}: Sentence Embeddings using Siamese
+               {BERT}-Networks},
+  booktitle = {Proceedings of the 2019 Conference on Empirical Methods in
+               Natural Language Processing and the 9th International Joint
+               Conference on Natural Language Processing (EMNLP-IJCNLP)},
+  pages     = {3980--3990},
+  publisher = {Association for Computational Linguistics},
+  year      = {2019},
+  doi       = {10.18653/v1/D19-1410}
+}
+
+@inproceedings{formal2021,
+  author    = {Thibault Formal and
+               Benjamin Piwowarski and
+               St{\'e}phane Clinchant},
+  title     = {{SPLADE}: Sparse Lexical and Expansion Model for First Stage
+               Ranking},
+  booktitle = {Proceedings of the 44th International ACM SIGIR Conference on
+               Research and Development in Information Retrieval (SIGIR)},
+  pages     = {2288--2292},
+  publisher = {ACM},
+  year      = {2021},
+  doi       = {10.1145/3404835.3463098}
+}
+
+@inproceedings{cormack2009,
+  author    = {Gordon V. Cormack and
+               Charles L. A. Clarke and
+               Stefan Buettcher},
+  title     = {Reciprocal Rank Fusion Outperforms Condorcet and Individual
+               Rank Learning Methods},
+  booktitle = {Proceedings of the 32nd International ACM SIGIR Conference on
+               Research and Development in Information Retrieval (SIGIR)},
+  pages     = {758--759},
+  publisher = {ACM},
+  year      = {2009},
+  doi       = {10.1145/1571941.1572114}
+}
+
+@inproceedings{thakur2021,
+  author    = {Nandan Thakur and
+               Nils Reimers and
+               Andreas R{\"u}ckl{\'e} and
+               Abhishek Srivastava and
+               Iryna Gurevych},
+  title     = {{BEIR}: A Heterogenous Benchmark for Zero-shot Evaluation of
+               Information Retrieval Models},
+  booktitle = {Proceedings of the Neural Information Processing Systems Track
+               on Datasets and Benchmarks (NeurIPS)},
+  year      = {2021},
+  eprint    = {2104.08663},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2104.08663}
+}
 
 @article{miller1995,
   author  = {George A. Miller},
@@ -245,7 +897,7 @@
 }
 
 % -----------------------------------------------------------------------
-% 5. Fault tolerance and resilience patterns
+% 6. Fault tolerance and resilience patterns
 % -----------------------------------------------------------------------
 
 @book{nygard2007,
@@ -258,7 +910,7 @@
 }
 
 % -----------------------------------------------------------------------
-% 6. XML schema and OpenAPI standards
+% 7. Standards, governance, policy, and provenance
 % -----------------------------------------------------------------------
 
 @techreport{xsd2004,
@@ -282,34 +934,191 @@
   url         = {https://spec.openapis.org/oas/v3.1.0}
 }
 
-% -----------------------------------------------------------------------
-% 7. Additional related work
-% -----------------------------------------------------------------------
-
-@article{mcilraith2001,
-  author  = {Sheila A. McIlraith and
-             Tran Cao Son and
-             Honglei Zeng},
-  title   = {Semantic {Web} Services},
-  journal = {{IEEE} Intelligent Systems},
-  volume  = {16},
-  number  = {2},
-  pages   = {46--53},
-  year    = {2001},
-  doi     = {10.1109/5254.920599},
-  note    = {Introduces DAML-S, the precursor to OWL-S}
+@techreport{provo2013,
+  author      = {Timothy Lebo and
+                 Satya Sahoo and
+                 Deborah McGuinness},
+  title       = {{PROV-O}: The {PROV} Ontology},
+  institution = {World Wide Web Consortium},
+  type        = {W3C Recommendation},
+  year        = {2013},
+  month       = apr,
+  url         = {https://www.w3.org/TR/prov-o/}
 }
 
-@inproceedings{pautasso2008,
-  author    = {Cesare Pautasso and
-               Olaf Zimmermann and
-               Frank Leymann},
-  title     = {{RESTful} {Web} Services vs. ``{Big}'' {Web} Services:
-               Making the Right Architectural Decision},
-  booktitle = {Proceedings of the 17th International World Wide Web
-               Conference (WWW)},
-  pages     = {805--814},
+@techreport{xacml2013,
+  author      = {Erik Rissanen},
+  title       = {eXtensible Access Control Markup Language ({XACML})
+                 Version 3.0},
+  institution = {OASIS},
+  type        = {OASIS Standard},
+  year        = {2013},
+  month       = jan,
+  url         = {https://docs.oasis-open.org/xacml/3.0/xacml-3.0-core-spec-os-en.html}
+}
+
+@techreport{nist_ai_rmf2023,
+  author      = {Elham Tabassi},
+  title       = {Artificial Intelligence Risk Management Framework
+                 ({AI RMF} 1.0)},
+  institution = {National Institute of Standards and Technology},
+  type        = {NIST AI 100-1},
+  year        = {2023},
+  doi         = {10.6028/NIST.AI.100-1},
+  url         = {https://doi.org/10.6028/NIST.AI.100-1}
+}
+
+@techreport{nist_genai2024,
+  author      = {{National Institute of Standards and Technology}},
+  title       = {Artificial Intelligence Risk Management Framework:
+                 Generative Artificial Intelligence Profile},
+  institution = {National Institute of Standards and Technology},
+  type        = {NIST AI 600-1},
+  year        = {2024},
+  doi         = {10.6028/NIST.AI.600-1},
+  url         = {https://doi.org/10.6028/NIST.AI.600-1}
+}
+
+@misc{eu_ai_act2024,
+  author       = {{European Parliament and Council of the European Union}},
+  title        = {Regulation ({EU}) 2024/1689 Laying Down Harmonised Rules on
+                  Artificial Intelligence ({Artificial Intelligence Act})},
+  year         = {2024},
+  howpublished = {Official Journal of the European Union, L 2024/1689},
+  url          = {https://eur-lex.europa.eu/eli/reg/2024/1689/oj},
+  note         = {Adopted 13 June 2024}
+}
+
+@misc{owasp_llm2025,
+  author = {{OWASP GenAI Security Project}},
+  title  = {{OWASP} Top 10 for {LLM} Applications 2025},
+  year   = {2025},
+  url    = {https://genai.owasp.org/llm-top-10/},
+  note   = {Risk and mitigation guidance for LLM and generative AI applications}
+}
+
+@misc{opa2015,
+  author = {{Open Policy Agent Contributors}},
+  title  = {Open Policy Agent ({OPA})},
+  year   = {2015},
+  url    = {https://www.openpolicyagent.org/docs/latest/},
+  note   = {General-purpose policy engine and Rego policy language;
+            Apache-2.0 licence; repository at
+            \url{https://github.com/open-policy-agent/opa}}
+}
+
+@article{cedar2024,
+  author  = {Joseph W. Cutler and
+             Craig Disselkoen and
+             Aaron Eline and
+             Shaobo He and
+             Kyle Headley and
+             Michael Hicks and
+             Kesha Hietala and
+             Eleftherios Ioannidis and
+             John Kastner and
+             Anwar Mamat and
+             Darin McAdams and
+             Matt McCutchen and
+             Neha Rungta and
+             Emina Torlak and
+             Andrew M. Wells},
+  title   = {{Cedar}: A New Language for Expressive, Fast, Safe, and
+             Analyzable Authorization},
+  journal = {Proceedings of the ACM on Programming Languages},
+  volume  = {8},
+  number  = {OOPSLA1},
+  pages   = {670--697},
+  year    = {2024},
+  doi     = {10.1145/3649835}
+}
+
+@article{policyascode2025,
+  author  = {Pavel Chuprikov and
+             Patrick Eugster and
+             Shamiek Mangipudi},
+  title   = {Security Policy as Code},
+  journal = {IEEE Security \& Privacy},
+  volume  = {23},
+  number  = {2},
+  pages   = {23--31},
+  year    = {2025},
+  doi     = {10.1109/MSEC.2025.3535803}
+}
+
+@inproceedings{model_cards2019,
+  author    = {Margaret Mitchell and
+               Simone Wu and
+               Andrew Zaldivar and
+               Parker Barnes and
+               Lucy Vasserman and
+               Ben Hutchinson and
+               Elena Spitzer and
+               Inioluwa Deborah Raji and
+               Timnit Gebru},
+  title     = {Model Cards for Model Reporting},
+  booktitle = {Proceedings of the Conference on Fairness, Accountability, and
+               Transparency},
+  pages     = {220--229},
   publisher = {ACM},
-  year      = {2008},
-  doi       = {10.1145/1367497.1367606}
+  year      = {2019},
+  doi       = {10.1145/3287560.3287596}
+}
+
+@article{datasheets2021,
+  author  = {Timnit Gebru and
+             Jamie Morgenstern and
+             Briana Vecchione and
+             Jennifer Wortman Vaughan and
+             Hanna Wallach and
+             Hal Daum{\'e} III and
+             Kate Crawford},
+  title   = {Datasheets for Datasets},
+  journal = {Communications of the ACM},
+  volume  = {64},
+  number  = {12},
+  pages   = {86--92},
+  year    = {2021},
+  doi     = {10.1145/3458723}
+}
+
+% -----------------------------------------------------------------------
+% 8. Aspect-oriented programming
+% -----------------------------------------------------------------------
+
+@inproceedings{kiczales1997,
+  author    = {Gregor Kiczales and
+               John Lamping and
+               Anurag Mendhekar and
+               Chris Maeda and
+               Cristina Lopes and
+               Jean-Marc Loingtier and
+               John Irwin},
+  title     = {Aspect-Oriented Programming},
+  booktitle = {Proceedings of the European Conference on Object-Oriented
+               Programming (ECOOP)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {1241},
+  pages     = {220--242},
+  publisher = {Springer},
+  year      = {1997},
+  doi       = {10.1007/BFb0053381}
+}
+
+@inproceedings{kiczales2001,
+  author    = {Gregor Kiczales and
+               Erik Hilsdale and
+               Jim Hugunin and
+               Mik Kersten and
+               Jeffrey Palm and
+               William G. Griswold},
+  title     = {An Overview of {AspectJ}},
+  booktitle = {Proceedings of the European Conference on Object-Oriented
+               Programming (ECOOP)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {2072},
+  pages     = {327--354},
+  publisher = {Springer},
+  year      = {2001},
+  doi       = {10.1007/3-540-45337-7_18}
 }

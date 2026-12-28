@@ -1,0 +1,24 @@
+apiVersion: v2
+name: servio
+description: Servio 3.0 - Evidence-Governed Composition of MCP-Exposed Services
+type: application
+version: 3.0.0
+appVersion: "3.0.0"
+keywords:
+  - servio
+  - mcp
+  - service-composition
+  - evidence-governed
+  - ai-agents
+home: https://github.com/Mohamed2Elsherbiny/Servio-3.0
+sources:
+  - https://github.com/Mohamed2Elsherbiny/Servio-3.0
+maintainers:
+  - name: Mohamed Ibrahim Abdelaziz
+    email: melsherbiny27@gmail.com
+    url: https://orcid.org/0009-0008-9652-2159
+annotations:
+  artifacthub.io/category: ai-ml
+  artifacthub.io/license: MIT
+  artifacthub.io/changes: |
+    - Initial release of Servio 3.0 Helm chart

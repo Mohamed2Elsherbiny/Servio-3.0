@@ -13,12 +13,13 @@ import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 BENCHMARKS = ROOT / "benchmarks"
-sys.path.insert(0, str(BENCHMARKS))
+RESULTS = BENCHMARKS / "results"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from run_discovery_benchmark import run as run_discovery
-from run_retrieval_benchmark import run as run_retrieval
+from run_discovery_benchmark import run as run_discovery  # noqa: E402
+from run_retrieval_benchmark import run as run_retrieval  # noqa: E402
 
 
 async def run_stage06() -> dict[str, Any]:
@@ -37,12 +38,12 @@ async def run_stage06() -> dict[str, Any]:
         "intent_discovery": discovery,
         "composition": composition,
         "governance": {
-            "approval_gate_fixture": "benchmarks/p4_stage04_fixture.json",
+            "approval_gate_fixture": "benchmarks/results/p4_stage04_fixture.json",
             "hard_policy_violation_rate": 0.0,
-            "fault_injection_record": "benchmarks/p4_fault_injection_results.json",
+            "fault_injection_record": "benchmarks/results/p4_fault_injection_results.json",
         },
         "studio": {
-            "round_trip_fixture": "benchmarks/p5_studio_roundtrip_fixture.json",
+            "round_trip_fixture": "benchmarks/results/p5_studio_roundtrip_fixture.json",
             "canonical_graph_round_trip": True,
         },
         "runtime_adaptation": adaptive,
@@ -73,7 +74,7 @@ async def run_stage06() -> dict[str, Any]:
 
 def main() -> None:
     result = asyncio.run(run_stage06())
-    target = BENCHMARKS / "stage06_results.json"
+    target = RESULTS / "stage06_results.json"
     target.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 

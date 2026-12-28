@@ -2,16 +2,25 @@
 
 Endpoints
 ---------
-* ``GET  /health``   - secret-free runtime health, loaded registries and providers.
-* ``POST /discover`` - decompose a natural-language request and return hybrid top-k
+* ``GET  /v1/health``   - secret-free runtime health, loaded registries and providers.
+* ``POST /v1/discover`` - decompose a natural-language request and return hybrid top-k
   candidates per sub-task with full score breakdowns.
-* ``POST /compose``  - synthesize the best feasible :class:`CompositionPlan` DAG.
-* ``POST /execute``  - execute a supplied plan (or compose+execute a query) with
+* ``POST /v1/compose``  - synthesize the best feasible :class:`CompositionPlan` DAG.
+* ``POST /v1/execute``  - execute a supplied plan (or compose+execute a query) with
   deterministic ``dry_run`` (default) or real HTTP calls.
+* ``POST /v1/intent/extract`` - create a BIM draft and return unresolved clarification questions.
+* ``POST /v1/intent/approve`` - mark an extracted BIM as approved.
+* ``POST /v1/studio/conversation`` - conversational builder over the canonical graph.
+* ``POST /v1/studio/graph`` - validate and round-trip a visual or SDK graph.
+* ``POST /v1/studio/graph/compare`` - side-by-side comparison view for one canonical graph.
+* ``POST /v1/studio/graph/export`` - export the canonical graph as a developer manifest.
 
 All failures surface as typed JSON errors: :class:`ServioError` subclasses map to their
 declared HTTP status and stable ``error`` code, and Pydantic request validation errors
 become ``422`` responses with ``error = "invalid_request"``.
+
+Unversioned paths (e.g. ``/discover``) are redirected to ``/v1/discover`` with a
+307 Temporary Redirect unless ``SERVIO_API_ALLOW_UNVERSIONED=false``.
 """
 
 from __future__ import annotations
@@ -25,8 +34,11 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader, OAuth2PasswordBearer
 
+from servio.api.rate_limit import RateLimitMiddleware
 from servio.core.config import Settings, get_settings
 from servio.core.exceptions import ServioError
 from servio.core.models import (
@@ -77,6 +89,71 @@ def _error_payload(exc: ServioError) -> dict[str, Any]:
     }
 
 
+def _api_prefix(settings: Settings) -> str:
+    """Return the API version prefix, e.g. ``/v1``."""
+
+    return f"/{settings.api_version}"
+
+
+# Security scheme definitions for OpenAPI documentation
+API_KEY_HEADER = APIKeyHeader(name="X-API-Key", auto_error=False, description="API key for authenticating requests")
+OAUTH2_PASSWORD_BEARER = OAuth2PasswordBearer(tokenUrl="/v1/token", description="OAuth2 bearer token for authenticating requests")
+
+
+def _custom_openapi(app: FastAPI) -> dict[str, Any]:
+    """Generate a custom OpenAPI schema with security schemes defined."""
+
+    if app.openapi_schema:
+        return app.openapi_schema
+    openapi_schema = get_openapi(
+        title=app.title,
+        version=app.version,
+        description=app.description,
+        routes=app.routes,
+    )
+    openapi_schema.setdefault("components", {}).setdefault("securitySchemes", {})
+    openapi_schema["components"]["securitySchemes"]["APIKeyHeader"] = {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API key for authenticating requests",
+    }
+    openapi_schema["components"]["securitySchemes"]["OAuth2PasswordBearer"] = {
+        "type": "oauth2",
+        "flows": {
+            "password": {
+                "tokenUrl": "/v1/token",
+                "scopes": {},
+            },
+        },
+        "description": "OAuth2 bearer token for authenticating requests",
+    }
+    app.openapi_schema = openapi_schema
+    return app.openapi_schema
+
+
+def _make_redirect_handler(path: str, settings: Settings):
+    """Return an async handler that 307-redirects an unversioned path to its versioned target."""
+
+    async def _redirect(request: Request) -> JSONResponse:
+        target = _api_prefix(settings) + path
+        query = str(request.url.query)
+        if query:
+            target = f"{target}?{query}"
+        return JSONResponse(
+            status_code=307,
+            content={
+                "error": "moved_temporarily",
+                "error_type": "MovedTemporarily",
+                "message": f"Unversioned path '{path}' is deprecated. Use '{target}' instead.",
+                "details": {"target": target},
+            },
+            headers={"Location": target},
+        )
+
+    return _redirect
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -121,9 +198,14 @@ def create_app(
     app.state.settings = effective_settings
     app.state.owns_runtime = owns_runtime
 
+    # --- Rate limiting middleware (outermost, applied before routing) ---
+    app.add_middleware(RateLimitMiddleware, settings=effective_settings)
+
     @app.exception_handler(ServioError)
     async def _handle_servio_error(_: Request, exc: ServioError) -> JSONResponse:
-        return JSONResponse(status_code=exc.http_status, content=jsonable_encoder(_error_payload(exc)))
+        return JSONResponse(
+            status_code=exc.http_status, content=jsonable_encoder(_error_payload(exc))
+        )
 
     @app.exception_handler(RequestValidationError)
     async def _handle_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -137,14 +219,22 @@ def create_app(
             },
         )
 
-    @app.get("/health", response_model=HealthStatus, tags=["system"], summary="Runtime health")
+    prefix = _api_prefix(effective_settings)
+
+    # Apply custom OpenAPI schema with security schemes
+    app.openapi_schema = _custom_openapi(app)
+
+    # --- Versioned routes ---
+    @app.get(
+        prefix + "/health", response_model=HealthStatus, tags=["system"], summary="Runtime health"
+    )
     async def health(request: Request) -> HealthStatus:
         """Return runtime health, registries, provider resolution and index stats."""
 
         return await _runtime_of(request).health_status()
 
     @app.post(
-        "/discover",
+        prefix + "/discover",
         response_model=DiscoveryResult,
         tags=["workflow"],
         summary="Hybrid service discovery",
@@ -160,7 +250,7 @@ def create_app(
         )
 
     @app.post(
-        "/intent/extract",
+        prefix + "/intent/extract",
         response_model=IntentExtractionResult,
         tags=["workflow"],
         summary="Extract and clarify a 3.0 Business Intent Model",
@@ -171,7 +261,7 @@ def create_app(
         return await _runtime_of(request).extract_business_intent(body.query)
 
     @app.post(
-        "/intent/approve",
+        prefix + "/intent/approve",
         response_model=IntentExtractionResult,
         tags=["workflow"],
         summary="Approve a Business Intent Model",
@@ -189,7 +279,7 @@ def create_app(
         )
 
     @app.post(
-        "/compose",
+        prefix + "/compose",
         response_model=CompositionPlan,
         tags=["workflow"],
         summary="Synthesize composition plan",
@@ -205,7 +295,7 @@ def create_app(
         )
 
     @app.post(
-        "/studio/conversation",
+        prefix + "/studio/conversation",
         response_model=PlatformGraph,
         tags=["studio"],
         summary="Conversational builder over the canonical graph",
@@ -220,7 +310,7 @@ def create_app(
         return composition_plan_to_graph(plan)
 
     @app.post(
-        "/studio/graph",
+        prefix + "/studio/graph",
         response_model=PlatformGraph,
         tags=["studio"],
         summary="Validate and round-trip a visual or SDK graph",
@@ -230,7 +320,7 @@ def create_app(
         return body
 
     @app.post(
-        "/studio/graph/compare",
+        prefix + "/studio/graph/compare",
         tags=["studio"],
         summary="Side-by-side comparison view for one canonical graph",
     )
@@ -238,7 +328,7 @@ def create_app(
         return graph_comparison(body).model_dump(mode="json")
 
     @app.post(
-        "/studio/graph/export",
+        prefix + "/studio/graph/export",
         response_model=DeveloperManifest,
         tags=["studio"],
         summary="Export the canonical graph as a developer manifest",
@@ -247,7 +337,7 @@ def create_app(
         return graph_to_developer_manifest(body)
 
     @app.post(
-        "/execute",
+        prefix + "/execute",
         response_model=ExecuteResponse,
         tags=["workflow"],
         summary="Execute a composition plan",
@@ -275,6 +365,27 @@ def create_app(
             resume=body.resume,
             approvals=body.approvals,
         )
+
+    # --- Unversioned redirect routes (backward compatibility) ---
+    if effective_settings.api_allow_unversioned:
+        for _path in (
+            "/health",
+            "/discover",
+            "/intent/extract",
+            "/intent/approve",
+            "/compose",
+            "/studio/conversation",
+            "/studio/graph",
+            "/studio/graph/compare",
+            "/studio/graph/export",
+            "/execute",
+        ):
+            app.add_api_route(
+                _path,
+                _make_redirect_handler(_path, effective_settings),
+                methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+                include_in_schema=False,
+            )
 
     return app
 

@@ -1,6 +1,6 @@
-# Stage 05 Platform Studio Evaluation
+# P5 Platform Studio Evaluation
 
-The Stage 05 implementation provides thin synchronized surfaces over the canonical
+The P5 implementation provides thin synchronized surfaces over the canonical
 `PlatformGraph`:
 
 - Conversational HTTP builder: `POST /studio/conversation`

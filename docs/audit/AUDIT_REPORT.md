@@ -2,7 +2,7 @@
 
 ## Baseline
 
-- Repository: `mohamedibrahim27/Servio`
+- Repository: `Mohamed2Elsherbiny/Servio-3.0`
 - Current branch at audit: `main`
 - Baseline commit: `cfb71c1`
 - Freeze tag: `baseline-servio-2.0-p0`
@@ -124,7 +124,7 @@ P2 introduces:
 P2 verification:
 
 - Targeted API/MCP/discovery suite: `53 passed`
-- Retrieval benchmark: `benchmarks/p2_retrieval_baseline.json`
+- Retrieval benchmark: `benchmarks/results/p2_retrieval_baseline.json`
 - Benchmark summary: `../benchmarks/BENCHMARK_SUMMARY_P2.md`
 
 ## P3 governed composition gate
@@ -147,8 +147,8 @@ P3 verification:
 - Extract → translate → summarize → store composition and dry-run test passes.
 - Bundled E3 workflow benchmark: 4 nodes, 4 edges, 4 successful traces, 0 constraint
   violations in one local deterministic run.
-- Benchmark command/output: `benchmarks/run_composition_benchmark.py` and
-  `benchmarks/p3_composition_baseline.json`
+- Benchmark command/output: `benchmarks/runners/run_composition_benchmark.py` and
+  `benchmarks/results/p3_composition_baseline.json`
 - Limitations: the bundled registry lacks a translation service; the full chain uses
   schema-defined fixtures. Runtime output is a single measurement, not a generalized
   performance claim.
@@ -165,7 +165,7 @@ P4 verification:
 - Full suite: `95 passed in 17.93s`
 - Eight-scenario fault suite: `8 passed`, 0 failed, 42 deselected in 5.76s
 - Checkpoint replay, circuit-breaker opening, and fallback recovery tests pass.
-- Fault-injection results and command: `benchmarks/p4_fault_injection_results.json`
+- Fault-injection results and command: `benchmarks/results/p4_fault_injection_results.json`
   and `../benchmarks/BENCHMARK_SUMMARY_P4.md`
 - Checkpoints and circuit-breaker state are process-local; the checkpoint reference
   does not persist sensitive output payloads.
@@ -182,9 +182,9 @@ Verification:
 
 - Focused P5/composition tests pass, including EWMA/failure-rate aggregation, stable
   cold-start ordering, adaptive reordering, and unchanged primary-first static mode.
-- `python benchmarks/run_adaptive_routing_benchmark.py` compares static and adaptive
+- `python benchmarks/runners/run_adaptive_routing_benchmark.py` compares static and adaptive
   policies on a controlled local regime shift; exact output is recorded in
-  `benchmarks/p5_adaptive_routing_results.json`.
+  `benchmarks/results/p5_adaptive_routing_results.json`.
 - In the controlled fixture, adaptive mean shift latency was 7.245 ms versus 26.061 ms
   static with feedback collected; adaptive with feedback disabled measured 25.675 ms.
   First recovery latency was similar (25.518 ms adaptive, 25.253 ms static), showing
@@ -211,10 +211,10 @@ case, and the E3 benchmark completes in a fresh process.
 Verification:
 
 - Full suite: **100 passed** with `python -m pytest -o addopts='' -q`.
-- `python benchmarks/run_retrieval_benchmark.py` reproduced E0/E1/E2 fixture metrics.
-- `python benchmarks/run_ablation_benchmark.py` completed aspect, dense-vector,
+- `python benchmarks/runners/run_retrieval_benchmark.py` reproduced E0/E1/E2 fixture metrics.
+- `python benchmarks/runners/run_ablation_benchmark.py` completed aspect, dense-vector,
   I/O-compatibility, provenance, runtime-feedback, and adaptive-routing ablations.
-- Results and exact run instructions: `benchmarks/p6_ablation_results.json` and
+- Results and exact run instructions: `benchmarks/results/p6_ablation_results.json` and
   `../benchmarks/BENCHMARK_SUMMARY.md`.
 - The synthetic aspect ablation raised hard-constraint violations from 0 to 0.2;
   removing the dense hash-vector score made no retrieval-metric difference. This

@@ -16,9 +16,9 @@ The G0 evidence was reproduced on 2026-12-27 at revision
 
 ```bash
 PYTHONPATH=/workspaces/Servio python -m pytest -o addopts='' -q /workspaces/Servio/tests
-PYTHONPATH=/workspaces/Servio python benchmarks/run_stage06_benchmarks.py
-PYTHONPATH=/workspaces/Servio python benchmarks/run_retrieval_benchmark.py
-PYTHONPATH=/workspaces/Servio python benchmarks/run_composition_benchmark.py
+PYTHONPATH=/workspaces/Servio python benchmarks/runners/run_stage06_benchmarks.py
+PYTHONPATH=/workspaces/Servio python benchmarks/runners/run_retrieval_benchmark.py
+PYTHONPATH=/workspaces/Servio python benchmarks/runners/run_composition_benchmark.py
 ```
 
 The fresh full-suite run passed 126 tests. The retrieval fixture reproduced

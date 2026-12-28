@@ -93,7 +93,7 @@ async def test_stage02_intent_endpoints_extract_and_approve(settings):
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://servio.test") as client:
             extracted = await client.post(
-                "/intent/extract",
+                "/v1/intent/extract",
                 json={"query": "Retrieve policies under GDPR and generate a response", "top_k": 3},
             )
             assert extracted.status_code == 200
@@ -101,7 +101,7 @@ async def test_stage02_intent_endpoints_extract_and_approve(settings):
             assert draft["intent"]["schema_version"] == "3.0"
             assert draft["intent"]["clarification_status"] in {"needs_clarification", "complete"}
 
-            approved = await client.post("/intent/approve", json=draft["intent"])
+            approved = await client.post("/v1/intent/approve", json=draft["intent"])
             assert approved.status_code == 200
             assert approved.json()["approval_status"] == "approved"
             assert approved.json()["intent"]["clarification_status"] == "approved"

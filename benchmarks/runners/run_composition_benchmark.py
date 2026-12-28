@@ -14,7 +14,7 @@ from pathlib import Path
 from servio.core.config import Settings
 from servio.mcp.orchestrator_agent import OrchestratorAgent
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 QUERY = "Extract text from an uploaded invoice, validate tax ID, and send a summary alert"
 
 
@@ -72,7 +72,7 @@ async def run() -> dict[str, object]:
 
 def main() -> None:
     output = asyncio.run(run())
-    target = Path(__file__).with_name("p3_composition_baseline.json")
+    target = Path(__file__).resolve().parents[1] / "results" / "p3_composition_baseline.json"
     target.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(output, indent=2))
 

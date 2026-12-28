@@ -1,0 +1,36 @@
+[Unit]
+Description=Servio 3.0 API Server
+Documentation=https://github.com/mohamedibrahim27/Servio
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=servio
+Group=servio
+WorkingDirectory=/opt/servio
+EnvironmentFile=/etc/servio/env
+ExecStart=/usr/local/bin/servio-api
+Restart=on-failure
+RestartSec=5
+StartLimitBurst=3
+StartLimitIntervalSec=60
+
+# Security settings
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=32768
+
+[Install]
+WantedBy=multi-user.target

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from benchmarks.run_stage06_benchmarks import run_stage06
+from benchmarks.runners.run_stage06_benchmarks import run_stage06
 
 
 async def test_stage06_runner_emits_reproducible_local_evaluation(repo_root: Path):

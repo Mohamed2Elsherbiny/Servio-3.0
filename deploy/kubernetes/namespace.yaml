@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: servio
+  labels:
+    name: servio
+    app.kubernetes.io/name: servio
+    app.kubernetes.io/component: platform

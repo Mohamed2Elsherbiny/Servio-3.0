@@ -84,8 +84,7 @@ def ndcg(ranking: list[str], relevant: list[str]) -> float:
 def run() -> dict[str, object]:
     embedder = HashingEmbeddingProvider(128)
     document_vectors = {
-        service_id: embedder.embed_query(document)
-        for service_id, document in DOCUMENTS.items()
+        service_id: embedder.embed_query(document) for service_id, document in DOCUMENTS.items()
     }
 
     recall = 0.0
@@ -110,14 +109,15 @@ def run() -> dict[str, object]:
 
         extraction = extract_business_intent(case["query"])
         objective_text = " ".join(
-            objective.description.lower()
-            for objective in extraction.intent.objectives
+            objective.description.lower() for objective in extraction.intent.objectives
         )
         extracted_actions = sum(action in objective_text for action in case["objectives"])
         extracted_constraints = {
             str(value).lower()
             for constraint in extraction.intent.constraints
-            for value in ([constraint.value] if isinstance(constraint.value, str) else constraint.value)
+            for value in (
+                [constraint.value] if isinstance(constraint.value, str) else constraint.value
+            )
         }
         expected_constraints = {constraint.lower() for constraint in case["constraints"]}
         extraction_correct += int(
@@ -151,7 +151,7 @@ def run() -> dict[str, object]:
 
 
 def main() -> None:
-    target = Path(__file__).with_name("stage02_discovery_results.json")
+    target = Path(__file__).resolve().parents[1] / "results" / "stage02_discovery_results.json"
     target.write_text(json.dumps(run(), indent=2) + "\n", encoding="utf-8")
     print(json.dumps(run(), indent=2))
 

@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: servio-config
+  namespace: servio
+  labels:
+    app.kubernetes.io/name: servio
+    app.kubernetes.io/component: config
+data:
+  SERVIO_ENVIRONMENT: "production"
+  SERVIO_LOG_LEVEL: "INFO"
+  SERVIO_SPECS_DIR: "/app/specs"
+  SERVIO_NLTK_DATA_DIR: "/opt/servio/nltk_data"
+  SERVIO_API_HOST: "0.0.0.0"
+  SERVIO_API_PORT: "8000"
+  SERVIO_MCP_HOST: "0.0.0.0"
+  SERVIO_MCP_PORT: "8300"
+  SERVIO_MCP_TRANSPORT: "streamable-http"
+  SERVIO_MCP_PATH: "/mcp"
+  SERVIO_VECTOR_STORE_MODE: "server"
+  SERVIO_QDRANT_URL: "http://servio-qdrant:6333"
+  SERVIO_REGISTRY_IDS: '["finance","engagement"]'
+  SERVIO_REGISTRY_URLS: '{"finance":"http://servio-registry-finance:8101","engagement":"http://servio-registry-engagement:8102"}'
+  SERVIO_LLM_PROVIDER: "ollama"
+  SERVIO_EMBEDDING_PROVIDER: "ollama"
+  SERVIO_ALLOW_DETERMINISTIC_FALLBACK: "true"
+  SERVIO_OLLAMA_BASE_URL: "http://servio-ollama:11434"
+  SERVIO_OLLAMA_LLM_MODEL: "qwen2.5:3b"
+  SERVIO_OLLAMA_EMBEDDING_MODEL: "nomic-embed-text"
+  SERVIO_API_VERSION: "v1"
+  SERVIO_API_ALLOW_UNVERSIONED: "true"
+  SERVIO_RATE_LIMIT_ENABLED: "true"
+  SERVIO_RATE_LIMIT_REQUESTS: "100"
+  SERVIO_RATE_LIMIT_WINDOW_SECONDS: "60"

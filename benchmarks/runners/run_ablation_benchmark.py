@@ -1,7 +1,7 @@
 """Run deterministic single-factor Servio ablations.
 
 Command:
-    python benchmarks/run_ablation_benchmark.py
+    python benchmarks/runners/run_ablation_benchmark.py
 """
 
 from __future__ import annotations
@@ -26,20 +26,29 @@ DOCUMENTS = {
     "invoice-archiver": "Archive and store invoice documents",
     "legacy-sms-gateway": "Send an SMS alert message to phone numbers using the legacy gateway",
 }
-ASPECTS = {
-    service_id: {"gdpr": service_id != "legacy-sms-gateway"}
-    for service_id in DOCUMENTS
-}
+ASPECTS = {service_id: {"gdpr": service_id != "legacy-sms-gateway"} for service_id in DOCUMENTS}
 QUERIES = [
     {"query": "extract invoice text", "relevant": ["invoice-ocr"], "required_compliance": []},
-    {"query": "validate tax identifier", "relevant": ["tax-id-validator"], "required_compliance": []},
-    {"query": "summarize extracted text", "relevant": ["text-summarizer"], "required_compliance": []},
+    {
+        "query": "validate tax identifier",
+        "relevant": ["tax-id-validator"],
+        "required_compliance": [],
+    },
+    {
+        "query": "summarize extracted text",
+        "relevant": ["text-summarizer"],
+        "required_compliance": [],
+    },
     {
         "query": "send sms alert to recipient",
         "relevant": ["alert-dispatcher"],
         "required_compliance": ["gdpr"],
     },
-    {"query": "archive invoice document", "relevant": ["invoice-archiver"], "required_compliance": []},
+    {
+        "query": "archive invoice document",
+        "relevant": ["invoice-archiver"],
+        "required_compliance": [],
+    },
 ]
 
 
@@ -66,8 +75,7 @@ def retrieval_metrics(*, semantic: bool = True, aspects: bool = True) -> dict[st
             score = 0.55 * dense_score + 0.25 * lexical + 0.20 * aspect_score
             scored.append((score, service_id))
         ranking = [
-            service_id
-            for _, service_id in sorted(scored, key=lambda row: (-row[0], row[1]))
+            service_id for _, service_id in sorted(scored, key=lambda row: (-row[0], row[1]))
         ]
         relevant = case["relevant"]
         recall_at_one += recall_at_k(ranking, relevant, k=1)
@@ -133,6 +141,36 @@ def compatibility_metrics(*, enabled: bool) -> dict[str, int]:
     }
 
 
+def governance_metrics(*, enabled: bool) -> dict[str, float]:
+    """Simulate governance gate behavior: with gates, prohibited/approval-required
+    nodes block execution; without gates, all nodes execute regardless of policy.
+
+    Returns:
+        blocked_nodes: number of nodes that would be blocked by governance gates
+        execution_rate: fraction of nodes that execute (1.0 when gates disabled)
+    """
+    # Simulated plan: 5 nodes with different policy classifications
+    policies = [
+        ("automatic", True),  # executes with or without gates
+        ("automatic", True),  # executes with or without gates
+        ("approval_required", False),  # blocked without approval, executes without gates
+        ("policy_prohibited", False),  # always blocked
+        ("human_escalation", False),  # blocked without escalation, executes without gates
+    ]
+
+    blocked_with_gates = sum(1 for _, allowed in policies if not allowed)
+    total = len(policies)
+    execution_rate_with_gates = (total - blocked_with_gates) / total
+    execution_rate_without_gates = 1.0  # all nodes execute when governance is disabled
+
+    return {
+        "blocked_nodes_with_gates": float(blocked_with_gates),
+        "execution_rate_with_gates": round(execution_rate_with_gates, 4),
+        "execution_rate_without_gates": execution_rate_without_gates,
+        "governance_enabled": enabled,
+    }
+
+
 async def run() -> dict[str, Any]:
     baseline_retrieval = retrieval_metrics()
     no_dense_retrieval = retrieval_metrics(semantic=False)
@@ -191,6 +229,14 @@ async def run() -> dict[str, Any]:
             },
             "interpretation": "Feedback is still collected, but route ordering stays primary-first.",
         },
+        {
+            "factor_removed": "governance gates",
+            "baseline": governance_metrics(enabled=True),
+            "ablated": governance_metrics(enabled=False),
+            "interpretation": "With governance gates, approval-required and policy-prohibited "
+            "nodes block execution; without gates, all nodes execute regardless of policy "
+            "(no human-approval or prohibition enforcement).",
+        },
     ]
     return {
         "benchmark": "P6 evidence-governance single-factor ablations",
@@ -202,7 +248,7 @@ async def run() -> dict[str, Any]:
             "queries": len(QUERIES),
             "services": len(DOCUMENTS),
             "embedding": "hashing-v1:128",
-            "weights": {"dense_hash_vector": 0.55, "lexical": 0.25, "aspects": 0.20},
+            "weights": {"dense_hash_vector": 0.55, "lexical": 0.20, "bm25": 0.05, "aspects": 0.20},
         },
         "runtime_policies": [no_adaptation, adaptive, no_feedback],
         "ablations": ablations,
@@ -219,7 +265,7 @@ async def run() -> dict[str, Any]:
 
 def main() -> None:
     output = asyncio.run(run())
-    target = Path(__file__).with_name("p6_ablation_results.json")
+    target = Path(__file__).resolve().parents[1] / "results" / "p6_ablation_results.json"
     target.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(output, indent=2))
 

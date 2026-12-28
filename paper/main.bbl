@@ -1,24 +1,22 @@
-\begin{thebibliography}{19}
+\begin{thebibliography}{68}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
   \providecommand{\doi}[1]{doi: #1}\else
   \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
 
-\bibitem[{Anthropic}(2024)]{mcp2024}
-{Anthropic}.
-\newblock Model context protocol.
-\newblock Technical report, Anthropic, November 2024.
-\newblock URL \url{https://modelcontextprotocol.io/specification/2025-11-25}.
-\newblock Open standard; specification and SDK available at
-  \url{https://modelcontextprotocol.io}.
+\bibitem[{A2A Project}(2025)]{a2a2025}
+{A2A Project}.
+\newblock Agent2agent ({A2A}) protocol specification, 2025.
+\newblock URL \url{https://a2a-protocol.org/latest/specification/}.
+\newblock Open protocol for communication and interoperability between agentic
+  applications; repository at \url{https://github.com/a2aproject/A2A}.
 
-\bibitem[Beauchemin(2015)]{airflow2015}
-Maxime Beauchemin.
-\newblock Airflow: A workflow management platform.
-\newblock In \emph{Proceedings of the 2015 ACM SIGMOD International Conference
-  on Management of Data (Demonstration Track)}, 2015.
-\newblock URL \url{https://dl.acm.org/doi/10.1145/3209978.3210207}.
+\bibitem[{Apache Software Foundation}(2015)]{airflow2015}
+{Apache Software Foundation}.
+\newblock Apache airflow, 2015.
+\newblock URL \url{https://github.com/apache/airflow}.
+\newblock Open-source workflow management platform; Apache-2.0 licence.
 
 \bibitem[Bird et~al.(2009)Bird, Klein, and Loper]{bird2009}
 Steven Bird, Ewan Klein, and Edward Loper.
@@ -34,11 +32,134 @@ Harrison Chase.
 \newblock URL \url{https://github.com/langchain-ai/langchain}.
 \newblock Open-source project first released October 2022.
 
+\bibitem[Chen et~al.(2024{\natexlab{a}})Chen, Zaharia, and Zou]{frugalgpt2024}
+Lingjiao Chen, Matei Zaharia, and James Zou.
+\newblock {FrugalGPT}: How to use large language models while reducing cost and
+  improving performance.
+\newblock \emph{Transactions on Machine Learning Research}, 2024{\natexlab{a}}.
+\newblock URL \url{https://arxiv.org/abs/2305.05176}.
+
+\bibitem[Chen et~al.(2024{\natexlab{b}})Chen, Yoon, Sachan, Wang, Cohen-Addad,
+  Bateni, Lee, and Pfister]{reinvoke2024}
+Yanfei Chen, Jinsung Yoon, Devendra~Singh Sachan, Qingze Wang, Vincent
+  Cohen-Addad, Mohammadhossein Bateni, Chen-Yu Lee, and Tomas Pfister.
+\newblock {Re-Invoke}: Tool invocation rewriting for zero-shot tool retrieval.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  EMNLP 2024}, pages 4705--4726. Association for Computational Linguistics,
+  2024{\natexlab{b}}.
+\newblock \doi{10.18653/v1/2024.findings-emnlp.270}.
+\newblock URL \url{https://aclanthology.org/2024.findings-emnlp.270/}.
+
+\bibitem[Chuprikov et~al.(2025)Chuprikov, Eugster, and
+  Mangipudi]{policyascode2025}
+Pavel Chuprikov, Patrick Eugster, and Shamiek Mangipudi.
+\newblock Security policy as code.
+\newblock \emph{IEEE Security \& Privacy}, 23\penalty0 (2):\penalty0 23--31,
+  2025.
+\newblock \doi{10.1109/MSEC.2025.3535803}.
+
+\bibitem[Cormack et~al.(2009)Cormack, Clarke, and Buettcher]{cormack2009}
+Gordon~V. Cormack, Charles L.~A. Clarke, and Stefan Buettcher.
+\newblock Reciprocal rank fusion outperforms condorcet and individual rank
+  learning methods.
+\newblock In \emph{Proceedings of the 32nd International ACM SIGIR Conference
+  on Research and Development in Information Retrieval (SIGIR)}, pages
+  758--759. ACM, 2009.
+\newblock \doi{10.1145/1571941.1572114}.
+
+\bibitem[Cutler et~al.(2024)Cutler, Disselkoen, Eline, He, Headley, Hicks,
+  Hietala, Ioannidis, Kastner, Mamat, McAdams, McCutchen, Rungta, Torlak, and
+  Wells]{cedar2024}
+Joseph~W. Cutler, Craig Disselkoen, Aaron Eline, Shaobo He, Kyle Headley,
+  Michael Hicks, Kesha Hietala, Eleftherios Ioannidis, John Kastner, Anwar
+  Mamat, Darin McAdams, Matt McCutchen, Neha Rungta, Emina Torlak, and
+  Andrew~M. Wells.
+\newblock {Cedar}: A new language for expressive, fast, safe, and analyzable
+  authorization.
+\newblock \emph{Proceedings of the ACM on Programming Languages}, 8\penalty0
+  (OOPSLA1):\penalty0 670--697, 2024.
+\newblock \doi{10.1145/3649835}.
+
+\bibitem[Ehtesham et~al.(2025)Ehtesham, Singh, Gupta, and
+  Kumar]{mcp_interop2025}
+Abul Ehtesham, Aditi Singh, Gaurav~Kumar Gupta, and Saket Kumar.
+\newblock A survey of agent interoperability protocols: {Model Context Protocol
+  (MCP)}, {Agent Communication Protocol (ACP)}, {Agent-to-Agent Protocol
+  (A2A)}, and {Agent Network Protocol (ANP)}.
+\newblock \emph{arXiv preprint arXiv:2505.02279}, 2025.
+\newblock URL \url{https://arxiv.org/abs/2505.02279}.
+
+\bibitem[Errico et~al.(2025)Errico, Ngiam, and Sojan]{mcp_security2025}
+Herman Errico, Jiquan Ngiam, and Shanita Sojan.
+\newblock Securing the {Model Context Protocol} ({MCP}): Risks, controls, and
+  governance.
+\newblock \emph{arXiv preprint arXiv:2511.20920}, 2025.
+\newblock URL \url{https://arxiv.org/abs/2511.20920}.
+
+\bibitem[{European Parliament and Council of the European
+  Union}(2024)]{eu_ai_act2024}
+{European Parliament and Council of the European Union}.
+\newblock Regulation ({EU}) 2024/1689 laying down harmonised rules on
+  artificial intelligence ({Artificial Intelligence Act}).
+\newblock Official Journal of the European Union, L 2024/1689, 2024.
+\newblock URL \url{https://eur-lex.europa.eu/eli/reg/2024/1689/oj}.
+\newblock Adopted 13 June 2024.
+
 \bibitem[Farrell and Lausen(2007)]{sawsdl2007}
 Joel Farrell and Holger Lausen.
 \newblock Semantic annotations for {WSDL} and {XML} schema.
 \newblock W3c recommendation, World Wide Web Consortium, August 2007.
 \newblock URL \url{https://www.w3.org/TR/sawsdl/}.
+
+\bibitem[Formal et~al.(2021)Formal, Piwowarski, and Clinchant]{formal2021}
+Thibault Formal, Benjamin Piwowarski, and St{\'e}phane Clinchant.
+\newblock {SPLADE}: Sparse lexical and expansion model for first stage ranking.
+\newblock In \emph{Proceedings of the 44th International ACM SIGIR Conference
+  on Research and Development in Information Retrieval (SIGIR)}, pages
+  2288--2292. ACM, 2021.
+\newblock \doi{10.1145/3404835.3463098}.
+
+\bibitem[Gebru et~al.(2021)Gebru, Morgenstern, Vecchione, Vaughan, Wallach,
+  III, and Crawford]{datasheets2021}
+Timnit Gebru, Jamie Morgenstern, Briana Vecchione, Jennifer~Wortman Vaughan,
+  Hanna Wallach, Hal~Daum{\'e} III, and Kate Crawford.
+\newblock Datasheets for datasets.
+\newblock \emph{Communications of the ACM}, 64\penalty0 (12):\penalty0 86--92,
+  2021.
+\newblock \doi{10.1145/3458723}.
+
+\bibitem[Guo et~al.(2024{\natexlab{a}})Guo, Chen, Wang, Chang, Pei, Chawla,
+  Wiest, and Zhang]{multiagent_survey2024}
+Taicheng Guo, Xiuying Chen, Yaqi Wang, Ruidi Chang, Shichao Pei, Nitesh~V.
+  Chawla, Olaf Wiest, and Xiangliang Zhang.
+\newblock Large language model based multi-agents: A survey of progress and
+  challenges.
+\newblock In \emph{Proceedings of the Thirty-Third International Joint
+  Conference on Artificial Intelligence (IJCAI)}, pages 8048--8057,
+  2024{\natexlab{a}}.
+\newblock \doi{10.24963/ijcai.2024/890}.
+
+\bibitem[Guo et~al.(2024{\natexlab{b}})Guo, Cheng, Wang, Liang, Qin, Li, Liu,
+  Sun, and Liu]{stabletoolbench2024}
+Zhicheng Guo, Sijie Cheng, Hao Wang, Shihao Liang, Yujia Qin, Peng Li, Zhiyuan
+  Liu, Maosong Sun, and Yang Liu.
+\newblock {StableToolBench}: Towards stable large-scale benchmarking on tool
+  learning of large language models.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  ACL 2024}, pages 11143--11156. Association for Computational Linguistics,
+  2024{\natexlab{b}}.
+\newblock \doi{10.18653/v1/2024.findings-acl.664}.
+\newblock URL \url{https://aclanthology.org/2024.findings-acl.664/}.
+
+\bibitem[Guo et~al.(2026)Guo, Xu, Zhu, Hong, Wang, and Mao]{mcp_agentbench2026}
+Zikang Guo, Benfeng Xu, Chiwei Zhu, Wentao Hong, Xiaorui Wang, and Zhendong
+  Mao.
+\newblock {MCP-AgentBench}: Evaluating real-world language agent performance
+  with {MCP}-mediated tools.
+\newblock \emph{Proceedings of the AAAI Conference on Artificial Intelligence},
+  40\penalty0 (37):\penalty0 30888--30896, 2026.
+\newblock \doi{10.1609/aaai.v40i37.40347}.
+\newblock URL \url{https://doi.org/10.1609/aaai.v40i37.40347}.
 
 \bibitem[Hagberg et~al.(2008)Hagberg, Schult, and Swart]{hagberg2008}
 Aric~A. Hagberg, Daniel~A. Schult, and Pieter~J. Swart.
@@ -48,6 +169,59 @@ Aric~A. Hagberg, Daniel~A. Schult, and Pieter~J. Swart.
   pages 11--15, 2008.
 \newblock URL \url{https://proceedings.scipy.org/articles/TCWV9851}.
 
+\bibitem[Hou et~al.(2026)Hou, Zhao, Wang, and Wang]{mcp_survey2026}
+Xinyi Hou, Yanjie Zhao, Shenao Wang, and Haoyu Wang.
+\newblock Model context protocol ({MCP}): Landscape, security threats, and
+  future research directions.
+\newblock \emph{ACM Transactions on Software Engineering and Methodology},
+  35\penalty0 (10):\penalty0 1--37, 2026.
+\newblock \doi{10.1145/3796519}.
+\newblock URL \url{https://doi.org/10.1145/3796519}.
+\newblock Preprint: arXiv:2503.23278.
+
+\bibitem[Kang and Diponegoro(2026)]{mcp_governance2026}
+Richard Kang and Yudho Diponegoro.
+\newblock Governance gaps in agent interoperability protocols: What {MCP},
+  {A2A}, and {ACP} cannot express.
+\newblock \emph{arXiv preprint arXiv:2606.31498}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2606.31498}.
+
+\bibitem[Karpukhin et~al.(2020)Karpukhin, Oguz, Min, Lewis, Wu, Edunov, Chen,
+  and tau Yih]{karpukhin2020}
+Vladimir Karpukhin, Barlas Oguz, Sewon Min, Patrick S.~H. Lewis, Ledell Wu,
+  Sergey Edunov, Danqi Chen, and Wen tau Yih.
+\newblock Dense passage retrieval for open-domain question answering.
+\newblock In \emph{Proceedings of the 2020 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}, pages 6769--6781. Association for
+  Computational Linguistics, 2020.
+\newblock \doi{10.18653/v1/2020.emnlp-main.550}.
+
+\bibitem[Kiczales et~al.(1997)Kiczales, Lamping, Mendhekar, Maeda, Lopes,
+  Loingtier, and Irwin]{kiczales1997}
+Gregor Kiczales, John Lamping, Anurag Mendhekar, Chris Maeda, Cristina Lopes,
+  Jean-Marc Loingtier, and John Irwin.
+\newblock Aspect-oriented programming.
+\newblock In \emph{Proceedings of the European Conference on Object-Oriented
+  Programming (ECOOP)}, volume 1241 of \emph{Lecture Notes in Computer
+  Science}, pages 220--242. Springer, 1997.
+\newblock \doi{10.1007/BFb0053381}.
+
+\bibitem[Kiczales et~al.(2001)Kiczales, Hilsdale, Hugunin, Kersten, Palm, and
+  Griswold]{kiczales2001}
+Gregor Kiczales, Erik Hilsdale, Jim Hugunin, Mik Kersten, Jeffrey Palm, and
+  William~G. Griswold.
+\newblock An overview of {AspectJ}.
+\newblock In \emph{Proceedings of the European Conference on Object-Oriented
+  Programming (ECOOP)}, volume 2072 of \emph{Lecture Notes in Computer
+  Science}, pages 327--354. Springer, 2001.
+\newblock \doi{10.1007/3-540-45337-7_18}.
+
+\bibitem[Lebo et~al.(2013)Lebo, Sahoo, and McGuinness]{provo2013}
+Timothy Lebo, Satya Sahoo, and Deborah McGuinness.
+\newblock {PROV-O}: The {PROV} ontology.
+\newblock W3c recommendation, World Wide Web Consortium, April 2013.
+\newblock URL \url{https://www.w3.org/TR/prov-o/}.
+
 \bibitem[Li et~al.(2023)Li, Zhao, Yu, Song, Li, Yu, Li, Huang, and
   Li]{apibank2023}
 Minghao Li, Yingxiu Zhao, Bowen Yu, Feifan Song, Hangyu Li, Haiyang Yu, Zhoujun
@@ -56,6 +230,7 @@ Minghao Li, Yingxiu Zhao, Bowen Yu, Feifan Song, Hangyu Li, Haiyang Yu, Zhoujun
 \newblock In \emph{Proceedings of the 2023 Conference on Empirical Methods in
   Natural Language Processing (EMNLP)}, pages 3102--3116. Association for
   Computational Linguistics, 2023.
+\newblock \doi{10.18653/v1/2023.emnlp-main.187}.
 \newblock URL \url{https://aclanthology.org/2023.emnlp-main.187}.
 
 \bibitem[Liu(2022)]{llamaindex2022}
@@ -65,7 +240,41 @@ Jerry Liu.
 \newblock URL \url{https://github.com/run-llama/llama_index}.
 \newblock Open-source project first released November 2022 as GPT Index.
 
-\bibitem[Martin et~al.(2004)Martin, Burstein, McDermott, McIlraith, Paolucci,
+\bibitem[Liu et~al.(2025)Liu, Qiu, Wang, Zhang, Liu, Ram, Chen, Yao, Heinecke,
+  Savarese, Wang, and Xiong]{mcpeval2025}
+Zhiwei Liu, Jielin Qiu, Shiyu Wang, Jianguo Zhang, Zuxin Liu, Roshan Ram,
+  Haolin Chen, Weiran Yao, Shelby Heinecke, Silvio Savarese, Huan Wang, and
+  Caiming Xiong.
+\newblock {MCPEval}: Automatic {MCP}-based deep evaluation for {AI} agent
+  models.
+\newblock In \emph{Proceedings of the 2025 Conference on Empirical Methods in
+  Natural Language Processing: System Demonstrations}, pages 373--402.
+  Association for Computational Linguistics, 2025.
+\newblock \doi{10.18653/v1/2025.emnlp-demos.27}.
+\newblock URL \url{https://aclanthology.org/2025.emnlp-demos.27/}.
+
+\bibitem[Lu et~al.(2025)Lu, Holleis, Zhang, Aumayer, Nan, Bai, Ma, Ma, Li, Yin,
+  Wang, and Pang]{toolsandbox2025}
+Jiarui Lu, Thomas Holleis, Yizhe Zhang, Bernhard Aumayer, Feng Nan, Haoping
+  Bai, Shuang Ma, Shen Ma, Mengyu Li, Guoli Yin, Zirui Wang, and Ruoming Pang.
+\newblock {ToolSandbox}: A stateful, conversational, interactive evaluation
+  benchmark for {LLM} tool use capabilities.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  NAACL 2025}, pages 1160--1183. Association for Computational Linguistics,
+  2025.
+\newblock \doi{10.18653/v1/2025.findings-naacl.65}.
+\newblock URL \url{https://aclanthology.org/2025.findings-naacl.65/}.
+
+\bibitem[Luo et~al.(2025)Luo, Shen, Yang, Zhao, Jwalapuram, Saha, Sahoo,
+  Savarese, Xiong, and Li]{mcp_universe2025}
+Ziyang Luo, Zhiqi Shen, Wenzhuo Yang, Zirui Zhao, Prathyusha Jwalapuram, Amrita
+  Saha, Doyen Sahoo, Silvio Savarese, Caiming Xiong, and Junnan Li.
+\newblock {MCP-Universe}: Benchmarking large language models with real-world
+  {Model Context Protocol} servers.
+\newblock \emph{arXiv preprint arXiv:2508.14704}, 2025.
+\newblock URL \url{https://arxiv.org/abs/2508.14704}.
+
+\bibitem[Martin et~al.(2005)Martin, Burstein, McDermott, McIlraith, Paolucci,
   Sycara, McGuinness, Sirin, and Srinivasan]{owls2004}
 David Martin, Mark Burstein, Drew McDermott, Sheila McIlraith, Massimo
   Paolucci, Katia Sycara, Deborah~L. McGuinness, Evren Sirin, and Naveen
@@ -73,7 +282,7 @@ David Martin, Mark Burstein, Drew McDermott, Sheila McIlraith, Massimo
 \newblock Bringing semantics to {Web} services: {The} {OWL-S} approach.
 \newblock In \emph{Proceedings of the First International Workshop on Semantic
   Web Services and Web Process Composition (SWSWPC 2004)}, volume 3387 of
-  \emph{Lecture Notes in Computer Science}, pages 26--42. Springer, 2004.
+  \emph{Lecture Notes in Computer Science}, pages 26--42. Springer, 2005.
 \newblock \doi{10.1007/978-3-540-30581-1_4}.
 \newblock OWL-S W3C Member Submission also available at
   \url{https://www.w3.org/submissions/OWL-S/}.
@@ -93,12 +302,88 @@ George~A. Miller.
   39--41, 1995.
 \newblock \doi{10.1145/219717.219748}.
 
+\bibitem[Mitchell et~al.(2019)Mitchell, Wu, Zaldivar, Barnes, Vasserman,
+  Hutchinson, Spitzer, Raji, and Gebru]{model_cards2019}
+Margaret Mitchell, Simone Wu, Andrew Zaldivar, Parker Barnes, Lucy Vasserman,
+  Ben Hutchinson, Elena Spitzer, Inioluwa~Deborah Raji, and Timnit Gebru.
+\newblock Model cards for model reporting.
+\newblock In \emph{Proceedings of the Conference on Fairness, Accountability,
+  and Transparency}, pages 220--229. ACM, 2019.
+\newblock \doi{10.1145/3287560.3287596}.
+
+\bibitem[{Model Context Protocol}(2025)]{mcp2025}
+{Model Context Protocol}.
+\newblock Model context protocol specification, revision 2025-11-25.
+\newblock Technical report, Model Context Protocol Project, November 2025.
+\newblock URL \url{https://modelcontextprotocol.io/specification/2025-11-25}.
+\newblock Open standard introduced by Anthropic in November 2024; specification
+  and SDKs available at \url{https://modelcontextprotocol.io}.
+
+\bibitem[{National Institute of Standards and
+  Technology}(2024)]{nist_genai2024}
+{National Institute of Standards and Technology}.
+\newblock Artificial intelligence risk management framework: Generative
+  artificial intelligence profile.
+\newblock Nist ai 600-1, National Institute of Standards and Technology, 2024.
+\newblock URL \url{https://doi.org/10.6028/NIST.AI.600-1}.
+
+\bibitem[{OASIS Web Services Business Process Execution Language (WSBPEL)
+  Technical Committee}(2007)]{bpel2007}
+{OASIS Web Services Business Process Execution Language (WSBPEL) Technical
+  Committee}.
+\newblock {Web Services Business Process Execution Language Version 2.0}.
+\newblock Oasis standard, OASIS, April 2007.
+\newblock URL
+  \url{https://docs.oasis-open.org/wsbpel/2.0/OS/wsbpel-v2.0-OS.html}.
+
+\bibitem[Ong et~al.(2025)Ong, Almahairi, Wu, Chiang, Wu, Gonzalez, Kadous, and
+  Stoica]{routellm2025}
+Isaac Ong, Amjad Almahairi, Vincent Wu, Wei-Lin Chiang, Tianhao Wu, Joseph~E.
+  Gonzalez, M.~Waleed Kadous, and Ion Stoica.
+\newblock {RouteLLM}: Learning to route {LLMs} with preference data.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2025.
+\newblock URL \url{https://arxiv.org/abs/2406.18665}.
+
+\bibitem[{Open Policy Agent Contributors}(2015)]{opa2015}
+{Open Policy Agent Contributors}.
+\newblock Open policy agent ({OPA}), 2015.
+\newblock URL \url{https://www.openpolicyagent.org/docs/latest/}.
+\newblock General-purpose policy engine and Rego policy language; Apache-2.0
+  licence; repository at \url{https://github.com/open-policy-agent/opa}.
+
+\bibitem[{OWASP GenAI Security Project}(2025)]{owasp_llm2025}
+{OWASP GenAI Security Project}.
+\newblock {OWASP} top 10 for {LLM} applications 2025, 2025.
+\newblock URL \url{https://genai.owasp.org/llm-top-10/}.
+\newblock Risk and mitigation guidance for LLM and generative AI applications.
+
+\bibitem[Paolucci et~al.(2002)Paolucci, Kawamura, Payne, and
+  Sycara]{paolucci2002}
+Massimo Paolucci, Takahiro Kawamura, Terry~R. Payne, and Katia Sycara.
+\newblock Semantic matching of {Web} services capabilities.
+\newblock In \emph{Proceedings of the First International Semantic Web
+  Conference (ISWC 2002)}, volume 2342 of \emph{Lecture Notes in Computer
+  Science}, pages 333--347. Springer, 2002.
+\newblock \doi{10.1007/3-540-48005-6_26}.
+
 \bibitem[Patil et~al.(2024)Patil, Zhang, Wang, and Gonzalez]{gorilla2024}
 Shishir~G. Patil, Tianjun Zhang, Xin Wang, and Joseph~E. Gonzalez.
 \newblock Gorilla: Large language model connected with massive {APIs}.
 \newblock In \emph{Advances in Neural Information Processing Systems
   (NeurIPS)}, 2024.
 \newblock URL \url{https://arxiv.org/abs/2305.15334}.
+
+\bibitem[Patil et~al.(2025)Patil, Mao, Yan, Ji, Suresh, Stoica, and
+  Gonzalez]{bfcl2025}
+Shishir~G. Patil, Huanzhi Mao, Fanjia Yan, Charlie Cheng-Jie Ji, Vishnu Suresh,
+  Ion Stoica, and Joseph~E. Gonzalez.
+\newblock The {Berkeley} function calling leaderboard ({BFCL}): From tool use
+  to agentic evaluation of large language models.
+\newblock In \emph{Proceedings of the 42nd International Conference on Machine
+  Learning (ICML)}, volume 267 of \emph{Proceedings of Machine Learning
+  Research}, pages 48371--48392, 2025.
+\newblock URL \url{https://proceedings.mlr.press/v267/patil25a.html}.
 
 \bibitem[Pautasso(2009)]{pautasso2009}
 Cesare Pautasso.
@@ -122,15 +407,25 @@ Cesare Pautasso, Olaf Zimmermann, and Frank Leymann.
 \newblock Open-source project; version history available at the GitHub
   repository.
 
-\bibitem[Qin et~al.(2024)Qin, Liang, Ye, Zhu, Yan, Lu, Lin, Cong, Tang, Qian,
-  Zhao, Tian, Xie, Zhou, Gerstein, Li, Liu, and Sun]{toolllm2024}
+\bibitem[Qin et~al.(2024{\natexlab{a}})Qin, Hu, Lin, Chen, Ding, Cui,
+  et~al.]{toollearning2024}
+Yujia Qin, Shengding Hu, Yankai Lin, Weize Chen, Ning Ding, Ganqu Cui, et~al.
+\newblock Tool learning with foundation models.
+\newblock \emph{ACM Computing Surveys}, 57\penalty0 (4):\penalty0 1--40,
+  2024{\natexlab{a}}.
+\newblock \doi{10.1145/3704435}.
+\newblock Preprint: arXiv:2304.08354.
+
+\bibitem[Qin et~al.(2024{\natexlab{b}})Qin, Liang, Ye, Zhu, Yan, Lu, Lin, Cong,
+  Tang, Qian, Zhao, Hong, Tian, Xie, Zhou, Gerstein, Li, Liu, and
+  Sun]{toolllm2024}
 Yujia Qin, Shihao Liang, Yining Ye, Kunlun Zhu, Lan Yan, Yaxi Lu, Yankai Lin,
-  Xin Cong, Xiangru Tang, Bill Qian, Sihan Zhao, Runchu Tian, Ruobing Xie, Jie
-  Zhou, Mark Gerstein, Dahai Li, Zhiyuan Liu, and Maosong Sun.
+  Xin Cong, Xiangru Tang, Bill Qian, Sihan Zhao, Lauren Hong, Runchu Tian,
+  Ruobing Xie, Jie Zhou, Mark Gerstein, Dahai Li, Zhiyuan Liu, and Maosong Sun.
 \newblock {ToolLLM}: Facilitating large language models to master 16000+
   real-world {APIs}.
 \newblock In \emph{International Conference on Learning Representations
-  (ICLR)}, 2024.
+  (ICLR)}, 2024{\natexlab{b}}.
 \newblock URL \url{https://arxiv.org/abs/2307.16789}.
 
 \bibitem[Ram{\'i}rez(2018)]{fastapi2018}
@@ -140,6 +435,99 @@ Sebasti{\'a}n Ram{\'i}rez.
 \newblock URL \url{https://github.com/fastapi/fastapi}.
 \newblock Open-source project first released 2018; MIT licence.
 
+\bibitem[Rao and Su(2005)]{rao2005}
+Jinghai Rao and Xiaomeng Su.
+\newblock A survey of automated {Web} service composition methods.
+\newblock In \emph{Proceedings of the First International Workshop on Semantic
+  Web Services and Web Process Composition (SWSWPC 2004)}, volume 3387 of
+  \emph{Lecture Notes in Computer Science}, pages 43--54. Springer, 2005.
+\newblock \doi{10.1007/978-3-540-30581-1_5}.
+
+\bibitem[Reimers and Gurevych(2019)]{reimers2019}
+Nils Reimers and Iryna Gurevych.
+\newblock {Sentence-BERT}: Sentence embeddings using siamese {BERT}-networks.
+\newblock In \emph{Proceedings of the 2019 Conference on Empirical Methods in
+  Natural Language Processing and the 9th International Joint Conference on
+  Natural Language Processing (EMNLP-IJCNLP)}, pages 3980--3990. Association
+  for Computational Linguistics, 2019.
+\newblock \doi{10.18653/v1/D19-1410}.
+
+\bibitem[Rissanen(2013)]{xacml2013}
+Erik Rissanen.
+\newblock extensible access control markup language ({XACML}) version 3.0.
+\newblock Oasis standard, OASIS, January 2013.
+\newblock URL
+  \url{https://docs.oasis-open.org/xacml/3.0/xacml-3.0-core-spec-os-en.html}.
+
+\bibitem[Robertson and Zaragoza(2009)]{robertson2009}
+Stephen Robertson and Hugo Zaragoza.
+\newblock The probabilistic relevance framework: {BM25} and beyond.
+\newblock \emph{Foundations and Trends in Information Retrieval}, 4\penalty0
+  (1--2):\penalty0 1--174, 2009.
+\newblock \doi{10.1561/1500000019}.
+
+\bibitem[Roman et~al.(2005)Roman, Keller, Lausen, de~Bruijn, Lara, Stollberg,
+  Polleres, Feier, Bussler, and Fensel]{wsmo2005}
+Dumitru Roman, Uwe Keller, Holger Lausen, Jos de~Bruijn, Rub{\'e}n Lara,
+  Michael Stollberg, Axel Polleres, Cristina Feier, Christoph Bussler, and
+  Dieter Fensel.
+\newblock Web service modeling ontology.
+\newblock \emph{Applied Ontology}, 1\penalty0 (1):\penalty0 77--106, 2005.
+\newblock \doi{10.3233/APO-2005-000008}.
+
+\bibitem[Shen et~al.(2024)Shen, Song, Tan, Zhang, Ren, Yuan, Lu, Li, and
+  Zhuang]{taskbench2024}
+Yongliang Shen, Kaitao Song, Xu~Tan, Wenqi Zhang, Kan Ren, Siyu Yuan, Weiming
+  Lu, Dongsheng Li, and Yueting Zhuang.
+\newblock {TaskBench}: Benchmarking large language models for task automation.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~37, pages 4540--4574, 2024.
+\newblock URL \url{https://arxiv.org/abs/2311.18760}.
+
+\bibitem[Sheng et~al.(2014)Sheng, Qiao, Vasilakos, Szabo, Bourne, and
+  Xu]{sheng2014}
+Quan~Z. Sheng, Xiaoqiang Qiao, Athanasios~V. Vasilakos, Claudia Szabo, Scott
+  Bourne, and Xiaofei Xu.
+\newblock Web services composition: {A} decade's overview.
+\newblock \emph{Information Sciences}, 280:\penalty0 218--238, 2014.
+\newblock \doi{10.1016/j.ins.2014.04.054}.
+
+\bibitem[Shi et~al.(2025)Shi, Wang, Yan, Ren, Wang, Yin, and Ren]{toolret2025}
+Zhengliang Shi, Yuhan Wang, Lingyong Yan, Pengjie Ren, Shuaiqiang Wang, Dawei
+  Yin, and Zhaochun Ren.
+\newblock Retrieval models aren't tool-savvy: Benchmarking tool retrieval for
+  large language models.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  ACL 2025}, pages 24497--24524. Association for Computational Linguistics,
+  2025.
+\newblock \doi{10.18653/v1/2025.findings-acl.1258}.
+\newblock URL \url{https://aclanthology.org/2025.findings-acl.1258/}.
+
+\bibitem[Song et~al.(2023)Song, Xiong, Zhu, Wu, Qian, Song, Huang, Li, Wang,
+  Yao, Tian, and Li]{restgpt2023}
+Yifan Song, Weimin Xiong, Dawei Zhu, Wenhao Wu, Han Qian, Mingbo Song, Hailiang
+  Huang, Cheng Li, Ke~Wang, Rong Yao, Ye~Tian, and Sujian Li.
+\newblock {RestGPT}: Connecting large language models with real-world {RESTful}
+  {APIs}.
+\newblock \emph{arXiv preprint arXiv:2306.06624}, 2023.
+\newblock URL \url{https://arxiv.org/abs/2306.06624}.
+
+\bibitem[Tabassi(2023)]{nist_ai_rmf2023}
+Elham Tabassi.
+\newblock Artificial intelligence risk management framework ({AI RMF} 1.0).
+\newblock Nist ai 100-1, National Institute of Standards and Technology, 2023.
+\newblock URL \url{https://doi.org/10.6028/NIST.AI.100-1}.
+
+\bibitem[Thakur et~al.(2021)Thakur, Reimers, R{\"u}ckl{\'e}, Srivastava, and
+  Gurevych]{thakur2021}
+Nandan Thakur, Nils Reimers, Andreas R{\"u}ckl{\'e}, Abhishek Srivastava, and
+  Iryna Gurevych.
+\newblock {BEIR}: A heterogenous benchmark for zero-shot evaluation of
+  information retrieval models.
+\newblock In \emph{Proceedings of the Neural Information Processing Systems
+  Track on Datasets and Benchmarks (NeurIPS)}, 2021.
+\newblock URL \url{https://arxiv.org/abs/2104.08663}.
+
 \bibitem[Thompson et~al.(2004)Thompson, Beech, Maloney, and
   Mendelsohn]{xsd2004}
 Henry~S. Thompson, David Beech, Murray Maloney, and Noah Mendelsohn.
@@ -147,11 +535,66 @@ Henry~S. Thompson, David Beech, Murray Maloney, and Noah Mendelsohn.
 \newblock W3c recommendation, World Wide Web Consortium, October 2004.
 \newblock URL \url{https://www.w3.org/TR/xmlschema-1/}.
 
+\bibitem[Wang et~al.(2024)Wang, Ma, Feng, Zhang, Yang, Zhang, Chen, Tang, Chen,
+  Lin, Zhao, Wei, and Wen]{wang_agents_survey2024}
+Lei Wang, Chen Ma, Xueyang Feng, Zeyu Zhang, Hao Yang, Jingsen Zhang, Zhiyuan
+  Chen, Jiakai Tang, Xu~Chen, Yankai Lin, Wayne~Xin Zhao, Zhewei Wei, and
+  Ji-Rong Wen.
+\newblock A survey on large language model based autonomous agents.
+\newblock \emph{Frontiers of Computer Science}, 18\penalty0 (6), 2024.
+\newblock \doi{10.1007/s11704-024-40231-1}.
+
+\bibitem[Wang et~al.(2026)Wang, Chang, Patel, Biju, Wu, Liu, Ding, Rezazadeh,
+  Shah, Bao, and Siow]{mcp_bench2026}
+Zhenting Wang, Qi~Chang, Hemani Patel, Shashank Biju, Cheng-En Wu, Quan Liu,
+  Aolin Ding, Alireza Rezazadeh, Ankit Shah, Yujia Bao, and Eugene Siow.
+\newblock {MCP-Bench}: Benchmarking tool-using {LLM} agents with complex
+  real-world tasks via {MCP} servers.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2508.20453}.
+
+\bibitem[Wu et~al.(2023)Wu, Bansal, Zhang, Wu, Li, Zhu, Jiang, Zhang, Zhang,
+  Liu, Awadallah, White, Burger, and Wang]{autogen2023}
+Qingyun Wu, Gagan Bansal, Jieyu Zhang, Yiran Wu, Beibin Li, Erkang Zhu,
+  Li~Jiang, Xiaoyun Zhang, Shaokun Zhang, Jiale Liu, Ahmed~Hassan Awadallah,
+  Ryen~W. White, Doug Burger, and Chi Wang.
+\newblock {AutoGen}: Enabling next-gen {LLM} applications via multi-agent
+  conversation.
+\newblock \emph{arXiv preprint arXiv:2308.08155}, 2023.
+\newblock URL \url{https://arxiv.org/abs/2308.08155}.
+
 \bibitem[Wu and Palmer(1994)]{wupalmer1994}
 Zhibiao Wu and Martha Palmer.
 \newblock Verb semantics and lexical selection.
 \newblock In \emph{Proceedings of the 32nd Annual Meeting of the Association
   for Computational Linguistics (ACL)}, pages 133--138, 1994.
 \newblock URL \url{https://aclanthology.org/P94-1019}.
+
+\bibitem[Yao et~al.(2023)Yao, Zhao, Yu, Du, Shafran, Narasimhan, and
+  Cao]{react2023}
+Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan,
+  and Yuan Cao.
+\newblock {ReAct}: Synergizing reasoning and acting in language models.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+\newblock URL \url{https://arxiv.org/abs/2210.03629}.
+
+\bibitem[Yao et~al.(2024)Yao, Shinn, Razavi, and Narasimhan]{taubench2024}
+Shunyu Yao, Noah Shinn, Pedram Razavi, and Karthik Narasimhan.
+\newblock {$\tau$-bench}: A benchmark for tool-agent-user interaction in
+  real-world domains.
+\newblock \emph{arXiv preprint arXiv:2406.12045}, 2024.
+\newblock URL \url{https://arxiv.org/abs/2406.12045}.
+
+\bibitem[Zheng et~al.(2024)Zheng, Li, Liu, Liu, Luan, and Wang]{toolrerank2024}
+Yuanhang Zheng, Peng Li, Wei Liu, Yang Liu, Jian Luan, and Bin Wang.
+\newblock {ToolRerank}: Adaptive and hierarchy-aware reranking for tool
+  retrieval.
+\newblock In \emph{Proceedings of the 2024 Joint International Conference on
+  Computational Linguistics, Language Resources and Evaluation (LREC-COLING
+  2024)}, pages 16263--16273, 2024.
+\newblock \doi{10.63317/4tvzd3ndsygb}.
+\newblock URL \url{https://arxiv.org/abs/2403.06551}.
 
 \end{thebibliography}

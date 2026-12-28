@@ -1,5 +1,5 @@
 # requirements-lock.txt — generated from Servio project virtual environment
-# Python: 3.14.4 (venv) | NOTE: Docker base image uses python:3.12.7-slim — regenerate lockfile under 3.12 before release
+# Python: 3.14.4 (venv) | Docker base image: python:3.14-slim — versions aligned
 # Generate with: .venv/bin/python3 -c "from importlib.metadata import distributions; ..." or `pip freeze`
 annotated-doc==0.0.7
 annotated-types==0.8.0
@@ -9,6 +9,7 @@ certifi==2026.11.20
 cffi==2.1.1
 click==8.5.1
 cloudpickle==3.1.3
+coverage==7.18.1
 cryptography==51.0.1
 defusedxml==0.7.1
 fastapi==0.168.5
@@ -45,6 +46,7 @@ Pygments==2.21.1
 PyJWT==2.15.1
 pytest==9.2.0
 pytest-asyncio==1.5.0
+pytest-cov==7.1.0
 python-dotenv==1.2.5
 python-multipart==0.0.37
 PyYAML==6.0.5

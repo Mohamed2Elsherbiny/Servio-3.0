@@ -18,7 +18,7 @@ pytest -o addopts='' -q tests/test_service_composition.py tests/test_p1_registry
 
 Result: **8 passed**, 0 failed, 42 deselected in 5.76 seconds.
 Scenario-to-test mapping and machine-readable results are in
-`benchmarks/p4_fault_injection_results.json`.
+`benchmarks/results/p4_fault_injection_results.json`.
 
 Checkpoint replay and circuit-breaker-specific tests additionally pass in the full
 suite. Full verification: **95 passed** in 17.93 seconds.

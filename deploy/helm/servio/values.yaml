@@ -1,0 +1,176 @@
+# Servio 3.0 Helm Chart Values
+# Default values for Servio 3.0 - Evidence-Governed Composition of MCP-Exposed Services
+
+# Global settings
+global:
+  imageRegistry: ghcr.io
+  imageRepository: Mohamed2Elsherbiny/servio-3.0
+  imageTag: "3.0.0"
+  imagePullPolicy: IfNotPresent
+  storageClass: ""
+
+# Namespace
+namespaceOverride: ""
+nameOverride: ""
+fullnameOverride: ""
+
+# Common labels
+commonLabels: {}
+
+# Qdrant vector store
+qdrant:
+  enabled: true
+  image:
+    repository: qdrant/qdrant
+    tag: v1.12.4
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    httpPort: 6333
+    grpcPort: 6334
+  persistence:
+    enabled: false
+    size: 8Gi
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: 250m
+    limits:
+      memory: 2Gi
+      cpu: 1000m
+  livenessProbe:
+    enabled: true
+    initialDelaySeconds: 30
+    periodSeconds: 10
+  readinessProbe:
+    enabled: true
+    initialDelaySeconds: 5
+    periodSeconds: 5
+
+# Servio application
+servio:
+  image:
+    repository: ghcr.io/Mohamed2Elsherbiny/servio-3.0
+    tag: 3.0.0
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    httpPort: 8000
+    mcpPort: 8300
+  env:
+    SERVIO_ENVIRONMENT: production
+    SERVIO_LOG_LEVEL: INFO
+    SERVIO_VECTOR_STORE_MODE: server
+    SERVIO_QDRANT_URL: http://servio-qdrant:6333
+    SERVIO_REGISTRY_IDS: '["finance","engagement"]'
+    SERVIO_REGISTRY_URLS: '{"finance":"http://servio-registry-finance:8101","engagement":"http://servio-registry-engagement:8102"}'
+    SERVIO_LLM_PROVIDER: ollama
+    SERVIO_EMBEDDING_PROVIDER: ollama
+    SERVIO_ALLOW_DETERMINISTIC_FALLBACK: "true"
+    SERVIO_OLLAMA_BASE_URL: http://servio-ollama:11434
+    SERVIO_OLLAMA_LLM_MODEL: qwen2.5:3b
+    SERVIO_OLLAMA_EMBEDDING_MODEL: nomic-embed-text
+    SERVIO_API_VERSION: v1
+    SERVIO_API_ALLOW_UNVERSIONED: "true"
+    SERVIO_RATE_LIMIT_ENABLED: "true"
+    SERVIO_RATE_LIMIT_REQUESTS: "100"
+    SERVIO_RATE_LIMIT_WINDOW_SECONDS: "60"
+  secrets:
+    authApiKey: ""
+    authOauth2Token: ""
+    authJwtToken: ""
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: 250m
+    limits:
+      memory: 2Gi
+      cpu: 1000m
+  livenessProbe:
+    httpGet:
+      path: /v1/health
+      port: 8000
+    initialDelaySeconds: 30
+    periodSeconds: 10
+  readinessProbe:
+    httpGet:
+      path: /v1/health
+      port: 8000
+    initialDelaySeconds: 5
+    periodSeconds: 5
+
+# Mock registries
+registries:
+  finance:
+    enabled: true
+    registryId: finance
+    port: 8101
+    publicUrl: http://servio-registry-finance:8101
+    image:
+      repository: ghcr.io/Mohamed2Elsherbiny/servio-3.0
+      tag: 3.0.0
+      pullPolicy: IfNotPresent
+    resources:
+      requests:
+        memory: 256Mi
+        cpu: 100m
+      limits:
+        memory: 1Gi
+        cpu: 500m
+  engagement:
+    enabled: true
+    registryId: engagement
+    port: 8102
+    publicUrl: http://servio-registry-engagement:8102
+    image:
+      repository: ghcr.io/Mohamed2Elsherbiny/servio-3.0
+      tag: 3.0.0
+      pullPolicy: IfNotPresent
+    resources:
+      requests:
+        memory: 256Mi
+        cpu: 100m
+      limits:
+        memory: 1Gi
+        cpu: 500m
+
+# Ingress
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+    # kubernetes.io/ingress.class: nginx
+    # kubernetes.io/tls-acme: "true"
+  hosts:
+    - host: servio.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: servio-app
+          httpPort: 8000
+  tls: []
+  #  - secretName: servio-tls
+  #    hosts:
+  #      - servio.local
+
+# Ollama (optional LLM provider)
+ollama:
+  enabled: false
+  image:
+    repository: ollama/ollama
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 11434
+  resources:
+    requests:
+      memory: 2Gi
+      cpu: 1000m
+    limits:
+      memory: 8Gi
+      cpu: 2000m
+  persistence:
+    enabled: true
+    size: 50Gi

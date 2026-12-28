@@ -109,7 +109,7 @@ required or rewarded by systems/NLP venues.
 
 ## 5. Dataset provenance record
 
-Create `benchmarks/dataset_provenance.md` before running any external evaluation.
+Create `docs/benchmarks/dataset_provenance.md` before running any external evaluation.
 It should contain:
 
 ```markdown
@@ -175,14 +175,29 @@ Servio's potential patentable novelty centers on:
 
 ---
 
-## 8. Immediate action checklist
+## 8. Immediate action checklist (research coding and implementation focus)
 
-- [ ] Read ToolBench/ToolLLM paper data-use appendix; check RapidAPI ToS for research use.
-- [ ] Read API-Bank repository LICENSE file.
-- [ ] Decide primary benchmark; record decision in `benchmarks/dataset_provenance.md`.
-- [ ] Write and post `docs/preregistration.md` to OSF; record URL in `RESULTS.md`.
-- [ ] Tag the evaluation freeze commit.
-- [ ] Run external evaluation; populate `benchmarks/` with outputs.
-- [ ] Complete manuscript abstract and Evaluation section.
-- [ ] Submit to Zenodo for a stable DOI before venue submission.
-- [ ] Consult a patent attorney if filing is intended, before any new public disclosure.
+- [ ] **Confirm manuscript finalization** — manuscript is ready for final review (G4 in progress, G0/G1 passed).
+- [ ] **Document external evaluation decision** — external evaluation on open-source official benchmarks is intentionally postponed/kept private for now; internal synthetic-fixture evidence (G0) is the primary evidence source.
+- [ ] **Run internal benchmark suites** — continue validating internal fixtures (P2–P6) as needed for system design and implementation testing.
+- [ ] **Develop implementation tasks** — focus on research coding and implementation:
+  - [ ] Implement aspect parsing and validation (xsd2004, aspect_schema.xsd)
+  - [ ] Enhance AspectWeaver for edge/node adapter synthesis
+  - [ ] Implement governance gate logic in validate_execution_policy
+  - [ ] Integrate provenance tracking (PROV-O style) into composition engine
+  - [ ] Develop adaptive routing with process-local feedback
+  - [ ] Extend retrieval with hybrid scoring (dense vector + lexical + aspect)
+  - [ ] Implement system-wide tests for new features
+- [ ] **Document implementation decisions** — record design choices, trade-offs, and open issues in `docs/research/RELATED_WORK.md` and `docs/audit/` audit reports.
+- [ ] **Submit implementation to repository** — ensure code is tested, linted, and documented before considering publication.
+- [ ] **Consult patent attorney** — if filing is intended, do so before any new public disclosure of novel aspects.
+- [ ] **Prepare for venue submission** — select target venue, review template/artifacts requirements, and verify manuscript compliance.
+- [ ] **Update documentation** — ensure `docs/research/RELATED_WORK.md` and `docs/research/NEXT_STEPS.md` reflect the current implementation focus and evaluation decision.
+
+## P0 Mitigation Status (completed 2026-12-27)
+
+- [x] **P0-1: Add `SECURITY.md`** — Vulnerability disclosure process, supported versions, scope, disclosure timeline created at `SECURITY.md`
+- [x] **P0-2: Add `CONTRIBUTING.md`** — Getting started, development workflow, coding standards, testing, PR checklist created at `CONTRIBUTING.md`
+- [x] **P0-3: Manuscript + benchmark output licenses** — Documented as TBD pending author decision under G5; `LICENSE` scopes MIT to software only
+- [x] **P0-4: Docker/Python version mismatch** — Aligned `Dockerfile` (`python:3.14-slim`) with lockfile (Python 3.14.4); updated `requirements-lock.txt` version note
+- [x] **P0-5: Code coverage in CI** — Added `coverage>=7.0` and `pytest-cov>=5.0` to dev dependencies; added `--cov=servio --cov-fail-under=80` to CI test step (threshold: 80%); coverage verified at 82.51% locally

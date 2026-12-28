@@ -8,7 +8,7 @@ structured candidate/rejection provenance, and a deterministic E0/E1/E2 harness.
 ## Command
 
 ```bash
-python benchmarks/run_retrieval_benchmark.py
+python benchmarks/runners/run_retrieval_benchmark.py
 ```
 
 ## Runtime
@@ -21,7 +21,7 @@ python benchmarks/run_retrieval_benchmark.py
 
 ## Matched fixture results
 
-Results are recorded in `benchmarks/p2_retrieval_baseline.json`.
+Results are recorded in [`benchmarks/results/p2_retrieval_baseline.json`](../../benchmarks/results/p2_retrieval_baseline.json).
 
 | Experiment | Recall@3 | MRR | Hard constraint violation rate |
 |---|---:|---:|---:|

@@ -1,0 +1,159 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: servio-registry-finance
+  namespace: servio
+  labels:
+    app.kubernetes.io/name: servio
+    app.kubernetes.io/component: registry
+    app.kubernetes.io/registry-id: finance
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: servio
+      app.kubernetes.io/component: registry
+      app.kubernetes.io/registry-id: finance
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: servio
+        app.kubernetes.io/component: registry
+        app.kubernetes.io/registry-id: finance
+    spec:
+      containers:
+        - name: servio-registry
+          image: ghcr.io/Mohamed2Elsherbiny/servio-3.0:3.0.0
+          command: ["servio-registry"]
+          ports:
+            - containerPort: 8101
+              name: http
+          envFrom:
+            - configMapRef:
+                name: servio-config
+          env:
+            - name: SERVIO_REGISTRY_ID
+              value: "finance"
+            - name: SERVIO_REGISTRY_PORT
+              value: "8101"
+            - name: SERVIO_PUBLIC_URL
+              value: "http://servio-registry-finance:8101"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8101
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8101
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: servio-registry-finance
+  namespace: servio
+  labels:
+    app.kubernetes.io/name: servio
+    app.kubernetes.io/component: registry
+    app.kubernetes.io/registry-id: finance
+spec:
+  selector:
+    app.kubernetes.io/name: servio
+    app.kubernetes.io/component: registry
+    app.kubernetes.io/registry-id: finance
+  ports:
+    - name: http
+      port: 8101
+      targetPort: 8101
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: servio-registry-engagement
+  namespace: servio
+  labels:
+    app.kubernetes.io/name: servio
+    app.kubernetes.io/component: registry
+    app.kubernetes.io/registry-id: engagement
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: servio
+      app.kubernetes.io/component: registry
+      app.kubernetes.io/registry-id: engagement
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: servio
+        app.kubernetes.io/component: registry
+        app.kubernetes.io/registry-id: engagement
+    spec:
+      containers:
+        - name: servio-registry
+          image: ghcr.io/Mohamed2Elsherbiny/servio-3.0:3.0.0
+          command: ["servio-registry"]
+          ports:
+            - containerPort: 8102
+              name: http
+          envFrom:
+            - configMapRef:
+                name: servio-config
+          env:
+            - name: SERVIO_REGISTRY_ID
+              value: "engagement"
+            - name: SERVIO_REGISTRY_PORT
+              value: "8102"
+            - name: SERVIO_PUBLIC_URL
+              value: "http://servio-registry-engagement:8102"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8102
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8102
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: servio-registry-engagement
+  namespace: servio
+  labels:
+    app.kubernetes.io/name: servio
+    app.kubernetes.io/component: registry
+    app.kubernetes.io/registry-id: engagement
+spec:
+  selector:
+    app.kubernetes.io/name: servio
+    app.kubernetes.io/component: registry
+    app.kubernetes.io/registry-id: engagement
+  ports:
+    - name: http
+      port: 8102
+      targetPort: 8102
+  type: ClusterIP

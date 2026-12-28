@@ -50,7 +50,7 @@ async def test_api_health_discover_compose_execute_roundtrip(settings: Settings)
     transport = httpx.ASGITransport(app=app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://servio.test") as client:
-            health = await client.get("/health")
+            health = await client.get("/v1/health")
             assert health.status_code == 200
             body = health.json()
             assert body["status"] == "ok"
@@ -63,7 +63,7 @@ async def test_api_health_discover_compose_execute_roundtrip(settings: Settings)
             assert body["vector_store"]["services_indexed"] == 8
             assert body["wordnet"]["available"] is True
 
-            discover = await client.post("/discover", json={"query": DEMO_QUERY, "top_k": 2})
+            discover = await client.post("/v1/discover", json={"query": DEMO_QUERY, "top_k": 2})
             assert discover.status_code == 200
             discovered = discover.json()
             assert discovered["query"] == DEMO_QUERY
@@ -80,7 +80,7 @@ async def test_api_health_discover_compose_execute_roundtrip(settings: Settings)
             assert breakdown["eligible"] is True
             assert breakdown["justification"]
 
-            compose = await client.post("/compose", json={"query": DEMO_QUERY, "top_k": 3})
+            compose = await client.post("/v1/compose", json={"query": DEMO_QUERY, "top_k": 3})
             assert compose.status_code == 200
             plan = compose.json()
             assert plan["query"] == DEMO_QUERY
@@ -101,7 +101,7 @@ async def test_api_health_discover_compose_execute_roundtrip(settings: Settings)
             assert {"plan_id", "nodes", "edges", "woven_aspects", "execution_order", "unmet_constraints", "confidence_score"} <= set(plan)
 
             execute = await client.post(
-                "/execute",
+                "/v1/execute",
                 json={
                     "plan": plan,
                     "inputs": {"recipient": "ops@example.com"},
@@ -123,7 +123,7 @@ async def test_api_health_discover_compose_execute_roundtrip(settings: Settings)
 
             # /execute also accepts a query and composes + executes in one call.
             from_query = await client.post(
-                "/execute",
+                "/v1/execute",
                 json={"query": DEMO_QUERY, "top_k": 2, "dry_run": True},
             )
             assert from_query.status_code == 200
@@ -144,7 +144,7 @@ async def test_api_lifespan_initializes_and_closes_owned_runtime(settings: Setti
         assert runtime.is_initialized is True
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://servio.test") as client:
-            response = await client.get("/health")
+            response = await client.get("/v1/health")
             assert response.status_code == 200
     assert runtime.is_initialized is False
 
@@ -154,36 +154,36 @@ async def test_api_rejects_invalid_bodies_and_typed_failures(settings: Settings)
     transport = httpx.ASGITransport(app=app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://servio.test") as client:
-            missing_query = await client.post("/discover", json={})
+            missing_query = await client.post("/v1/discover", json={})
             assert missing_query.status_code == 422
             payload = missing_query.json()
             assert payload["error"] == "invalid_request"
             assert payload["error_type"] == "RequestValidationError"
             assert payload["details"]["errors"]
 
-            short_query = await client.post("/discover", json={"query": "x"})
+            short_query = await client.post("/v1/discover", json={"query": "x"})
             assert short_query.status_code == 422
             assert short_query.json()["error"] == "invalid_request"
 
             bad_constraint = await client.post(
-                "/compose", json={"query": DEMO_QUERY, "constraints": {"bogus": 1}}
+                "/v1/compose", json={"query": DEMO_QUERY, "constraints": {"bogus": 1}}
             )
             assert bad_constraint.status_code == 422
             assert bad_constraint.json()["error"] == "invalid_request"
 
-            neither = await client.post("/execute", json={"dry_run": True})
+            neither = await client.post("/v1/execute", json={"dry_run": True})
             assert neither.status_code == 422
             assert neither.json()["error"] == "invalid_request"
 
             both = await client.post(
-                "/execute",
+                "/v1/execute",
                 json={"query": DEMO_QUERY, "plan": {"plan_id": "p", "query": "q", "nodes": [], "execution_order": [], "confidence_score": 0.1}},
             )
             assert both.status_code == 422
             assert both.json()["error"] == "invalid_request"
 
             no_plan = await client.post(
-                "/compose",
+                "/v1/compose",
                 json={"query": DEMO_QUERY, "constraints": {"required_compliance": ["hipaa"]}},
             )
             assert no_plan.status_code == 422
@@ -194,10 +194,10 @@ async def test_api_rejects_invalid_bodies_and_typed_failures(settings: Settings)
 
             # Real execution without credentials fails loudly with typed detail.
             plan = (
-                await client.post("/compose", json={"query": DEMO_QUERY, "top_k": 3})
+                await client.post("/v1/compose", json={"query": DEMO_QUERY, "top_k": 3})
             ).json()
             no_creds = await client.post(
-                "/execute", json={"plan": plan, "dry_run": False, "inputs": {"content_base64": "aGVsbG8=", "recipient": "ops@example.com"}}
+                "/v1/execute", json={"plan": plan, "dry_run": False, "inputs": {"content_base64": "aGVsbG8=", "recipient": "ops@example.com"}}
             )
             assert no_creds.status_code == 422
             cred_error = no_creds.json()
@@ -208,7 +208,7 @@ async def test_api_rejects_invalid_bodies_and_typed_failures(settings: Settings)
             # Structurally invalid JSON Schema passes shape validation but fails executor checks.
             broken = json.loads(json.dumps(plan))
             broken["nodes"][0]["input_schema"] = {"type": "not-a-json-type"}
-            invalid_plan = await client.post("/execute", json={"plan": broken, "dry_run": True})
+            invalid_plan = await client.post("/v1/execute", json={"plan": broken, "dry_run": True})
             assert invalid_plan.status_code == 422
             assert invalid_plan.json()["error"] == "plan_validation_error"
             assert invalid_plan.json()["error_type"] == "PlanValidationError"
@@ -229,8 +229,8 @@ async def test_api_execute_real_missing_inputs_is_typed(settings: Settings) -> N
     transport = httpx.ASGITransport(app=app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://servio.test") as client:
-            plan = (await client.post("/compose", json={"query": DEMO_QUERY})).json()
-            response = await client.post("/execute", json={"plan": plan, "dry_run": False, "inputs": {}})
+            plan = (await client.post("/v1/compose", json={"query": DEMO_QUERY})).json()
+            response = await client.post("/v1/execute", json={"plan": plan, "dry_run": False, "inputs": {}})
             assert response.status_code == 422
             payload = response.json()
             assert payload["error"] == "execution_input_error"

@@ -3,7 +3,7 @@
 ## Command
 
 ```bash
-python benchmarks/run_composition_benchmark.py
+python benchmarks/runners/run_composition_benchmark.py
 ```
 
 ## Local deterministic run
@@ -15,7 +15,7 @@ python benchmarks/run_composition_benchmark.py
 - Result: valid 4-node / 4-edge plan; 4 successful dry-run traces; zero execution constraint violations
 - Measured wall time: 6789.277 ms for the latest recorded run
 
-Raw output is `benchmarks/p3_composition_baseline.json`. This is one local run and
+Raw output is [`benchmarks/results/p3_composition_baseline.json`](../../benchmarks/results/p3_composition_baseline.json). This is one local run and
 must not be interpreted as a stable latency estimate or comparative benchmark.
 
 The bundled service fixture does not contain a translation service. A separate

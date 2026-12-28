@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "servio.fullname" . }}-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "servio.labels" . | nindent 4 }}
+    app.kubernetes.io/component: config
+data:
+  SERVIO_ENVIRONMENT: {{ .Values.servio.env.SERVIO_ENVIRONMENT | quote }}
+  SERVIO_LOG_LEVEL: {{ .Values.servio.env.SERVIO_LOG_LEVEL | quote }}
+  SERVIO_SPECS_DIR: /app/specs
+  SERVIO_NLTK_DATA_DIR: /opt/servio/nltk_data
+  SERVIO_API_HOST: 0.0.0.0
+  SERVIO_API_PORT: {{ .Values.servio.service.httpPort | quote }}
+  SERVIO_MCP_HOST: 0.0.0.0
+  SERVIO_MCP_PORT: {{ .Values.servio.service.mcpPort | quote }}
+  SERVIO_MCP_TRANSPORT: streamable-http
+  SERVIO_MCP_PATH: /mcp
+  SERVIO_VECTOR_STORE_MODE: server
+  SERVIO_QDRANT_URL: http://{{ include "servio.fullname" . }}-qdrant:6333
+  SERVIO_REGISTRY_IDS: {{ .Values.servio.env.SERVIO_REGISTRY_IDS | quote }}
+  SERVIO_REGISTRY_URLS: {{ .Values.servio.env.SERVIO_REGISTRY_URLS | quote }}
+  SERVIO_LLM_PROVIDER: {{ .Values.servio.env.SERVIO_LLM_PROVIDER | quote }}
+  SERVIO_EMBEDDING_PROVIDER: {{ .Values.servio.env.SERVIO_EMBEDDING_PROVIDER | quote }}
+  SERVIO_ALLOW_DETERMINISTIC_FALLBACK: {{ .Values.servio.env.SERVIO_ALLOW_DETERMINISTIC_FALLBACK | quote }}
+  SERVIO_OLLAMA_BASE_URL: http://{{ include "servio.fullname" . }}-ollama:11434
+  SERVIO_OLLAMA_LLM_MODEL: {{ .Values.servio.env.SERVIO_OLLAMA_LLM_MODEL | quote }}
+  SERVIO_OLLAMA_EMBEDDING_MODEL: {{ .Values.servio.env.SERVIO_OLLAMA_EMBEDDING_MODEL | quote }}
+  SERVIO_API_VERSION: {{ .Values.servio.env.SERVIO_API_VERSION | quote }}
+  SERVIO_API_ALLOW_UNVERSIONED: {{ .Values.servio.env.SERVIO_API_ALLOW_UNVERSIONED | quote }}
+  SERVIO_RATE_LIMIT_ENABLED: {{ .Values.servio.env.SERVIO_RATE_LIMIT_ENABLED | quote }}
+  SERVIO_RATE_LIMIT_REQUESTS: {{ .Values.servio.env.SERVIO_RATE_LIMIT_REQUESTS | quote }}
+  SERVIO_RATE_LIMIT_WINDOW_SECONDS: {{ .Values.servio.env.SERVIO_RATE_LIMIT_WINDOW_SECONDS | quote }}

@@ -16,10 +16,10 @@ From the repository root, with Python 3.11+:
 ```bash
 python -m pip install -e ".[dev]"
 python -m pytest -o addopts='' -q
-python benchmarks/run_retrieval_benchmark.py
-python benchmarks/run_composition_benchmark.py
-python benchmarks/run_adaptive_routing_benchmark.py
-python benchmarks/run_ablation_benchmark.py
+python benchmarks/runners/run_retrieval_benchmark.py
+python benchmarks/runners/run_composition_benchmark.py
+python benchmarks/runners/run_adaptive_routing_benchmark.py
+python benchmarks/runners/run_ablation_benchmark.py
 ```
 
 All harnesses use local fixtures and deterministic/stubbed providers; no paid API is
@@ -34,26 +34,26 @@ plus the retrieval and ablation harnesses.
   A current internal-evaluation run of the checkout passed **126 tests**; rerun
   the suite against the exact archived commit before release.
 - E0/E1/E2 retrieval fixture: each reported Recall@3 `1.0`, MRR `0.9` on five queries.
-  Raw output: [`benchmarks/p2_retrieval_baseline.json`](./benchmarks/p2_retrieval_baseline.json).
+  Raw output: [`benchmarks/results/p2_retrieval_baseline.json`](../../benchmarks/results/p2_retrieval_baseline.json).
 - E3 composition: recorded local run produced a valid four-node/four-edge plan and
   four successful dry-run traces. It is a single measurement, not a latency claim.
   See [`BENCHMARK_SUMMARY_P3.md`](./BENCHMARK_SUMMARY_P3.md).
 - E4 fault injection: eight named scenarios passed in the recorded P4 run. See
   [`BENCHMARK_SUMMARY_P4.md`](./BENCHMARK_SUMMARY_P4.md) and
-  [`benchmarks/p4_fault_injection_results.json`](./benchmarks/p4_fault_injection_results.json).
+  [`benchmarks/results/p4_fault_injection_results.json`](../../benchmarks/results/p4_fault_injection_results.json).
 - E5 controlled regime shift: static primary-first averaged `30.464 ms` per shifted
   request; adaptive feedback averaged `12.689 ms`; adaptive with feedback disabled
   averaged `30.301 ms`. Each completed 10/10 requests; adaptive routing used one primary
   call after the shift versus ten for the controls. First recovery latency remained
   similar across policies. Raw output:
-  [`benchmarks/p5_adaptive_routing_results.json`](./benchmarks/p5_adaptive_routing_results.json).
+  [`benchmarks/results/p5_adaptive_routing_results.json`](../../benchmarks/results/p5_adaptive_routing_results.json).
 - P6 ablations: removing aspect reasoning changed Recall@1 from `0.8` to `0.6`, MRR
   from `0.9` to `0.8`, and hard-constraint violation rate from `0.0` to `0.2` on this
   small fixture. Removing the dense hash-vector score did not change its retrieval
   metrics. The compatibility counterfactual would accept two incompatible I/O pairs;
   provenance coverage on synthetic typed selection records changed from `1.0` to `0.0`.
   Results are recorded in
-  [`benchmarks/p6_ablation_results.json`](./benchmarks/p6_ablation_results.json).
+  [`benchmarks/results/p6_ablation_results.json`](../../benchmarks/results/p6_ablation_results.json).
 
 ## Runtime and limitations
 

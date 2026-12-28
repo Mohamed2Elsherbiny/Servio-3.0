@@ -1,0 +1,82 @@
+{{- if .Values.servio.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "servio.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "servio.labels" . | nindent 4 }}
+    app.kubernetes.io/component: orchestrator
+spec:
+  replicas: {{ .Values.servio.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "servio.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: orchestrator
+  template:
+    metadata:
+      labels:
+        {{- include "servio.labels" . | nindent 8 }}
+        app.kubernetes.io/component: orchestrator
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.global.imageRepository }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - name: http-api
+              containerPort: {{ .Values.servio.service.httpPort }}
+              protocol: TCP
+            - name: mcp
+              containerPort: {{ .Values.servio.service.mcpPort }}
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "servio.fullname" . }}-config
+          {{- if .Values.servio.secrets.authApiKey }}
+          env:
+            - name: SERVIO_AUTH_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "servio.fullname" . }}-secrets
+                  key: auth-api-key
+          {{- end }}
+          {{- if .Values.servio.secrets.authOauth2Token }}
+          env:
+            - name: SERVIO_AUTH_OAUTH2_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "servio.fullname" . }}-secrets
+                  key: auth-oauth2-token
+          {{- end }}
+          {{- if .Values.servio.secrets.authJwtToken }}
+          env:
+            - name: SERVIO_AUTH_JWT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "servio.fullname" . }}-secrets
+                  key: auth-jwt-token
+          {{- end }}
+          resources:
+            {{- toYaml .Values.servio.resources | nindent 12 }}
+          livenessProbe:
+            {{- toYaml .Values.servio.livenessProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.servio.readinessProbe | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

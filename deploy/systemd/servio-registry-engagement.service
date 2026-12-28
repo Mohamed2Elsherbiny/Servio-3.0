@@ -1,0 +1,37 @@
+[Unit]
+Description=Servio 3.0 Mock Registry - Engagement
+Documentation=https://github.com/mohamedibrahim27/Servio
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=servio
+Group=servio
+WorkingDirectory=/opt/servio
+EnvironmentFile=/etc/servio/env
+Environment=SERVIO_REGISTRY_ID=engagement
+Environment=SERVIO_REGISTRY_PORT=8102
+Environment=SERVIO_PUBLIC_URL=http://localhost:8102
+ExecStart=/usr/local/bin/servio-registry
+Restart=on-failure
+RestartSec=5
+
+# Security settings
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=32768
+
+[Install]
+WantedBy=multi-user.target

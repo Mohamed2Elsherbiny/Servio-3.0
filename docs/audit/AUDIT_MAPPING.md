@@ -2,7 +2,7 @@
 
 ## Baseline
 
-- Repository snapshot: `mohamedibrahim27/Servio`
+- Repository snapshot: `Mohamed2Elsherbiny/Servio-3.0`
 - Current implementation: Servio 2.x P0-P6 baseline
 - Baseline verification: `100 passed`
 - Foundation preserved: FastAPI, MCP, registry ingestion, deterministic retrieval,
@@ -60,7 +60,7 @@ of the same graph, not independent canonical backends.
 - Side-by-side trade-off explanations: `src/discovery/tradeoffs.py`
 - Configurable weighted/Pareto ranking remains behind the existing hard-valid set.
 - HTTP clarification/approval endpoints: `/intent/extract`, `/intent/approve`
-- Reproducible fixture harness: `benchmarks/run_discovery_benchmark.py`
+- Reproducible fixture harness: `benchmarks/runners/run_discovery_benchmark.py`
 
 ## Stage 03 composition boundary
 
@@ -87,13 +87,13 @@ of the same graph, not independent canonical backends.
   `src/api/main.py`
 - MCP graph composition and manifest export: `src/mcp/orchestrator_server.py`
 - Canonical plan/graph operations remain in `src/composition/canonical.py`.
-- Round-trip fixture: `benchmarks/p5_studio_roundtrip_fixture.json`
+- Round-trip fixture: `benchmarks/results/p5_studio_roundtrip_fixture.json`
 
 ## Stage 06 evaluation boundary
 
-- Reproducible runner: `benchmarks/run_stage06_benchmarks.py`
-- Consolidated output: `benchmarks/stage06_results.json`
+- Reproducible runner: `benchmarks/runners/run_stage06_benchmarks.py`
+- Consolidated output: `benchmarks/results/stage06_results.json`
 - Manuscript-ready evidence and limitations: `RESULTS.md`
-- Component ablations remain in `benchmarks/run_ablation_benchmark.py`.
+- Component ablations remain in `benchmarks/runners/run_ablation_benchmark.py`.
 - Governance, runtime, and Studio fixtures are process-local or mock-based and are
   explicitly excluded from production reliability claims.

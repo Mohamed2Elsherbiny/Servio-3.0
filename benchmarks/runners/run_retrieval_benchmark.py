@@ -86,7 +86,10 @@ def run() -> dict[str, object]:
         )
         e1 = sorted(
             DOCUMENTS,
-            key=lambda service_id: (-cosine(query_vector, document_vectors[service_id]), service_id),
+            key=lambda service_id: (
+                -cosine(query_vector, document_vectors[service_id]),
+                service_id,
+            ),
         )
         e2 = sorted(
             DOCUMENTS,
@@ -128,7 +131,7 @@ def run() -> dict[str, object]:
 
 def main() -> None:
     output = run()
-    target = Path(__file__).with_name("p2_retrieval_baseline.json")
+    target = Path(__file__).resolve().parents[1] / "results" / "p2_retrieval_baseline.json"
     target.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(output, indent=2))
 

@@ -152,6 +152,15 @@ class Settings(BaseSettings):
     api_host: str = Field(default="0.0.0.0", description="Bind host for the FastAPI HTTP server.")
     api_port: int = Field(default=8000, ge=1, le=65535, description="Bind port for the FastAPI HTTP server.")
 
+    # --- API versioning --------------------------------------------------------
+    api_version: str = Field(default="v1", description="API version prefix (e.g. v1).")
+    api_allow_unversioned: bool = Field(default=True, description="Allow unversioned paths with a deprecation redirect.")
+
+    # --- Rate limiting ---------------------------------------------------------
+    rate_limit_enabled: bool = Field(default=True, description="Enable rate limiting on REST API endpoints.")
+    rate_limit_requests: int = Field(default=100, ge=1, description="Maximum requests per window per client.")
+    rate_limit_window_seconds: int = Field(default=60, ge=1, description="Sliding window duration in seconds.")
+
     # --- MCP server ------------------------------------------------------------
     mcp_transport: Literal["stdio", "streamable-http"] = Field(default="stdio", description="MCP transport for the orchestrator server.")
     mcp_host: str = Field(default="127.0.0.1", description="Bind host for streamable-http MCP transport.")

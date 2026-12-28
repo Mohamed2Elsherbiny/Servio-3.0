@@ -1,0 +1,18 @@
+Servio 3.0 - Evidence-Governed Composition of MCP-Exposed Services
+
+To get started with Servio:
+
+1. Check the status of the deployment:
+   kubectl get pods -n {{ .Release.Namespace }}
+
+2. Access the API:
+   kubectl port-forward svc/{{ include "servio.fullname" . }} 8000:8000 -n {{ .Release.Namespace }}
+   curl http://localhost:8000/v1/health
+
+3. Access the MCP server:
+   kubectl port-forward svc/{{ include "servio.fullname" . }} 8300:8300 -n {{ .Release.Namespace }}
+
+4. View the API documentation:
+   Open http://localhost:8000/docs in your browser
+
+For more information, see https://github.com/mohamedibrahim27/Servio

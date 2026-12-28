@@ -178,7 +178,7 @@ async def run() -> dict[str, object]:
 
 def main() -> None:
     output = asyncio.run(run())
-    target = Path(__file__).with_name("p5_adaptive_routing_results.json")
+    target = Path(__file__).resolve().parents[1] / "results" / "p5_adaptive_routing_results.json"
     target.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(output, indent=2))
 

@@ -2,8 +2,15 @@ MIT License
 
 Scope: This license applies to original Servio software source code authored by
 Mohamed Ibrahim Abdelaziz. It does not grant rights to third-party material.
-Licensing for the manuscript and benchmark outputs is not established by this
-file and must be decided before public release.
+
+The manuscript (`paper/main.tex`, `paper/references.bib`, `paper/README.md`,
+`paper/RESEARCH_PAPER_PROMPT.md`) and benchmark output files
+(`benchmarks/results/*.json`, `docs/benchmarks/*.md`) are licensed separately
+under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0), https://creativecommons.org/licenses/by/4.0/, once officially
+licensed for public release. Until that decision is recorded in
+`paper/GATE_STATUS.md` (gate G5), the manuscript and benchmark outputs remain
+unlicensed and must not be redistributed.
 
 Copyright (c) 2026 Mohamed Ibrahim Abdelaziz
 

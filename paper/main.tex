@@ -6,7 +6,9 @@
 \usepackage{hyperref}
 \usepackage{geometry}
 \usepackage{url}
+\usepackage[htt]{hyphenat}
 \geometry{margin=1in}
+\emergencystretch=1.5em
 
 \title{Servio 3.0: Evidence-Governed Composition of MCP-Exposed Services}
 \author{
@@ -57,7 +59,7 @@ decisions, constructing a directed acyclic workflow over only compatible tools,
 weaving necessary edge adapters, and enforcing policy and human-approval gates
 during execution.
 
-The MCP protocol~\cite{mcp2024} supplies the interoperability boundary. OWL-S and
+The MCP protocol~\cite{mcp2025} supplies the interoperability boundary. OWL-S and
 SAWSDL~\cite{owls2004,sawsdl2007} show why semantic descriptions remain useful,
 while ToolLLM and API-Bank~\cite{toolllm2024,apibank2023} establish retrieval and
 tool-call benchmarks that are useful for evaluating planning but do not exercise
@@ -90,13 +92,23 @@ pre-registration are complete.
 
 \section{Related Work}
 
-\paragraph{Semantic web service discovery.}
+\paragraph{Semantic web service discovery and composition.}
 The semantic annotation of web services originates with \emph{OWL-S}~\cite{owls2004},
 which represented process and grounding models for services described in OWL,
 and in \emph{SAWSDL}~\cite{sawsdl2007}, which embedded semantic references in
-WSDL and XML Schema. REST-oriented composition work~\cite{pautasso2009,pautasso2008}
-extended service composition to JSON and HTTP, but still relied on ontology or
-contract annotation as the central representation.
+WSDL and XML Schema; the earlier DAML-S work framed semantic web services around
+capability discovery and composition~\cite{mcilraith2001}. Semantic matchmaking
+compared service capabilities through ontology subsumption~\cite{paolucci2002},
+and the Web Service Modeling Ontology (\emph{WSMO}) provided a competing
+conceptual framework for semantic web services~\cite{wsmo2005}. Surveys of
+automated web service composition catalogued planning, semantic, and
+workflow-based composition methods~\cite{rao2005}, and a decade overview
+reviewed composition approaches spanning orchestration, choreography, and
+quality-of-service optimisation~\cite{sheng2014}; BPEL standardized process
+orchestration for web services~\cite{bpel2007}. REST-oriented
+composition work~\cite{pautasso2009,pautasso2008} extended service composition
+to JSON and HTTP, but still relied on ontology or contract annotation as the
+central representation.
 
 The semantic-web line establishes that service interfaces are not sufficient
 unless operational context is machine-readable. Servio preserves this insight
@@ -104,35 +116,90 @@ but does not require a shared global ontology: cross-cutting constraints are
 encoded in XSD-validated XML, evaluated against registered evidence, and
 propagated into composition and execution decisions.
 
-\paragraph{LLM tool use and API retrieval.}
-\emph{ToolBench}~\cite{toolllm2024} and \emph{ToolLLM}~\cite{toolllm2024}
-introduced a large-scale corpus of real-world APIs and multi-step tool-use
+\paragraph{LLM tool use and tool retrieval.}
+\emph{ToolLLM} and its accompanying \emph{ToolBench} corpus~\cite{toolllm2024}
+introduced a large-scale collection of real-world APIs and multi-step tool-use
 trajectories.
 \emph{API-Bank}~\cite{apibank2023} provided 73 tools and 314 annotated dialogues
 for evaluating planning, retrieval, and API calls.
 \emph{Gorilla}~\cite{gorilla2024} fine-tuned an LLM to retrieve and invoke
-real-world APIs from TorchHub, TensorFlow Hub, and HuggingFace.
+real-world APIs from TorchHub, TensorFlow Hub, and HuggingFace. Broader surveys
+frame tool learning as retrieval, planning, and invocation over foundation
+models~\cite{toollearning2024}, and \emph{RestGPT} explored online planning
+against real RESTful APIs~\cite{restgpt2023}.
+
+Tool retrieval has also become a distinct retrieval problem as tool sets grow:
+\emph{ToolRerank} adds hierarchy-aware reranking~\cite{toolrerank2024},
+\emph{Re-Invoke} rewrites tool invocations for zero-shot retrieval~\cite{reinvoke2024},
+and \emph{ToolRet} benchmarks heterogeneous tool retrieval~\cite{toolret2025}.
+Evaluation has expanded from tool-call accuracy toward stateful and multi-turn
+interaction: \emph{BFCL} evaluates function calling and agentic tool
+use~\cite{bfcl2025}, $\tau$-bench couples tool calls with a simulated user and
+domain rules~\cite{taubench2024}, \emph{ToolSandbox} adds stateful conversational
+execution~\cite{toolsandbox2025}, \emph{StableToolBench} stabilizes large-scale
+ToolBench evaluation with virtual API servers~\cite{stabletoolbench2024}, and
+\emph{TaskBench} evaluates task decomposition, tool selection, and parameter
+prediction~\cite{taskbench2024}.
+
 These systems establish tool selection and tool-call success as useful benchmark
-tasks, but they primarily improve or evaluate model behaviour.
+tasks, but they primarily improve or evaluate model behaviour. Even benchmarks
+with stateful environments or user simulations score agent behaviour against task
+goals; $\tau$-bench includes domain-specific policy text, but none of these
+benchmarks validates XSD aspect constraints, deterministic compatibility matrices,
+aspect adapter synthesis, or code-enforced human-approval gates.
 
 Servio's research position is narrower and complementary: tool-use models remain
 replaceable components, whereas candidate eligibility and plan validity are
 deterministic conditions. Retrieval combines dense, lexical, and aspect evidence;
 it rejects conflicting or hard-ineligible candidates; and it exposes the decision
-evidence to the composition engine. ToolBench and API-Bank do not test XSD aspect
-constraints, compliance filtering, governance gates, or adapter synthesis, so
+evidence to the composition engine. ToolBench, API-Bank, and the newer tool-use
+benchmarks do not test XSD-validated aspect admissibility, aspect-compatibility
+filtering, plan-level approval and prohibition gates, or adapter synthesis, so
 their evaluation is partial evidence for these distinguishing contributions.
 
-\paragraph{Workflow composition and orchestration.}
+\paragraph{MCP, agent interoperability, and MCP benchmarks.}
+The \emph{Model Context Protocol}~\cite{mcp2025} standardizes discovery and
+invocation of tools and resources for LLM applications. A systematic survey of
+MCP covers its lifecycle and security threats~\cite{mcp_survey2026}, while a
+comparative survey relates MCP to ACP, A2A, and ANP~\cite{mcp_interop2025};
+the Agent2Agent (A2A) protocol specifies interoperability between opaque agentic
+applications~\cite{a2a2025}. Security and governance analyses observe that MCP
+deployments face content-injection, supply-chain, and over-stepping risks that
+existing governance frameworks do not cover in detail~\cite{mcp_security2025},
+and that current agent interoperability protocols do not express several
+governance requirements, including deliberation, dissent preservation, human
+escalation, and audit/replay~\cite{mcp_governance2026}.
+
+MCP-specific benchmarks have begun to evaluate agents on MCP servers:
+\emph{MCP-Universe} spans six domains and eleven real MCP servers~\cite{mcp_universe2025};
+\emph{MCP-Bench} uses 28 live MCP servers and 250 tools for multi-step
+tasks~\cite{mcp_bench2026}; \emph{MCPEval} automates task generation and
+evaluation across domains~\cite{mcpeval2025}; and \emph{MCP-AgentBench}
+evaluates language agents with MCP-mediated tools~\cite{mcp_agentbench2026}.
+These benchmarks measure task success, planning, and tool-use behaviour, but
+they do not test XSD-validated aspect admissibility, hard-constraint rejection,
+aspect adapter weaving, or plan-level human-approval and prohibition gates.
+Protocol-level governance analyses identify expressiveness gaps rather than
+implement plan-execution gates. Servio is complementary: it keeps MCP as the
+discovery and invocation boundary and adds deterministic evidence, composition,
+and governance checks around it.
+
+\paragraph{Workflow orchestration, agent frameworks, and routing.}
 DAG engines such as \emph{Apache Airflow}~\cite{airflow2015} and
 \emph{Prefect}~\cite{prefect2018} provide scheduling and retry semantics, but
 their graph definitions are normally authored explicitly. LLM agent frameworks
 including \emph{LangChain}~\cite{langchain2022} and
 \emph{LlamaIndex}~\cite{llamaindex2022} discover and sequence tools dynamically,
 but typically represent constraint and governance decisions in prompts or
-application code. The \emph{Model Context Protocol}~\cite{mcp2024} standardises
-tool discovery and invocation across agents and is adopted by Servio as the
-execution boundary.
+application code. \emph{ReAct} established interleaved reasoning and acting
+loops~\cite{react2023}, and \emph{AutoGen} organized multi-agent applications as
+conversable agents~\cite{autogen2023}; surveys document the resulting design
+space and open challenges for LLM-based autonomous and multi-agent
+systems~\cite{wang_agents_survey2024,multiagent_survey2024}. Model-routing work
+such as \emph{RouteLLM} and \emph{FrugalGPT} adapts model selection or cascades
+to cost and quality~\cite{routellm2025,frugalgpt2024}; in contrast, Servio's
+adaptive routing only orders safe fallback services under process-local feedback
+and never weakens hard constraints.
 
 The gap Servio addresses is not another general agent loop. It is the missing
 bridge between MCP tool discovery and verified workflow execution:
@@ -142,10 +209,58 @@ records survive graph construction; and (d) policy and human-approval decisions
 remain executable plan conditions. The composition engine also records infeasible
 candidate combinations rather than silently selecting a lower-ranked fallback.
 
-\textbf{Note on citations:} The \texttt{software} entries (LangChain, LlamaIndex,
-Prefect, FastAPI, lxml, httpx, Pydantic) cite GitHub repositories or project
-websites rather than peer-reviewed papers; check whether the target venue accepts
-this form before submission.
+\paragraph{Aspect-oriented separation of cross-cutting concerns.}
+Aspect-oriented programming introduced explicit abstractions for cross-cutting
+concerns and mechanisms to weave aspect behaviour into a base
+program~\cite{kiczales1997,kiczales2001}. Servio borrows the weaving metaphor but
+not language-level join-point semantics: its aspects are XSD-validated
+operational metadata on service contracts, conflicts are evaluated pairwise, and
+synthesized adapters or node-scoped guards are attached to DAG edges and nodes
+before execution.
+
+\paragraph{Retrieval and ranking foundations.}
+Lexical retrieval is grounded in probabilistic relevance models such as
+BM25~\cite{robertson2009}, while dense retrieval maps queries and passages into a
+shared embedding space~\cite{karpukhin2020} and sentence-embedding models such as
+Sentence-BERT provide compact semantic representations~\cite{reimers2019}.
+Sparse expansion models such as SPLADE learn term-weight expansion for first-stage
+ranking~\cite{formal2021}; reciprocal rank fusion combines ranked lists without
+score calibration~\cite{cormack2009}; and BEIR evaluates zero-shot retrieval
+generalization across heterogeneous datasets~\cite{thakur2021}. Servio's scorer
+in Eq.~\ref{eq:score} is a fixed weighted fusion of dense, WordNet, and aspect
+signals: it is not a learned reranker, does not apply reciprocal-rank fusion, and
+its deterministic hashing fallback is lexical and morphological rather than a
+trained semantic encoder. This is why the internal hashing-provider results cannot
+be read as evidence of semantic embedding lift.
+
+\paragraph{Governance, policy, and provenance.}
+Risk-management and regulatory frameworks such as the NIST AI RMF and its
+generative-AI profile~\cite{nist_ai_rmf2023,nist_genai2024}, the EU AI
+Act~\cite{eu_ai_act2024}, and the OWASP Top 10 for LLM
+applications~\cite{owasp_llm2025} articulate governance, risk, and security
+expectations, but they do not prescribe how a service-composition plan should
+enforce tool-level prohibitions or approval gates. Policy languages and engines
+provide mechanisms for expressing and evaluating such rules: XACML defines a
+standard access-control architecture~\cite{xacml2013}, OPA evaluates policies over
+structured inputs~\cite{opa2015}, Cedar provides an analyzable authorization
+language~\cite{cedar2024}, and policy-as-code work studies security policies as
+code artifacts~\cite{policyascode2025}. Provenance standards such as W3C PROV
+model entities, activities, and agents for auditable traces~\cite{provo2013},
+while model cards and datasheets document models and datasets for
+transparency~\cite{model_cards2019,datasheets2021}.
+
+Servio's governance gates are deterministic plan-level checks evaluated by
+\texttt{validate\_execution\_policy}, not a certification of compliance with these
+frameworks and not a general-purpose policy language. They are closest in spirit
+to policy-as-code and provenance practice: the policy decision and execution trace
+are attached to every affected plan node. External governance frameworks motivate
+the need for auditable gate decisions; they are not claimed to be implemented.
+
+\textbf{Note on citations:} Software and standards entries (Apache Airflow,
+Prefect, LangChain, LlamaIndex, FastAPI, lxml, httpx, Pydantic, OPA, MCP and A2A
+specifications, and W3C/OASIS/NIST/EU documents) cite repositories, project
+documentation, or standards rather than peer-reviewed papers; check whether the
+target venue accepts this form before submission.
 
 \section{System Design}
 
@@ -236,6 +351,9 @@ Hard conflicts propagate to the composition engine as \texttt{AspectConflictErro
 and block DAG construction.
 Adapter-required mismatches trigger aspect-adapter synthesis in
 \texttt{AspectWeaver} (\S\ref{sec:composition}).
+The \emph{weaving} terminology is borrowed from aspect-oriented
+programming~\cite{kiczales1997,kiczales2001}, but Servio's aspects are
+XSD-validated service-contract metadata rather than language-level join points.
 The XSD schema is loaded with an \texttt{lru\_cache}-protected, mutex-serialised
 compile step~\cite{xsd2004} to prevent duplicate concurrent compilations during parallel registry
 loads (\texttt{src/retrieval/aspect\_parser.py}, \texttt{\_compile\_schema}).
@@ -323,7 +441,9 @@ raises \texttt{HumanApprovalRequiredError} unless a matching entry exists in the
 or an explicit approval mapping is supplied at the call site.
 Rejections by governance gates are logged to the execution trace with a
 \texttt{policy\_decision} field on each node trace, providing a complete
-governance provenance record for the plan run.
+governance provenance record for the plan run. These decision records follow the
+entity--activity--agent provenance spirit of W3C PROV~\cite{provo2013}; they are
+not a full PROV-O serialisation.
 
 \section{Evaluation}
 
@@ -434,8 +554,12 @@ terms and repository licensing were not confirmed. Neither corpus directly exerc
 XSD aspect validation, governance gates, or aspect-woven composition. Accordingly,
 retrieval and planning results from those sources, if independently cleared and
 executed later, would provide only partial evidence for Servio's distinguishing
-contributions. No result in this evaluation is presented as an external benchmark
-comparison.
+contributions. Later MCP benchmarks such as MCP-Universe, MCP-Bench, MCPEval, and
+MCP-AgentBench~\cite{mcp_universe2025,mcp_bench2026,mcpeval2025,mcp_agentbench2026}
+are likewise not used here: no external dataset has passed the repository's
+licensing and protocol gates, and these benchmarks do not test XSD aspect
+constraints, governance gates, or aspect-woven composition. No result in this
+evaluation is presented as an external benchmark comparison.
 
 \section{Limitations and Threats to Validity}
 

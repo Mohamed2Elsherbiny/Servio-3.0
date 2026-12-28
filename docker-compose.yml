@@ -15,7 +15,7 @@ x-servio-app: &servio-app
   build:
     context: .
     dockerfile: Dockerfile
-  image: servio:2.0.0
+  image: servio:3.0.0
 
 services:
   qdrant:
@@ -26,12 +26,34 @@ services:
       - "127.0.0.1:6334:6334"
     volumes:
       - qdrant_storage:/qdrant/storage
+      - ./backups:/backups
+    environment:
+      - QDRANT__STORAGE__PATH=/qdrant/storage
+      - QDRANT__STORAGE__TENANT_ID=default
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333'"]
       interval: 5s
       timeout: 3s
       retries: 20
       start_period: 5s
+
+  # Periodic Qdrant backup service (runs once per day)
+  qdrant-backup:
+    image: python:3.12-slim
+    restart: unless-stopped
+    volumes:
+      - ./backups:/backups
+      - ./benchmarks/qdrant_backup.py:/opt/qdrant_backup.py:ro
+    environment:
+      - SERVIO_QDRANT_URL=http://qdrant:6333
+      - QDRANT_BACKUP_DIR=/backups/qdrant
+    command: >
+      sh -c "pip install httpx --quiet &&
+             python /opt/qdrant_backup.py --mode backup --url http://qdrant:6333 --out /backups/qdrant/$(date -u +%Y-%m-%dT%H:%M:%SZ) &&
+             sleep 86400"
+    depends_on:
+      qdrant:
+        condition: service_healthy
 
   registry-finance:
     <<: *servio-app
@@ -122,6 +144,22 @@ services:
       retries: 12
       start_period: 10s
 
+  # Optional TLS/auth ingress for production deployments
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:443:443"
+      - "127.0.0.1:80:80"
+    volumes:
+      - ./docker/nginx/servio.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/tls:ro
+    environment:
+      - SERVIO_TLS_ENABLED=true
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+
   # Optional local LLM + embedding runtime. Not required: deterministic fallback works alone.
   ollama:
     image: ollama/ollama:latest
@@ -141,3 +179,4 @@ services:
 volumes:
   qdrant_storage:
   ollama_models:
+  certs:

@@ -106,15 +106,21 @@ SERVIO_LLM_PROVIDER=deterministic SERVIO_EMBEDDING_PROVIDER=hashing docker compo
 ## Publication status
 
 Servio is being prepared as a preprint and software artifact. The preparation
-repository is not publicly available; no preprint or DOI has been released. The
-intended archival version is `v3.0.0`, to be created only after benchmark, license,
-and artifact checks are complete. This is a named-author preparation repository, not
-an anonymous-review snapshot.
+repository is configured at `https://github.com/Mohamed2Elsherbiny/Servio-3.0`
+(locally configured; not yet pushed). Release tag `v3.0.0` has been created
+locally (not pushed). Release rights and public-release timing have not been
+approved. No DOI or Zenodo archive is claimed. This is a named-author
+preparation repository, not an anonymous-review snapshot.
 
 Original software source code is licensed under MIT. Bundled benchmark fixtures are
 synthetic and must not be presented as results on an external benchmark. The manuscript
-and benchmark-output licenses have not been selected, and the external benchmark
-evaluation remains pending.
+and benchmark-output licenses have not been selected, and external evaluation remains
+pending on open-source official benchmarks (kept private for now). Related research
+references and verified open-source projects are mapped in
+[`docs/research/RELATED_WORK.md`](./docs/research/RELATED_WORK.md). The manuscript is
+now ready for final review. The current focus has shifted from manuscript drafting to
+**research coding and implementation**; see `docs/research/NEXT_STEPS.md` for the
+active implementation checklist.
 
 ## Citation
 
@@ -443,8 +449,8 @@ make reproduce
 ```
 
 `make reproduce` runs dependency and compilation checks, pytest, and
-`benchmarks/run_stage06_benchmarks.py`. The benchmark runner regenerates JSON result
-files in `benchmarks/`; its timing values vary by run. These commands use local
+`benchmarks/runners/run_stage06_benchmarks.py`. The benchmark runner regenerates JSON result
+files in `benchmarks/results/`; its timing values vary by run. These commands use local
 fixtures and deterministic/stubbed providers. Exact environment notes, results, and
 limitations are summarized in [`BENCHMARK_SUMMARY.md`](./docs/benchmarks/BENCHMARK_SUMMARY.md).
 GitHub Actions runs tests and the CPU-only retrieval/ablation harnesses.
@@ -461,7 +467,7 @@ not yet complete.
 ```
  docs/audit/                 # repository audit reports and component mapping
  docs/benchmarks/            # benchmark summaries and reproduction guidance
- docs/research/              # research, patent, and next-step planning
+ docs/research/              # research, related-work, patent, and next-step planning
  paper/                      # manuscript source and research-writing prompt
  benchmarks/                 # raw results and benchmark runners
  docker-compose.yml          # qdrant, 2 mock registries, orchestrator (API+MCP), optional ollama
