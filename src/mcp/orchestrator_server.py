@@ -177,7 +177,7 @@ def create_server(*, runtime: OrchestratorAgent | None = None) -> MCPServer:
             "execute_composition (dry_run=true for deterministic mock traces) to validate the "
             "plan end to end. run_workflow performs all three steps in one call."
         ),
-        version="3.0.0",
+        version="3.0.1",
     )
 
     @server.tool(

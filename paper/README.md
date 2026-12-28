@@ -10,9 +10,8 @@ the current repository results use synthetic fixtures and local mock transports.
 
 The source identifies the author as provided by the project owner. Review any
 venue-specific requirements for acknowledgments, author identifiers, and metadata
-before submission. The paper's publication license has not been selected; the
-repository's MIT license is for the original software code and does not settle
-manuscript or dataset licensing.
+before submission. The entire repository, including this manuscript and bundled
+benchmark outputs, is licensed under the repository's MIT license (`../LICENSE`).
 
 Compile locally with a TeX Live installation:
 

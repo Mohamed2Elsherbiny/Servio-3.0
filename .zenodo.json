@@ -1,6 +1,6 @@
 {
   "title": "Servio 3.0 - Evidence-Governed Composition of MCP-Exposed Services",
-  "description": "Servio turns a natural-language capability request into a verified, executable service workflow discovered dynamically across disjoint, MCP-exposed registries. It combines four evidence-governed capability layers: (1) MCP-based multi-agent orchestration, (2) hybrid semantic + XML aspect-oriented retrieval with Score(q,s) = alpha*S_vector + beta*S_wordnet + beta*S_bm25 + gamma*S_aspect, (3) aspect-aware service composition with XSD-validated aspects and woven adapters, and (4) execution governance with policy-prohibited and human-approval gates with provenance tracing.",
+  "description": "Servio discovers and composes MCP-exposed services into executable workflows using hybrid retrieval, XSD-validated aspects, provenance, and policy-governed execution.",
   "creators": [
     {
       "name": "Abdelaziz, Mohamed Ibrahim",
@@ -8,11 +8,10 @@
       "orcid": "0009-0008-9652-2159"
     }
   ],
-  "license": "MIT",
+  "license": "mit",
   "access_right": "open",
-  "publication_date": "2026-12-27",
   "upload_type": "software",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "keywords": [
     "multi-agent",
     "service discovery",
@@ -29,7 +28,7 @@
     {
       "scheme": "url",
       "identifier": "https://github.com/Mohamed2Elsherbiny/Servio-3.0",
-      "relation": "isHostedAt"
+      "relation": "isSupplementTo"
     }
   ]
 }

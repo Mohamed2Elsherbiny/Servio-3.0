@@ -162,6 +162,11 @@ the maintainer after:
 3. The manuscript (`paper/main.tex`) is finalized and reviewed.
 4. A Git tag is created (e.g., `v3.0.1`).
 5. Release notes are drafted summarizing changes.
+6. Publish the GitHub release and confirm Zenodo processes it. If Zenodo marks the
+   release as failed, inspect the release's **Errors** panel and correct metadata
+   before publishing a new version. `.zenodo.json` license values must use Zenodo's
+   lowercase SPDX identifier (for example, `mit`).
+7. Add the minted Zenodo DOI to `CITATION.cff` and update the publication status.
 
 ### Version Branches
 
@@ -171,12 +176,8 @@ the maintainer after:
 
 ## License
 
-Servio 3.0 software is licensed under the [MIT License](LICENSE).
-
-The manuscript (`paper/`) and benchmark outputs (`benchmarks/results/`,
-`docs/benchmarks/`) do not yet have a selected license. See
-`docs/research/NEXT_STEPS.md` and `paper/GATE_STATUS.md` for the license
-selection gate (G5).
+The entire repository, including the manuscript (`paper/`) and benchmark outputs
+(`benchmarks/results/`, `docs/benchmarks/`), is licensed under the [MIT License](LICENSE).
 
 ## Questions
 

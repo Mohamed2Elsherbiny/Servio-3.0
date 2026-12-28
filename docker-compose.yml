@@ -15,7 +15,7 @@ x-servio-app: &servio-app
   build:
     context: .
     dockerfile: Dockerfile
-  image: servio:3.0.0
+  image: servio:3.0.1
 
 services:
   qdrant:

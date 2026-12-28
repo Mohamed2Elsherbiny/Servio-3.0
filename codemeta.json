@@ -2,7 +2,7 @@
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   "name": "Servio 3.0 - Evidence-Governed Composition of MCP-Exposed Services",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Evidence-governed discovery and composition of MCP-exposed services using hybrid retrieval, XSD-validated aspects, provenance, and DAG execution.",
   "keywords": ["multi-agent", "service discovery", "composition", "MCP", "hybrid retrieval", "WordNet", "aspect-oriented"],
   "author": {

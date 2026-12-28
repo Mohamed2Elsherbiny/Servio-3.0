@@ -76,7 +76,7 @@ class Settings(BaseSettings):
 
     # --- Application ---------------------------------------------------------
     app_name: str = Field(default="Servio", description="Application / MCP server name.")
-    app_version: str = Field(default="3.0.0", description="Servio version.")
+    app_version: str = Field(default="3.0.1", description="Servio version.")
     environment: str = Field(default="development", description="Deployment environment label.")
     log_level: str = Field(default="INFO", description="Python logging level.")
     specs_dir: Path = Field(

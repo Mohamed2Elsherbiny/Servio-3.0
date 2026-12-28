@@ -2,8 +2,8 @@ apiVersion: v2
 name: servio
 description: Servio 3.0 - Evidence-Governed Composition of MCP-Exposed Services
 type: application
-version: 3.0.0
-appVersion: "3.0.0"
+version: 3.0.1
+appVersion: "3.0.1"
 keywords:
   - servio
   - mcp

@@ -58,7 +58,7 @@ async def test_api_health_discover_compose_execute_roundtrip(settings: Settings)
             body = health.json()
             assert body["status"] == "ok"
             assert body["app"] == "Servio"
-            assert body["version"] == "3.0.0"
+            assert body["version"] == "3.0.1"
             assert body["services_indexed"] == 8
             assert [r["registry_id"] for r in body["registries"]] == ["finance", "engagement"]
             assert body["llm"]["name"] == "deterministic"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "servio"
-version = "3.0.0"
+version = "3.0.1"
 description = "Servio 3.0 - User-guided service intelligence and orchestration framework."
 readme = "README.md"
 requires-python = ">=3.11"

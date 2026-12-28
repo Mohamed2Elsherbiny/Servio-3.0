@@ -49,11 +49,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Software source code: MIT License
 - Manuscript (`paper/`) and benchmark outputs (`benchmarks/results/`, `docs/benchmarks/`): CC BY 4.0 (pending public release)
 
-## [Unreleased]
+## [3.0.1] — 2026-12-28
 
-### Planning
-- Add API versioning (`/v1/` path prefix)
-- Add rate limiting to REST API endpoints
-- Add dependency vulnerability scanning to CI
-- Add linting (ruff + mypy) to CI
-- Add Kubernetes manifests / Helm chart
+### Changed
+- Standardize the repository license as MIT, including the manuscript and benchmarks.
+- Modernize imports and Pydantic model resolution across the application.
+
+### Fixed
+- Correct Qdrant URL initialization order and lint/type-check issues.
+- Use Zenodo's `mit` license identifier and valid `isSupplementTo` relation in release metadata.
+
+### Documentation
+- Clarify the GitHub release and pending Zenodo archive status.

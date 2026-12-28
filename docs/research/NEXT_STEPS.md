@@ -198,6 +198,6 @@ Servio's potential patentable novelty centers on:
 
 - [x] **P0-1: Add `SECURITY.md`** — Vulnerability disclosure process, supported versions, scope, disclosure timeline created at `SECURITY.md`
 - [x] **P0-2: Add `CONTRIBUTING.md`** — Getting started, development workflow, coding standards, testing, PR checklist created at `CONTRIBUTING.md`
-- [x] **P0-3: Manuscript + benchmark output licenses** — Documented as TBD pending author decision under G5; `LICENSE` scopes MIT to software only
+- [x] **P0-3: Manuscript + benchmark output licenses** — Resolved under MIT for the entire repository; see `LICENSE`
 - [x] **P0-4: Docker/Python version mismatch** — Aligned `Dockerfile` (`python:3.14-slim`) with lockfile (Python 3.14.4); updated `requirements-lock.txt` version note
 - [x] **P0-5: Code coverage in CI** — Added `coverage>=7.0` and `pytest-cov>=5.0` to dev dependencies; added `--cov=servio --cov-fail-under=80` to CI test step (threshold: 80%); coverage verified at 82.51% locally

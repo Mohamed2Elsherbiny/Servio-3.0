@@ -8,11 +8,10 @@ authors:
     affiliation: Independent Researcher
     email: melsherbiny0924@gmail.com
     orcid: "https://orcid.org/0009-0008-9652-2159"
-version: "3.0.0"
+version: "3.0.1"
 license: MIT
 description: "Evidence-governed discovery and composition of MCP-exposed services using hybrid retrieval, XSD-validated aspects, provenance, and DAG execution."
 readme: "README.md"
 keywords: ["multi-agent", "service discovery", "composition", "MCP", "hybrid retrieval", "WordNet", "aspect-oriented"]
 repository: "https://github.com/Mohamed2Elsherbiny/Servio-3.0"
 url: "https://github.com/Mohamed2Elsherbiny/Servio-3.0"
-doi: ""

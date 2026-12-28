@@ -1,7 +1,7 @@
 # Manuscript Workflow Gate Status
 
-Status date: 2026-12-27
-Source revision: `7a33b2e`
+Status date: 2026-12-28
+Source revision: `v3.0.1` release preparation based on `main`
 Publication tag: `v3.0.0` (pushed to `https://github.com/Mohamed2Elsherbiny/Servio-3.0`)
 Publication remote: `https://github.com/Mohamed2Elsherbiny/Servio-3.0` (pushed)
 
@@ -12,15 +12,15 @@ Publication remote: `https://github.com/Mohamed2Elsherbiny/Servio-3.0` (pushed)
 | G2: External protocol frozen | Blocked | G1 has passed, but external evaluation has not been run; no confirmatory test set access yet. |
 | G3: External evaluation complete (optional track) | Blocked | G2 has not passed and no external evaluation was run. |
 | G4: Manuscript claims finalized | In progress | Internal evidence has been reconciled and limitations are written. Final bibliographic cross-check and venue-neutral PDF build remain before completion. |
-| G5: Public archive | Complete | Repository publicly released under MIT license on GitHub (tag `v3.0.0`). `.zenodo.json` prepared locally with `license: MIT`. Zenodo deposit pending successful sync from GitHub release; insert minted archive URL and DOI once available. |
+| G5: Public archive | In progress | GitHub release `v3.0.0` is public, but its Zenodo auto-archive failed. The tagged `.zenodo.json` used `license: MIT`; Zenodo expects the lowercase SPDX identifier `mit`. Corrective release `v3.0.1` corrects the license and relation metadata and its Zenodo archive is pending. No Zenodo DOI exists yet. |
 | G6: Venue submission | Not applicable yet | No target venue or venue template has been selected. |
 | G7: Artifact evaluation | Not applicable yet | No public archive or applicable venue artifact-evaluation process has been selected. |
 
 ## G5 next actions
 
-1. Confirm Zenodo successfully archives the GitHub release and mints a DOI (check Zenodo dashboard → Uploads).
-2. If auto-sync fails, manually import the release via Zenodo's GitHub upload using `.zenodo.json` metadata (`license: MIT`).
-3. Once the Zenodo DOI exists, insert the archive URL and DOI into `CITATION.cff` and this table.
+1. Inspect the failed `v3.0.0` release's **Errors** panel in Zenodo; the error may be blank.
+2. Confirm Zenodo completes the archive for GitHub release `v3.0.1`.
+3. Once the Zenodo DOI exists, add it to `CITATION.cff` and this table.
 
 ## G6 next actions
 
@@ -63,7 +63,7 @@ The following P0 issues were identified and mitigated on 2026-12-27:
 |---|-------|------|------------|--------|
 | P0-1 | Missing `SECURITY.md` | Security | Created `SECURITY.md` with vulnerability disclosure process, supported versions, scope, and disclosure timeline | ✅ Complete |
 | P0-2 | Missing `CONTRIBUTING.md` | Community | Created `CONTRIBUTING.md` with getting started, development workflow, coding standards, testing, and PR checklist | ✅ Complete |
-| P0-3 | Manuscript + benchmark output licenses undecided | Licensing | Resolved on 2026-12-27: software source code = MIT (`LICENSE`, `pyproject.toml`); manuscript (`paper/`) and benchmark outputs (`benchmarks/results/`, `docs/benchmarks/`) = CC BY 4.0 once officially licensed for public release. `LICENSE` documents both licenses. | ✅ Complete |
+| P0-3 | Manuscript + benchmark output licenses undecided | Licensing | Resolved on 2026-12-27: the entire repository, including software, manuscript, and benchmark outputs, is licensed under MIT (`LICENSE`). | ✅ Complete |
 | P0-4 | Docker/Python version mismatch | Infrastructure | Aligned `Dockerfile` (`python:3.14-slim`) with lockfile (Python 3.14.4). Updated `requirements-lock.txt` version note. | ✅ Complete |
 | P0-5 | No code coverage in CI | Testing | Added `coverage>=7.0` and `pytest-cov>=5.0` to dev dependencies. Added `--cov=servio --cov-fail-under=80` to CI test step. Coverage threshold: 80%. | ✅ Complete |
 

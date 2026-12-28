@@ -23,7 +23,7 @@ spec:
     spec:
       containers:
         - name: servio-registry
-          image: ghcr.io/Mohamed2Elsherbiny/servio-3.0:3.0.0
+          image: ghcr.io/Mohamed2Elsherbiny/servio-3.0:3.0.1
           command: ["servio-registry"]
           ports:
             - containerPort: 8101
@@ -103,7 +103,7 @@ spec:
     spec:
       containers:
         - name: servio-registry
-          image: ghcr.io/Mohamed2Elsherbiny/servio-3.0:3.0.0
+          image: ghcr.io/Mohamed2Elsherbiny/servio-3.0:3.0.1
           command: ["servio-registry"]
           ports:
             - containerPort: 8102

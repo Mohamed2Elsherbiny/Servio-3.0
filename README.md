@@ -105,27 +105,24 @@ SERVIO_LLM_PROVIDER=deterministic SERVIO_EMBEDDING_PROVIDER=hashing docker compo
 
 ## Publication status
 
-Servio is being prepared as a preprint and software artifact. The preparation
-repository is configured at `https://github.com/Mohamed2Elsherbiny/Servio-3.0`
-(locally configured; not yet pushed). Release tag `v3.0.0` has been created
-locally (not pushed). Release rights and public-release timing have not been
-approved. No DOI or Zenodo archive is claimed. This is a named-author
-preparation repository, not an anonymous-review snapshot.
+The repository is public at
+`https://github.com/Mohamed2Elsherbiny/Servio-3.0`; GitHub release `v3.0.0` is
+published. Its Zenodo auto-archive failed, and no Zenodo record or DOI is available
+yet. Corrective release `v3.0.1` uses Zenodo's lowercase `mit` license identifier
+and a valid `isSupplementTo` relation in `.zenodo.json`; its Zenodo archive is
+pending.
 
-Original software source code is licensed under MIT. Bundled benchmark fixtures are
-synthetic and must not be presented as results on an external benchmark. The manuscript
-and benchmark-output licenses have not been selected, and external evaluation remains
-pending on open-source official benchmarks (kept private for now). Related research
-references and verified open-source projects are mapped in
-[`docs/research/RELATED_WORK.md`](./docs/research/RELATED_WORK.md). The manuscript is
-now ready for final review. The current focus has shifted from manuscript drafting to
-**research coding and implementation**; see `docs/research/NEXT_STEPS.md` for the
-active implementation checklist.
+The entire repository, including the manuscript and benchmark outputs, is licensed
+under MIT. Bundled benchmark fixtures are synthetic and must not be presented as
+results on an external benchmark. External evaluation remains postponed; the
+manuscript is a draft and is not submitted to a venue. Related research references
+and verified open-source projects are mapped in
+[`docs/research/RELATED_WORK.md`](./docs/research/RELATED_WORK.md).
 
 ## Citation
 
 Author and version metadata are maintained in [`CITATION.cff`](./CITATION.cff).
-No DOI is available yet; cite the versioned archive after it is released.
+No DOI is available yet; cite the Zenodo version record once the archive succeeds.
 
 ---
 
