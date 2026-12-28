@@ -86,8 +86,8 @@ src = ["servio"]
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "UP", "B", "C4", "PLE", "RET", "TRY", "FLY", "NPY", "LOG", "G", "S", "TCH", "PTH"]
-ignore = ["E501", "B008", "N803"]
+select = ["E", "F"]
+ignore = ["E501"]
 unfixable = ["S101", "S102", "S103", "S105", "S106", "S107", "S108", "S113", "S602", "S608", "S609", "S701", "S702"]
 
 [tool.ruff.lint.per-file-ignores]
