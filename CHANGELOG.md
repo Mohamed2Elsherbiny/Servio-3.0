@@ -60,4 +60,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Use Zenodo's `mit` license identifier and valid `isSupplementTo` relation in release metadata.
 
 ### Documentation
-- Clarify the GitHub release and pending Zenodo archive status.
+- Clarify the GitHub release and Zenodo archive status, and record the minted DOI [`10.5281/zenodo.25706400`](https://doi.org/10.5281/zenodo.25706400).

@@ -1,5 +1,7 @@
 # Servio 3.0 - Evidence-Governed Composition of MCP-Exposed Services
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25706400.svg)](https://doi.org/10.5281/zenodo.25706400)
+
 Servio turns a natural-language capability request such as
 _"Extract text from an uploaded invoice, validate tax ID, and send a summary alert"_
 into a verified, executable service workflow discovered dynamically across disjoint,
@@ -106,11 +108,13 @@ SERVIO_LLM_PROVIDER=deterministic SERVIO_EMBEDDING_PROVIDER=hashing docker compo
 ## Publication status
 
 The repository is public at
-`https://github.com/Mohamed2Elsherbiny/Servio-3.0`; GitHub release `v3.0.0` is
-published. Its Zenodo auto-archive failed, and no Zenodo record or DOI is available
-yet. Corrective release `v3.0.1` uses Zenodo's lowercase `mit` license identifier
-and a valid `isSupplementTo` relation in `.zenodo.json`; its Zenodo archive is
-pending.
+`https://github.com/Mohamed2Elsherbiny/Servio-3.0`. GitHub release `v3.0.1` is
+published and archived on Zenodo at DOI
+[`10.5281/zenodo.25706400`](https://doi.org/10.5281/zenodo.25706400); the concept
+DOI for all versions is
+[`10.5281/zenodo.25706399`](https://doi.org/10.5281/zenodo.25706399). The earlier
+`v3.0.0` Zenodo auto-archive failed because its `.zenodo.json` used an invalid
+license identifier and relation; `v3.0.1` corrects both.
 
 The entire repository, including the manuscript and benchmark outputs, is licensed
 under MIT. Bundled benchmark fixtures are synthetic and must not be presented as
@@ -122,7 +126,10 @@ and verified open-source projects are mapped in
 ## Citation
 
 Author and version metadata are maintained in [`CITATION.cff`](./CITATION.cff).
-No DOI is available yet; cite the Zenodo version record once the archive succeeds.
+Cite the archived version `3.0.1` using DOI
+[`10.5281/zenodo.25706400`](https://doi.org/10.5281/zenodo.25706400), or use the
+concept DOI [`10.5281/zenodo.25706399`](https://doi.org/10.5281/zenodo.25706399)
+to refer to all versions.
 
 ---
 

@@ -1,9 +1,10 @@
 # Manuscript Workflow Gate Status
 
 Status date: 2026-12-28
-Source revision: `v3.0.1` release preparation based on `main`
-Publication tag: `v3.0.0` (pushed to `https://github.com/Mohamed2Elsherbiny/Servio-3.0`)
+Source revision: `v3.0.1`
+Publication tag: `v3.0.1` (pushed to `https://github.com/Mohamed2Elsherbiny/Servio-3.0`)
 Publication remote: `https://github.com/Mohamed2Elsherbiny/Servio-3.0` (pushed)
+Archive: Zenodo DOI `10.5281/zenodo.25706400` (concept DOI `10.5281/zenodo.25706399`)
 
 | Gate | Status | Evidence / next action |
 |---|---|---|
@@ -12,15 +13,14 @@ Publication remote: `https://github.com/Mohamed2Elsherbiny/Servio-3.0` (pushed)
 | G2: External protocol frozen | Blocked | G1 has passed, but external evaluation has not been run; no confirmatory test set access yet. |
 | G3: External evaluation complete (optional track) | Blocked | G2 has not passed and no external evaluation was run. |
 | G4: Manuscript claims finalized | In progress | Internal evidence has been reconciled and limitations are written. Final bibliographic cross-check and venue-neutral PDF build remain before completion. |
-| G5: Public archive | In progress | GitHub release `v3.0.0` is public, but its Zenodo auto-archive failed. The tagged `.zenodo.json` used `license: MIT`; Zenodo expects the lowercase SPDX identifier `mit`. Corrective release `v3.0.1` corrects the license and relation metadata and its Zenodo archive is pending. No Zenodo DOI exists yet. |
+| G5: Public archive | Complete | GitHub release `v3.0.1` is archived on Zenodo: DOI `10.5281/zenodo.25706400` (concept DOI `10.5281/zenodo.25706399`). The earlier `v3.0.0` auto-archive failed because its `.zenodo.json` used an invalid license identifier and relation; `v3.0.1` corrects both. |
 | G6: Venue submission | Not applicable yet | No target venue or venue template has been selected. |
-| G7: Artifact evaluation | Not applicable yet | No public archive or applicable venue artifact-evaluation process has been selected. |
+| G7: Artifact evaluation | Not applicable yet | A public archive exists (Zenodo DOI `10.5281/zenodo.25706400`), but no target venue or artifact-evaluation process has been selected. |
 
 ## G5 next actions
 
-1. Inspect the failed `v3.0.0` release's **Errors** panel in Zenodo; the error may be blank.
-2. Confirm Zenodo completes the archive for GitHub release `v3.0.1`.
-3. Once the Zenodo DOI exists, add it to `CITATION.cff` and this table.
+No further actions required. Cite the version DOI for release `3.0.1` or the concept
+DOI for all versions.
 
 ## G6 next actions
 

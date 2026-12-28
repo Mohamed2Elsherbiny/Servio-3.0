@@ -3,6 +3,9 @@
   "@type": "SoftwareSourceCode",
   "name": "Servio 3.0 - Evidence-Governed Composition of MCP-Exposed Services",
   "version": "3.0.1",
+  "identifier": "https://doi.org/10.5281/zenodo.25706400",
+  "datePublished": "2026-12-28",
+  "codeRepository": "https://github.com/Mohamed2Elsherbiny/Servio-3.0",
   "description": "Evidence-governed discovery and composition of MCP-exposed services using hybrid retrieval, XSD-validated aspects, provenance, and DAG execution.",
   "keywords": ["multi-agent", "service discovery", "composition", "MCP", "hybrid retrieval", "WordNet", "aspect-oriented"],
   "author": {
