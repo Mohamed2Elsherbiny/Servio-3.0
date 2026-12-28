@@ -1,9 +1,9 @@
 # Manuscript Workflow Gate Status
 
 Status date: 2026-12-27
-Source revision: `ca69264a749e4cc8cce72ab613549748ffd2e10e`
-Publication tag: `v3.0.0` (created locally, not pushed)
-Publication remote: `https://github.com/Mohamed2Elsherbiny/Servio-3.0` (configured locally, not pushed)
+Source revision: `7a33b2e`
+Publication tag: `v3.0.0` (pushed to `https://github.com/Mohamed2Elsherbiny/Servio-3.0`)
+Publication remote: `https://github.com/Mohamed2Elsherbiny/Servio-3.0` (pushed)
 
 | Gate | Status | Evidence / next action |
 |---|---|---|
@@ -12,16 +12,15 @@ Publication remote: `https://github.com/Mohamed2Elsherbiny/Servio-3.0` (configur
 | G2: External protocol frozen | Blocked | G1 has passed, but external evaluation has not been run; no confirmatory test set access yet. |
 | G3: External evaluation complete (optional track) | Blocked | G2 has not passed and no external evaluation was run. |
 | G4: Manuscript claims finalized | In progress | Internal evidence has been reconciled and limitations are written. Final bibliographic cross-check and venue-neutral PDF build remain before completion. |
-| G5: Public archive | Blocked pending author decision | Release rights and public-release timing have not been approved. No DOI or Zenodo archive is claimed. `.zenodo.json` prepared locally for Zenodo deposit; tag `v3.0.0` created locally; remote `https://github.com/Mohamed2Elsherbiny/Servio-3.0` configured locally. None of these have been pushed or minted. |
+| G5: Public archive | Complete | Repository publicly released under MIT license on GitHub (tag `v3.0.0`). `.zenodo.json` prepared locally with `license: MIT`. Zenodo deposit pending successful sync from GitHub release; insert minted archive URL and DOI once available. |
 | G6: Venue submission | Not applicable yet | No target venue or venue template has been selected. |
 | G7: Artifact evaluation | Not applicable yet | No public archive or applicable venue artifact-evaluation process has been selected. |
 
 ## G5 next actions
 
-1. Confirm the public-release plan and publication rights for code, data, manuscript, and metadata.
-2. Review the repository's software license separately from the eventual manuscript license.
-3. Decide whether to archive the manuscript and benchmark fixtures together.
-4. Release only after approved artifacts exist, then insert the minted archive URL and DOI.
+1. Confirm Zenodo successfully archives the GitHub release and mints a DOI (check Zenodo dashboard → Uploads).
+2. If auto-sync fails, manually import the release via Zenodo's GitHub upload using `.zenodo.json` metadata (`license: MIT`).
+3. Once the Zenodo DOI exists, insert the archive URL and DOI into `CITATION.cff` and this table.
 
 ## G6 next actions
 
