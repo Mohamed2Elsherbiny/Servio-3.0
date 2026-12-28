@@ -579,6 +579,7 @@ def resolve_embedding_provider(settings: Settings) -> ResolvedEmbeddingProvider:
 
     requested = settings.embedding_provider
     hashing = HashingEmbeddingProvider(settings.hashing_dimension)
+    provider: EmbeddingProvider
 
     if requested == "hashing":
         return ResolvedEmbeddingProvider(
@@ -684,7 +685,7 @@ def resolve_llm_provider(settings: Settings) -> ResolvedLLMProvider:
         )
 
     if requested == "openai_compatible":
-        provider = OpenAICompatibleLLMProvider(
+        provider: LLMProvider = OpenAICompatibleLLMProvider(
             base_url=settings.openai_compatible_base_url or "",
             api_key=settings.openai_compatible_api_key.get_secret_value() if settings.openai_compatible_api_key else "",
             model=settings.openai_compatible_llm_model or "",

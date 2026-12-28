@@ -25,7 +25,7 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Any
 
 from pydantic import ValidationError
@@ -495,6 +495,7 @@ class OrchestratorAgent:
         effective_constraints = self.aspect_agent.merge_constraints(intent.constraints, constraints)
 
         async def _search(subtask: SubTask) -> SubtaskCandidates:
+            assert self.registry_agent is not None
             candidates, rejections = await self.registry_agent.search(
                 subtask.description,
                 top_k=limit,

@@ -135,7 +135,6 @@ def composition_plan_to_graph(plan: CompositionPlan) -> PlatformGraph:
             },
         )
     ]
-    node_by_id = {node.id: node for node in plan.nodes}
     for node in plan.nodes:
         vertices.append(
             PlatformVertex(

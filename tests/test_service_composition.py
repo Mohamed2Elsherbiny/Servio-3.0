@@ -49,17 +49,15 @@ from servio.core.exceptions import (
 )
 from servio.core.models import (
     AspectConstraints,
-    AspectSpec,
     AuthenticationType,
     CompositionPlan,
     DataFormat,
-    EndpointSpec,
     ExecutionLevel,
     FieldSpec,
     FusionWeights,
-    LatencyTier,
     NodeTrace,
     PlanNode,
+    ServiceRecord,
     SubTask,
     WovenAspectKind,
 )

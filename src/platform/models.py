@@ -7,7 +7,6 @@ JSON Schema exports are the cross-language exchange representation.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from enum import Enum
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -212,7 +211,7 @@ class PlatformGraph(BaseModel):
             if edge.source not in known or edge.target not in known:
                 raise ValueError(f"edge '{edge.id}' references an unknown vertex")
 
-        adjacency = {vertex_id: [] for vertex_id in vertex_ids}
+        adjacency: dict[str, list[str]] = {vertex_id: [] for vertex_id in vertex_ids}
         indegree = {vertex_id: 0 for vertex_id in vertex_ids}
         for edge in self.edges:
             adjacency[edge.source].append(edge.target)

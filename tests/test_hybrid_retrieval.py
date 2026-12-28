@@ -17,7 +17,6 @@ from servio.core.models import (
     AspectConstraints,
     AuthenticationType,
     DataFormat,
-    FieldSpec,
     FusionWeights,
     LatencyTier,
 )

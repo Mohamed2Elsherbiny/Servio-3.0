@@ -1,4 +1,3 @@
-import pytest
 import httpx
 
 from servio.discovery.intent import extract_business_intent

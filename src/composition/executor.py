@@ -64,7 +64,6 @@ from servio.core.models import (
     DataFormat,
     ExecutionResult,
     ExecutionCheckpoint,
-    FallbackService,
     FieldSpec,
     NodeTrace,
     PlanEdge,
@@ -300,21 +299,21 @@ def generate_mock_payload(node: PlanNode, request_payload: Mapping[str, Any] | N
         node.output_schema, context=f"node {node.id} ({node.service_id}) output schema"
     )
     payload: dict[str, Any] = {}
-    for field in fields:
+    for f in fields:
         value: Any = None
         echoed = False
         if request_payload:
             try:
-                candidate_value = read_path(dict(request_payload), field.path)
+                candidate_value = read_path(dict(request_payload), f.path)
             except KeyError:
                 candidate_value = None
             else:
-                if _value_matches_field_type(candidate_value, field):
+                if _value_matches_field_type(candidate_value, f):
                     value = copy.deepcopy(candidate_value)
                     echoed = True
         if not echoed:
-            value = mock_value_for_field(field, service_id=node.service_id, operation_id=node.operation_id)
-        write_path(payload, field.path, value)
+            value = mock_value_for_field(f, service_id=node.service_id, operation_id=node.operation_id)
+        write_path(payload, f.path, value)
     return payload
 
 
@@ -770,13 +769,13 @@ class PlanExecutor:
                     continue
                 if binding.required:
                     missing_inputs.append(f"'{binding.target_path}' for node {node.id} ({node.service_id})")
-            for field in node.input_fields:
-                if not field.required or field.has_default:
+            for f in node.input_fields:
+                if not f.required or f.has_default:
                     continue
-                if field.path in mapped_targets[node.id] or field.path in binding_by_path:
+                if f.path in mapped_targets[node.id] or f.path in binding_by_path:
                     continue
                 missing_inputs.append(
-                    f"'{field.path}' for node {node.id} ({node.service_id}) has no mapping, binding or default"
+                    f"'{f.path}' for node {node.id} ({node.service_id}) has no mapping, binding or default"
                 )
 
         if missing_inputs:

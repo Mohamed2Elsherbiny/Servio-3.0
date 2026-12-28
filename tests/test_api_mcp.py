@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-import pytest
 from pydantic import SecretStr
 
 from servio.composition.executor import PlanExecutor, decode_xml_payload, encode_xml_payload

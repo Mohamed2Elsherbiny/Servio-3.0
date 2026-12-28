@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 from jsonschema import Draft202012Validator
 
-from servio.core.contracts import EvidenceKind, EvidenceRecord, ProvenanceRecord
+from servio.core.contracts import EvidenceKind, EvidenceRecord
 from servio.adapters.contracts import DescriptorKind, NormalizedDescriptor
 from servio.platform.models import (
     BusinessIntent,

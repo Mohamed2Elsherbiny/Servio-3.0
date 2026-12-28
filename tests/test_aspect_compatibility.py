@@ -8,7 +8,6 @@ from servio.composition.aspect_weaver import AspectWeaver
 from servio.core.exceptions import AspectConflictError
 from servio.core.models import (
     AspectConstraints,
-    AspectMismatch,
     AspectSpec,
     AuthenticationType,
     DataFormat,

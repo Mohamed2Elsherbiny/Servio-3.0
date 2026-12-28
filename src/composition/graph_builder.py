@@ -477,7 +477,6 @@ class CompositionEngine:
                     "budget_exceeded",
                     f"plan service cost {total_cost} exceeds total budget {constraints.max_total_cost}",
                 )
-        nodes_by_id = {node.id: node for node in drafts}
         index_by_id = {node.id: index for index, node in enumerate(drafts)}
 
         graph = CompositionGraphBuilder(node.id for node in drafts)

@@ -6,8 +6,6 @@ import asyncio
 import json
 import shutil
 from pathlib import Path
-from typing import Any
-
 import httpx
 import pytest
 from mcp import Client
